@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escaping the Corrupt Officials</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0c4a6e 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .arcade-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+    #game-wrapper {
+      width: 100%;
+      max-width: 960px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 340px;
+      max-height: 540px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(56, 189, 248, 0.35);
+      background: #38bdf8;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom arcade buttons */
+    .btn-arcade {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 3px solid #bae6fd;
+      box-shadow: 0 6px 0 #0369a1, 0 10px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+    .btn-arcade:hover {
+      filter: brightness(1.08);
+    }
+    .btn-arcade:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0369a1, 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 3px solid #fef08a;
+      box-shadow: 0 6px 0 #92400e, 0 10px 20px rgba(0, 0, 0, 0.35);
+      color: #1e293b;
+    }
+    .btn-gold:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e, 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .control-pad-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(6px);
+      transition: transform 0.06s ease, background-color 0.1s ease;
+    }
+    .control-pad-btn:active, .control-pad-btn.active-key {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.9);
+      background: rgba(2, 132, 199, 0.85);
+      border-color: #7dd3fc;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- Top Header & Quick Controls Bar -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-900/80 border border-slate-700/70 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-xl">
+          🪣
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-sky-300 leading-tight">
+            Escaping the Corrupt Officials
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">
+            Collect & conserve every drop while dodging greedy officials!
+          </p>
+        </div>
+      </div>
+
+      <!-- External Control Buttons (Pause, Mute, Restart) -->
+      <div class="flex items-center gap-2">
+        <button id="btn-sound" title="Toggle Sound" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <span id="sound-icon">🔊</span>
+          <span class="hidden sm:inline" id="sound-label">Sound On</span>
+        </button>
+        <button id="btn-pause" title="Pause / Resume (P)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40" disabled>
+          <span id="pause-icon">⏸️</span>
+          <span class="hidden sm:inline" id="pause-label">Pause</span>
+        </button>
+        <button id="btn-quick-restart" title="Restart Game" class="px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 border border-rose-400/50 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <span>🔄</span>
+          <span class="hidden sm:inline">Restart</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Game Canvas Container -->
+    <div id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- START SCREEN OVERLAY -->
+      <div id="start-overlay" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 text-center z-20">
+        <div class="max-w-xl w-full bg-slate-900/95 border-2 border-sky-400/50 rounded-3xl p-4 sm:p-6 shadow-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold uppercase tracking-wider mb-2">
+            💧 Water Conservation & Civic Action
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-bold text-white mb-2 drop-shadow">
+            Escaping the Corrupt Officials
+          </h2>
+
+          <!-- Core Lesson Box -->
+          <div class="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 mb-4">
+            <p class="text-xs sm:text-sm text-amber-200 font-semibold leading-relaxed">
+              💡 <span class="underline decoration-amber-400">Game Lesson:</span> "Collect as much water as you can and conserve every drop while avoiding the corrupt officials!"
+            </p>
+          </div>
+
+          <!-- Controls & Legend Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs mb-4">
+            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
+              <div class="text-base mb-0.5">⬅️ ➡️</div>
+              <div class="font-bold text-sky-300">Run</div>
+              <div class="text-slate-400 text-[11px]">Move Left/Right</div>
+            </div>
+            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
+              <div class="text-base mb-0.5">⬆️</div>
+              <div class="font-bold text-emerald-300">Jump</div>
+              <div class="text-slate-400 text-[11px]">Leap Over Officials</div>
+            </div>
+            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
+              <div class="text-base mb-0.5">⬇️</div>
+              <div class="font-bold text-amber-300">Duck / Drop</div>
+              <div class="text-slate-400 text-[11px]">Fast-Drop & Dodge</div>
+            </div>
+            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
+              <div class="text-base mb-0.5">💧 ✨ 🛡️</div>
+              <div class="font-bold text-purple-300">Collect</div>
+              <div class="text-slate-400 text-[11px]">Drops & Power-ups</div>
+            </div>
+          </div>
+
+          <button id="btn-start" class="btn-arcade w-full sm:w-auto px-8 py-3.5 rounded-2xl text-lg sm:text-xl font-bold text-white arcade-font tracking-wide cursor-pointer animate-float">
+            ▶ START RUNNING
+          </button>
+        </div>
+      </div>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+        <div class="bg-slate-900/95 border-2 border-sky-400/50 rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+          <div class="text-4xl mb-2">⏸️</div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">Game Paused</h2>
+          <p class="text-sm text-slate-300 mb-5">Take a breather! Every drop of water counts.</p>
+          <button id="btn-resume" class="btn-arcade w-full py-3 rounded-2xl text-lg font-bold text-white arcade-font cursor-pointer">
+            ▶ RESUME GAME
+          </button>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="gameover-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20">
+        <div class="max-w-lg w-full bg-slate-900/95 border-2 border-rose-500/60 rounded-3xl p-4 sm:p-6 shadow-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold uppercase tracking-wider mb-1">
+            🚨 Caught by <span id="caught-by-name">Corrupt Official</span>!
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+            Your Bucket Was Seized!
+          </h2>
+
+          <!-- Stats Summary -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-3">
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Final Score</div>
+              <div id="final-score" class="text-xl sm:text-2xl font-bold text-sky-400 arcade-font">0</div>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Droplets Saved</div>
+              <div id="final-droplets" class="text-xl sm:text-2xl font-bold text-cyan-300 arcade-font">0 💧</div>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Best Score</div>
+              <div id="final-highscore" class="text-xl sm:text-2xl font-bold text-amber-400 arcade-font">0</div>
+            </div>
+          </div>
+
+          <!-- Lesson Reminder -->
+          <div class="bg-sky-950/80 border border-sky-400/40 rounded-2xl p-3 mb-4 text-left">
+            <div class="text-xs font-bold text-sky-300 uppercase tracking-wider mb-1">
+              🌱 Civic & Conservation Lesson
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Collect as much water as you can and conserve every drop while avoiding the corrupt officials! Clean water belongs to the people—protect it and stand against corruption.
+            </p>
+          </div>
+
+          <button id="btn-restart" class="btn-gold w-full sm:w-auto px-8 py-3 rounded-2xl text-lg font-bold arcade-font tracking-wide cursor-pointer">
+            🔄 PLAY AGAIN
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Touch / Arrow Controls Bar (Placed outside Canvas) -->
+    <div class="w-full flex items-center justify-between gap-3 px-2 py-1">
+      <!-- Left / Right Movement Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="touch-left" aria-label="Move Left" class="control-pad-btn w-14 h-12 sm:w-16 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl text-white cursor-pointer">
+          ⬅️
+        </button>
+        <button id="touch-right" aria-label="Move Right" class="control-pad-btn w-14 h-12 sm:w-16 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl text-white cursor-pointer">
+          ➡️
+        </button>
+      </div>
+
+      <!-- Center Instruction Pill -->
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-slate-900/75 px-4 py-2 rounded-full border border-slate-700/70">
+        <span>Use <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300 font-mono">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300 font-mono">→</kbd> to Run,</span>
+        <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-emerald-300 font-mono">↑</kbd> to Jump,</span>
+        <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300 font-mono">↓</kbd> to Duck/Fast-Drop</span>
+      </div>
+
+      <!-- Jump / Duck Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="touch-down" aria-label="Duck or Fast Drop" class="control-pad-btn w-14 h-12 sm:w-16 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl text-white cursor-pointer">
+          ⬇️
+        </button>
+        <button id="touch-up" aria-label="Jump" class="control-pad-btn w-16 h-12 sm:w-20 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl text-white cursor-pointer bg-sky-900/70 border-sky-400/50">
+          ⬆️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ESCAPING THE CORRUPT OFFICIALS
+     * Complete HTML5 Canvas Arcade Game
+     * Features:
+     * - Responsive fluid canvas scaling with crisp 2D vector illustration
+     * - Player character carrying a water bucket that visually fills up & splashes
+     * - Falling droplets (Standard Blue +10, Pure Golden +30) & Power-ups (Solidarity Shield, Speed Boots)
+     * - Escalating Corrupt Officials ("Corrupt Inspector", "Greedy Senator", "Corrupt Mayor", "The President")
+     * - Web Audio API procedural sound effects (no external audio URLs required)
+     * - Full keyboard (Arrow keys + WASD + P) and touch controls
+     */
+
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. WEB AUDIO SYNTHESIZER (SOUND EFFECTS)
+      // ==========================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+              this.ctx = new AudioContext();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playDroplet(isGolden = false, combo = 1) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          const baseFreq = isGolden ? 680 : 440 + Math.min(combo * 22, 320);
+          osc.type = isGolden ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.12);
+
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        playJump() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(490, now + 0.16);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        playPowerup() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+            gain.gain.setValueAtTime(0.18, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.19);
+          });
+        }
+
+        playShieldBlock() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+
+        playGameOver() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const freqs = [330, 293.66, 261.63, 196.00];
+          freqs.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+
+            gain.gain.setValueAtTime(0.18, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.22);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.23);
+          });
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // ==========================================
+      // 2. DOM ELEMENTS & CANVAS SETUP
+      // ==========================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvas-container');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const pauseOverlay = document.getElementById('pause-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnPause = document.getElementById('btn-pause');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnQuickRestart = document.getElementById('btn-quick-restart');
+      const btnSound = document.getElementById('btn-sound');
+
+      const soundIcon = document.getElementById('sound-icon');
+      const soundLabel = document.getElementById('sound-label');
+      const pauseIcon = document.getElementById('pause-icon');
+      const pauseLabel = document.getElementById('pause-label');
+
+      const finalScoreEl = document.getElementById('final-score');
+      const finalDropletsEl = document.getElementById('final-droplets');
+      const finalHighscoreEl = document.getElementById('final-highscore');
+      const caughtByNameEl = document.getElementById('caught-by-name');
+
+      // Logical game coordinate space (16:9 aspect ratio for consistent gameplay across screens)
+      const LOGICAL_WIDTH = 960;
+      const LOGICAL_HEIGHT = 540;
+      const GROUND_HEIGHT = 76;
+      const GROUND_Y = LOGICAL_HEIGHT - GROUND_HEIGHT;
+
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // 3. GAME STATE & ENTITIES
+      // ==========================================
+      const HIGH_SCORE_KEY = 'escaping_corrupt_officials_highscore_v1';
+
+      const state = {
+        status: 'START', // 'START', 'PLAYING', 'PAUSED', 'GAMEOVER'
+        score: 0,
+        droplets: 0,
+        highScore: parseInt(localStorage.getItem(HIGH_SCORE_KEY) || '0', 10) || 0,
+        combo: 0,
+        maxCombo: 0,
+        wave: 1,
+        timeElapsed: 0,
+        shakeTimer: 0,
+        bannerMessage: '',
+        bannerTimer: 0,
+        bannerColor: '#38bdf8'
+      };
+
+      const keys = {
+        left: false,
+        right: false,
+        up: false,
+        down: false
+      };
+
+      // Player (Everyday Citizen with Bucket)
+      const player = {
+        x: LOGICAL_WIDTH / 2 - 22,
+        y: GROUND_Y - 68,
+        width: 44,
+        height: 68,
+        normalHeight: 68,
+        duckHeight: 44,
+        vx: 0,
+        vy: 0,
+        speed: 370,
+        jumpForce: -640,
+        gravity: 1680,
+        grounded: true,
+        ducking: false,
+        facing: 1, // 1 = right, -1 = left
+        runCycle: 0,
+        bucketFill: 0.15, // 0 to 1
+        shieldTimer: 0,
+        speedTimer: 0
+      };
+
+      // Dynamic collections
+      let droplets = [];
+      let officials = [];
+      let powerups = [];
+      let particles = [];
+      let floatingTexts = [];
+      let clouds = [];
+      let buildings = [];
+
+      // Spawner timers
+      let dropletSpawnTimer = 0;
+      let officialSpawnTimer = 1.2;
+      let powerupSpawnTimer = 9.0;
+
+      // ==========================================
+      // 4. ENVIRONMENT INITIALIZATION
+      // ==========================================
+      function initScenery() {
+        clouds = [
+          { x: 110, y: 72, scale: 1.0, speed: 18 },
+          { x: 390, y: 52, scale: 1.25, speed: 12 },
+          { x: 690, y: 84, scale: 0.9, speed: 22 },
+          { x: 880, y: 60, scale: 1.1, speed: 15 }
+        ];
+
+        buildings = [];
+        const palette = ['#1e3a5f', '#244775', '#193252', '#2b5285', '#1d3b63'];
+        let bx = -20;
+        let idx = 0;
+        while (bx < LOGICAL_WIDTH + 80) {
+          const bw = 65 + (idx * 29) % 55;
+          const bh = 110 + (idx * 47) % 135;
+          buildings.push({
+            x: bx,
+            w: bw,
+            h: bh,
+            color: palette[idx % palette.length],
+            windows: Math.floor(bh / 28)
+          });
+          bx += bw - 6;
+          idx++;
+        }
+      }
+
+      initScenery();
+
+      // ==========================================
+      // 5. HELPER FUNCTIONS
+      // ==========================================
+      function showBanner(text, color = '#38bdf8', duration = 2.4) {
+        state.bannerMessage = text;
+        state.bannerColor = color;
+        state.bannerTimer = duration;
+      }
+
+      function addFloatingText(x, y, text, color = '#ffffff') {
+        floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          vy: -55,
+          life: 1.0,
+          maxLife: 1.0
+        });
+      }
+
+      function spawnSplashParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI * Math.random();
+          const speed = 70 + Math.random() * 170;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 80,
+            vy: Math.sin(angle) * speed - 40,
+            radius: 3 + Math.random() * 4,
+            color,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7
+          });
+        }
+      }
+
+      function resetGame() {
+        state.status = 'PLAYING';
+        state.score = 0;
+        state.droplets = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.wave = 1;
+        state.timeElapsed = 0;
+        state.shakeTimer = 0;
+
+        player.x = LOGICAL_WIDTH / 2 - player.width / 2;
+        player.y = GROUND_Y - player.normalHeight;
+        player.height = player.normalHeight;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.ducking = false;
+        player.facing = 1;
+        player.bucketFill = 0.12;
+        player.shieldTimer = 0;
+        player.speedTimer = 0;
+
+        droplets = [];
+        officials = [];
+        powerups = [];
+        particles = [];
+        floatingTexts = [];
+
+        dropletSpawnTimer = 0.2;
+        officialSpawnTimer = 1.4;
+        powerupSpawnTimer = 8.0;
+
+        // Spawn a couple of initial droplets so action starts immediately
+        spawnDroplet();
+        spawnDroplet();
+
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        btnPause.disabled = false;
+        pauseIcon.textContent = '⏸️';
+        pauseLabel.textContent = 'Pause';
+
+        showBanner('WAVE 1: Collect Water & Dodge Corrupt Officials!', '#38bdf8', 2.8);
+      }
+
+      function triggerGameOver(officialTitle) {
+        state.status = 'GAMEOVER';
+        state.shakeTimer = 0.45;
+        sfx.playGameOver();
+
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          try {
+            localStorage.setItem(HIGH_SCORE_KEY, String(state.highScore));
+          } catch (e) {
+            // Ignore storage restrictions
+          }
+        }
+
+        caughtByNameEl.textContent = officialTitle || 'Corrupt Official';
+        finalScoreEl.textContent = state.score.toLocaleString();
+        finalDropletsEl.textContent = `${state.droplets} 💧`;
+        finalHighscoreEl.textContent = state.highScore.toLocaleString();
+
+        btnPause.disabled = true;
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function togglePause() {
+        if (state.status === 'PLAYING') {
+          state.status = 'PAUSED';
+          pauseOverlay.classList.remove('hidden');
+          pauseIcon.textContent = '▶️';
+          pauseLabel.textContent = 'Resume';
+        } else if (state.status === 'PAUSED') {
+          state.status = 'PLAYING';
+          pauseOverlay.classList.add('hidden');
+          pauseIcon.textContent = '⏸️';
+          pauseLabel.textContent = 'Pause';
+          lastTimestamp = performance.now();
+        }
+      }
+
+      // ==========================================
+      // 6. SPAWNERS (DROPLETS, OFFICIALS, POWERUPS)
+      // ==========================================
+      function spawnDroplet() {
+        const margin = 45;
+        const x = margin + Math.random() * (LOGICAL_WIDTH - margin * 2);
+        const isGolden = Math.random() < 0.16; // 16% chance for Golden Pure Reserve droplet
+        const baseSpeed = 165 + state.wave * 16 + Math.random() * 75;
+
+        droplets.push({
+          x,
+          y: -24,
+          radius: isGolden ? 14 : 11,
+          vy: isGolden ? baseSpeed * 1.15 : baseSpeed,
+          isGolden,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnPowerup() {
+        const margin = 70;
+        const x = margin + Math.random() * (LOGICAL_WIDTH - margin * 2);
+        // 'SHIELD' = Civic Solidarity Shield, 'SPEED' = Swift Citizen Boots
+        const type = Math.random() < 0.55 ? 'SHIELD' : 'SPEED';
+
+        powerups.push({
+          x,
+          y: -28,
+          radius: 18,
+          vy: 145,
+          type,
+          pulse: 0
+        });
+      }
+
+      function spawnOfficial() {
+        const fromLeft = Math.random() < 0.5;
+        const wave = state.wave;
+
+        // Choose official archetype based on current wave
+        const roll = Math.random();
+        let archetype;
+
+        if (wave >= 3 && roll < 0.26) {
+          // Boss-like faster/larger chaser: The President
+          archetype = {
+            title: 'The President',
+            role: 'PRESIDENT',
+            width: 52,
+            height: 82,
+            speed: 215 + Math.min(wave * 12, 110),
+            suitColor: '#111827',
+            tieColor: '#dc2626',
+            sashColor: '#f59e0b',
+            hasTopHat: true,
+            chaser: true
+          };
+        } else if (wave >= 2 && roll < 0.58) {
+          // Corrupt Mayor
+          archetype = {
+            title: 'Corrupt Mayor',
+            role: 'MAYOR',
+            width: 48,
+            height: 74,
+            speed: 185 + Math.min(wave * 11, 95),
+            suitColor: '#1e293b',
+            tieColor: '#eab308',
+            sashColor: '#38bdf8',
+            hasTopHat: false,
+            chaser: true
+          };
+        } else if (roll < 0.82) {
+          // Greedy Senator
+          archetype = {
+            title: 'Greedy Senator',
+            role: 'SENATOR',
+            width: 46,
+            height: 72,
+            speed: 170 + Math.min(wave * 10, 90),
+            suitColor: '#312e81',
+            tieColor: '#f43f5e',
+            sashColor: null,
+            hasTopHat: false,
+            chaser: false
+          };
+        } else {
+          // Tax / Water Inspector
+          archetype = {
+            title: 'Corrupt Inspector',
+            role: 'INSPECTOR',
+            width: 44,
+            height: 68,
+            speed: 155 + Math.min(wave * 10, 85),
+            suitColor: '#334155',
+            tieColor: '#fb923c',
+            sashColor: null,
+            hasTopHat: false,
+            chaser: false
+          };
+        }
+
+        const dir = fromLeft ? 1 : -1;
+        const startX = fromLeft ? -archetype.width - 15 : LOGICAL_WIDTH + 15;
+
+        officials.push({
+          ...archetype,
+          x: startX,
+          y: GROUND_Y - archetype.height,
+          dir,
+          walkCycle: Math.random() * 6,
+          turnCooldown: 0
+        });
+      }
+
+      // ==========================================
+      // 7. UPDATE LOOP (PHYSICS & COLLISIONS)
+      // ==========================================
+      function update(dt) {
+        if (state.status !== 'PLAYING') return;
+
+        state.timeElapsed += dt;
+
+        // Wave progression every 18 seconds or based on score
+        const calculatedWave = 1 + Math.floor(state.score / 250);
+        if (calculatedWave > state.wave) {
+          state.wave = calculatedWave;
+          const alertText = state.wave === 3
+            ? '⚠️ WARNING: The President Joined the Chase!'
+            : `🌊 WAVE ${state.wave}: Officials Are Moving Faster!`;
+          showBanner(alertText, '#fbbf24', 2.8);
+        }
+
+        if (state.bannerTimer > 0) state.bannerTimer -= dt;
+        if (state.shakeTimer > 0) state.shakeTimer -= dt;
+
+        // Update background clouds
+        clouds.forEach((c) => {
+          c.x += c.speed * dt;
+          if (c.x > LOGICAL_WIDTH + 90) c.x = -90;
+        });
+
+        // Update player timers
+        if (player.shieldTimer > 0) player.shieldTimer -= dt;
+        if (player.speedTimer > 0) player.speedTimer -= dt;
+
+        // Handle Ducking & Fast-Drop
+        if (keys.down) {
+          if (!player.grounded) {
+            // Fast-drop while airborne
+            player.vy += 2600 * dt;
+          } else if (!player.ducking) {
+            player.ducking = true;
+            player.height = player.duckHeight;
+            player.y = GROUND_Y - player.height;
+          }
+        } else if (player.ducking) {
+          player.ducking = false;
+          player.height = player.normalHeight;
+          player.y = GROUND_Y - player.height;
+        }
+
+        // Horizontal Movement
+        const currentSpeed = player.speed * (player.speedTimer > 0 ? 1.38 : 1.0) * (player.ducking ? 0.65 : 1.0);
+        if (keys.left && !keys.right) {
+          player.vx = -currentSpeed;
+          player.facing = -1;
+        } else if (keys.right && !keys.left) {
+          player.vx = currentSpeed;
+          player.facing = 1;
+        } else {
+          player.vx = 0;
+        }
+
+        // Jump
+        if (keys.up && player.grounded) {
+          player.ducking = false;
+          player.height = player.normalHeight;
+          player.vy = player.jumpForce;
+          player.grounded = false;
+          sfx.playJump();
+          spawnSplashParticles(player.x + player.width / 2, GROUND_Y, '#cbd5e1', 6);
+        }
+
+        // Apply velocities
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        // Gravity
+        if (!player.grounded) {
+          player.vy += player.gravity * dt;
+        }
+
+        // Ground collision
+        if (player.y + player.height >= GROUND_Y) {
+          player.y = GROUND_Y - player.height;
+          player.vy = 0;
+          player.grounded = true;
+        }
+
+        // Screen horizontal bounds
+        if (player.x < 8) player.x = 8;
+        if (player.x + player.width > LOGICAL_WIDTH - 8) {
+          player.x = LOGICAL_WIDTH - 8 - player.width;
+        }
+
+        // Run animation cycle
+        if (Math.abs(player.vx) > 5 && player.grounded) {
+          player.runCycle += dt * 13;
+        } else {
+          player.runCycle = 0;
+        }
+
+        // Spawn Falling Water Droplets
+        dropletSpawnTimer -= dt;
+        if (dropletSpawnTimer <= 0) {
+          spawnDroplet();
+          const minInterval = Math.max(0.32, 0.92 - state.wave * 0.07);
+          dropletSpawnTimer = minInterval + Math.random() * 0.35;
+        }
+
+        // Spawn Corrupt Officials
+        officialSpawnTimer -= dt;
+        if (officialSpawnTimer <= 0) {
+          const maxOfficials = Math.min(2 + Math.floor(state.wave / 2), 5);
+          if (officials.length < maxOfficials) {
+            spawnOfficial();
+          }
+          officialSpawnTimer = Math.max(1.8, 3.8 - state.wave * 0.25) + Math.random() * 1.2;
+        }
+
+        // Spawn Power-ups
+        powerupSpawnTimer -= dt;
+        if (powerupSpawnTimer <= 0) {
+          spawnPowerup();
+          powerupSpawnTimer = 11 + Math.random() * 6;
+        }
+
+        // Bucket hitbox (positioned slightly in front of/around the player)
+        const bucketCenterX = player.x + player.width / 2 + player.facing * 12;
+        const bucketCenterY = player.y + player.height * 0.56;
+
+        // Update & Check Droplets
+        for (let i = droplets.length - 1; i >= 0; i--) {
+          const d = droplets[i];
+          d.y += d.vy * dt;
+          d.wobble += dt * 5;
+
+          // Check catch by player or player's bucket
+          const dx = d.x - bucketCenterX;
+          const dy = d.y - bucketCenterY;
+          const catchDist = d.radius + 26;
+
+          const inPlayerBox =
+            d.x + d.radius > player.x - 6 &&
+            d.x - d.radius < player.x + player.width + 6 &&
+            d.y + d.radius > player.y &&
+            d.y - d.radius < player.y + player.height;
+
+          if (dx * dx + dy * dy < catchDist * catchDist || inPlayerBox) {
+            state.droplets += 1;
+            state.combo += 1;
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+            const comboBonus = Math.min(Math.floor(state.combo / 5) * 5, 25);
+            const pts = (d.isGolden ? 30 : 10) + comboBonus;
+            state.score += pts;
+
+            // Visually fill bucket (cycles smoothly with overflow sparkle)
+            player.bucketFill = Math.min(1.0, player.bucketFill + (d.isGolden ? 0.18 : 0.08));
+            if (player.bucketFill >= 1.0) {
+              player.bucketFill = 0.25;
+              state.score += 50;
+              addFloatingText(player.x + player.width / 2, player.y - 26, 'BUCKET FULL! +50', '#fde047');
+            }
+
+            sfx.playDroplet(d.isGolden, state.combo);
+            spawnSplashParticles(d.x, d.y, d.isGolden ? '#fde047' : '#38bdf8', d.isGolden ? 14 : 9);
+            addFloatingText(
+              d.x,
+              d.y - 10,
+              d.isGolden ? `+${pts} PURE DROP!` : `+${pts}`,
+              d.isGolden ? '#fde047' : '#7dd3fc'
+            );
+
+            droplets.splice(i, 1);
+            continue;
+          }
+
+          // Missed droplet hits ground
+          if (d.y - d.radius >= GROUND_Y) {
+            state.combo = 0; // Reset combo on missed drop
+            spawnSplashParticles(d.x, GROUND_Y, '#93c5fd', 5);
+            droplets.splice(i, 1);
+          }
+        }
+
+        // Update & Check Power-ups
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const p = powerups[i];
+          p.y += p.vy * dt;
+          p.pulse += dt * 6;
+
+          const px = player.x + player.width / 2;
+          const py = player.y + player.height / 2;
+          const distSq = (p.x - px) ** 2 + (p.y - py) ** 2;
+
+          if (distSq < (p.radius + 28) ** 2) {
+            sfx.playPowerup();
+            spawnSplashParticles(p.x, p.y, '#a855f7', 16);
+
+            if (p.type === 'SHIELD') {
+              player.shieldTimer = 7.0;
+              addFloatingText(px, player.y - 20, '🛡️ SOLIDARITY SHIELD!', '#c084fc');
+              showBanner('🛡️ Solidarity Shield Active! Corrupt officials bounce off!', '#c084fc', 2.4);
+            } else {
+              player.speedTimer = 7.0;
+              addFloatingText(px, player.y - 20, '⚡ SWIFT BOOTS!', '#34d399');
+              showBanner('⚡ Swift Citizen Boost! Outrun the officials!', '#34d399', 2.4);
+            }
+
+            state.score += 25;
+            powerups.splice(i, 1);
+            continue;
+          }
+
+          if (p.y - p.radius > GROUND_Y) {
+            powerups.splice(i, 1);
+          }
+        }
+
+        // Update & Check Corrupt Officials
+        for (let i = officials.length - 1; i >= 0; i--) {
+          const off = officials[i];
+          off.walkCycle += dt * 11;
+
+          // Chaser AI gently steers toward player's horizontal direction
+          if (off.chaser) {
+            off.turnCooldown -= dt;
+            if (off.turnCooldown <= 0) {
+              const playerCenter = player.x + player.width / 2;
+              const offCenter = off.x + off.width / 2;
+              if (Math.abs(playerCenter - offCenter) > 45) {
+                off.dir = playerCenter > offCenter ? 1 : -1;
+                off.turnCooldown = 0.85;
+              }
+            }
+          }
+
+          off.x += off.dir * off.speed * dt;
+
+          // Remove official if they exit far off-screen
+          if ((off.dir === 1 && off.x > LOGICAL_WIDTH + 90) || (off.dir === -1 && off.x + off.width < -90)) {
+            officials.splice(i, 1);
+            continue;
+          }
+
+          // Forgiving AABB hitbox check between citizen and corrupt official
+          const padX = 9;
+          const padY = 8;
+          const hit =
+            player.x + padX < off.x + off.width - padX &&
+            player.x + player.width - padX > off.x + padX &&
+            player.y + padY < off.y + off.height - 4 &&
+            player.y + player.height - 4 > off.y + padY;
+
+          if (hit) {
+            if (player.shieldTimer > 0) {
+              // Shield knocks the corrupt official away!
+              sfx.playShieldBlock();
+              spawnSplashParticles(off.x + off.width / 2, off.y + off.height / 2, '#c084fc', 18);
+              addFloatingText(off.x + off.width / 2, off.y - 12, 'BLOCKED! +40', '#e879f9');
+              state.score += 40;
+              officials.splice(i, 1);
+              continue;
+            } else {
+              // Caught by corrupt official -> Game Over
+              triggerGameOver(off.title);
+              return;
+            }
+          }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 420 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update Floating Texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      // ==========================================
+      // 8. RENDERING (2D ILLUSTRATED ART STYLE)
+      // ==========================================
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(22, -6, 28, 0, Math.PI * 2);
+        ctx.arc(48, 0, 22, 0, Math.PI * 2);
+        ctx.arc(24, 10, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        // Sky gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        skyGrad.addColorStop(0, '#0284c7');
+        skyGrad.addColorStop(0.55, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, GROUND_Y);
+
+        // Sun with soft glow
+        ctx.save();
+        const sunX = 120;
+        const sunY = 85;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 75);
+        sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        sunGlow.addColorStop(0.5, 'rgba(253, 224, 71, 0.35)');
+        sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 75, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Moving Clouds
+        clouds.forEach((c) => drawCloud(c.x, c.y, c.scale));
+
+        // Distant City / Town Skyline
+        buildings.forEach((b) => {
+          const by = GROUND_Y - b.h;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(b.x, by, b.w, b.h + 6, [6, 6, 0, 0]);
+          ctx.fill();
+
+          // Subtle building windows
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+          const cols = 3;
+          const padX = 10;
+          const winW = (b.w - padX * 2 - (cols - 1) * 6) / cols;
+          for (let r = 0; r < b.windows; r++) {
+            for (let c = 0; c < cols; c++) {
+              ctx.fillRect(
+                b.x + padX + c * (winW + 6),
+                by + 14 + r * 24,
+                winW,
+                12
+              );
+            }
+          }
+        });
+
+        // Ground Sidewalk & Street
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 16);
+
+        // Sidewalk curb lines
+        ctx.fillStyle = '#64748b';
+        for (let sx = 0; sx < LOGICAL_WIDTH; sx += 48) {
+          ctx.fillRect(sx, GROUND_Y + 2, 44, 12);
+        }
+
+        // Asphalt road
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, GROUND_Y + 16, LOGICAL_WIDTH, GROUND_HEIGHT - 16);
+
+        // Dashed road stripe
+        ctx.fillStyle = '#facc15';
+        for (let rx = 18; rx < LOGICAL_WIDTH; rx += 68) {
+          ctx.beginPath();
+          ctx.roundRect(rx, GROUND_Y + 42, 36, 6, 3);
+          ctx.fill();
+        }
+      }
+
+      function drawDroplet(d) {
+        ctx.save();
+        const wobbleX = Math.sin(d.wobble) * 2.2;
+        ctx.translate(d.x + wobbleX, d.y);
+
+        const r = d.radius;
+        // Teardrop shape
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.45);
+        ctx.bezierCurveTo(r * 1.1, -r * 0.2, r * 1.15, r * 0.95, 0, r * 1.05);
+        ctx.bezierCurveTo(-r * 1.15, r * 0.95, -r * 1.1, -r * 0.2, 0, -r * 1.45);
+        ctx.closePath();
+
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.1, 2, 0, 0, r * 1.3);
+        if (d.isGolden) {
+          grad.addColorStop(0, '#fef9c3');
+          grad.addColorStop(0.55, '#facc15');
+          grad.addColorStop(1, '#ca8a04');
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 12;
+        } else {
+          grad.addColorStop(0, '#e0f2fe');
+          grad.addColorStop(0.5, '#0ea5e9');
+          grad.addColorStop(1, '#0369a1');
+        }
+
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Glossy specular highlight
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.28, r * 0.1, r * 0.2, r * 0.38, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPowerup(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const scale = 1 + Math.sin(p.pulse) * 0.08;
+        ctx.scale(scale, scale);
+
+        // Glowing orb
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = p.type === 'SHIELD' ? 'rgba(168, 85, 247, 0.9)' : 'rgba(16, 185, 129, 0.9)';
+        ctx.shadowColor = p.type === 'SHIELD' ? '#c084fc' : '#34d399';
+        ctx.shadowBlur = 14;
+        ctx.fill();
+
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Icon text
+        ctx.shadowBlur = 0;
+        ctx.font = '18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.type === 'SHIELD' ? '🛡️' : '⚡', 0, 1);
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        ctx.save();
+        const cx = player.x + player.width / 2;
+        const bottomY = player.y + player.height;
+        const swing = Math.sin(player.runCycle) * 7;
+
+        // Solidarity Shield Aura
+        if (player.shieldTimer > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, player.y + player.height / 2, 44 + Math.sin(state.timeElapsed * 10) * 3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.22)';
+          ctx.strokeStyle = '#d8b4fe';
+          ctx.lineWidth = 2.5;
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Swift Speed Trail
+        if (player.speedTimer > 0 && Math.abs(player.vx) > 10) {
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+          ctx.beginPath();
+          ctx.roundRect(player.x - player.facing * 14, player.y + 8, player.width, player.height - 12, 12);
+          ctx.fill();
+        }
+
+        // Legs (Animated running stride)
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+
+        // Left Leg
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, bottomY - 22);
+        ctx.lineTo(cx - 8 - swing, bottomY - 3);
+        ctx.stroke();
+
+        // Right Leg
+        ctx.beginPath();
+        ctx.moveTo(cx + 7, bottomY - 22);
+        ctx.lineTo(cx + 8 + swing, bottomY - 3);
+        ctx.stroke();
+
+        // Shoes
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(cx - 8 - swing, bottomY - 3, 4.5, 0, Math.PI * 2);
+        ctx.arc(cx + 8 + swing, bottomY - 3, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Torso (Citizen t-shirt)
+        const torsoTop = player.ducking ? player.y + 16 : player.y + 22;
+        const torsoH = bottomY - 20 - torsoTop;
+        ctx.fillStyle = '#10b981'; // Emerald citizen shirt
+        ctx.beginPath();
+        ctx.roundRect(cx - 14, torsoTop, 28, torsoH, 8);
+        ctx.fill();
+
+        // Head
+        const headY = player.ducking ? player.y + 11 : player.y + 13;
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(cx, headY, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair / Cap
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(cx, headY - 3, 12, Math.PI, Math.PI * 2);
+        ctx.fill();
+        // Cap visor
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx + (player.facing === 1 ? 2 : -15), headY - 5, 13, 3.5);
+
+        // Eye
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx + player.facing * 5, headY, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Arms holding the Water Bucket in front
+        const bucketX = cx + player.facing * 17;
+        const bucketY = torsoTop + torsoH * 0.45;
+
+        ctx.strokeStyle = '#fed7aa';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx, torsoTop + 6);
+        ctx.lineTo(bucketX, bucketY);
+        ctx.stroke();
+
+        // Water Bucket (Trapezoid)
+        const bTopW = 24;
+        const bBotW = 18;
+        const bH = 22;
+
+        // Bucket Handle
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bucketX, bucketY - bH / 2, 10, Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        // Bucket Body
+        ctx.fillStyle = '#f97316'; // Bright orange community bucket
+        ctx.beginPath();
+        ctx.moveTo(bucketX - bTopW / 2, bucketY - bH / 2);
+        ctx.lineTo(bucketX + bTopW / 2, bucketY - bH / 2);
+        ctx.lineTo(bucketX + bBotW / 2, bucketY + bH / 2);
+        ctx.lineTo(bucketX - bBotW / 2, bucketY + bH / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#c2410c';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Water level inside bucket (visible at top rim)
+        if (player.bucketFill > 0.05) {
+          const waterH = bH * 0.45 * player.bucketFill;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.ellipse(bucketX, bucketY - bH / 2 + 3, (bTopW / 2) - 2, 3.5 + waterH * 0.25, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawOfficial(off) {
+        ctx.save();
+        const cx = off.x + off.width / 2;
+        const bottomY = off.y + off.height;
+        const stride = Math.sin(off.walkCycle) * 7;
+
+        // Suit Legs
+        ctx.strokeStyle = off.suitColor;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, bottomY - 24);
+        ctx.lineTo(cx - 9 - stride, bottomY - 3);
+        ctx.moveTo(cx + 8, bottomY - 24);
+        ctx.lineTo(cx + 9 + stride, bottomY - 3);
+        ctx.stroke();
+
+        // Polished Shoes
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(cx - 9 - stride, bottomY - 3, 4.5, 0, Math.PI * 2);
+        ctx.arc(cx + 9 + stride, bottomY - 3, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Suit Jacket Torso
+        const torsoTop = off.y + 24;
+        const torsoH = off.height - 46;
+        ctx.fillStyle = off.suitColor;
+        ctx.beginPath();
+        ctx.roundRect(cx - off.width * 0.36, torsoTop, off.width * 0.72, torsoH, 7);
+        ctx.fill();
+
+        // White Dress Shirt V-neck & Tie
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(cx - 6, torsoTop);
+        ctx.lineTo(cx + 6, torsoTop);
+        ctx.lineTo(cx, torsoTop + 16);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = off.tieColor;
+        ctx.beginPath();
+        ctx.moveTo(cx - 2.5, torsoTop + 4);
+        ctx.lineTo(cx + 2.5, torsoTop + 4);
+        ctx.lineTo(cx + 3.5, torsoTop + 20);
+        ctx.lineTo(cx, torsoTop + 24);
+        ctx.lineTo(cx - 3.5, torsoTop + 20);
+        ctx.closePath();
+        ctx.fill();
+
+        // Presidential / Mayoral Sash
+        if (off.sashColor) {
+          ctx.strokeStyle = off.sashColor;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(cx - off.width * 0.3, torsoTop + 2);
+          ctx.lineTo(cx + off.width * 0.3, torsoTop + torsoH - 3);
+          ctx.stroke();
+        }
+
+        // Briefcase in hand
+        const caseX = cx - off.dir * 16;
+        const caseY = torsoTop + torsoH * 0.75;
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.roundRect(caseX - 9, caseY - 6, 18, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(caseX - 3, caseY - 2, 6, 4);
+
+        // Head
+        const headY = off.y + 13;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(cx, headY, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stern Eyebrows & Eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx + off.dir * 5, headY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + off.dir * 1, headY - 4);
+        ctx.lineTo(cx + off.dir * 8, headY - 2);
+        ctx.stroke();
+
+        // Top Hat (for The President) or Slick Hair
+        if (off.hasTopHat) {
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(cx - 15, headY - 11, 30, 3.5);
+          ctx.fillRect(cx - 10, headY - 25, 20, 14);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(cx - 10, headY - 14, 20, 3);
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(cx, headY - 3, 12, Math.PI, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Name Tag Badge floating above official
+        const badgeText = off.title.toUpperCase();
+        ctx.font = 'bold 10px Inter, sans-serif';
+        const textW = ctx.measureText(badgeText).width + 12;
+        const badgeY = off.hasTopHat ? off.y - 24 : off.y - 12;
+
+        ctx.fillStyle = off.role === 'PRESIDENT' ? 'rgba(220, 38, 38, 0.92)' : 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(cx - textW / 2, badgeY - 12, textW, 16, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, cx, badgeY - 4);
+
+        ctx.restore();
+      }
+
+      function drawHUD() {
+        ctx.save();
+
+        // Top-Left HUD Pill: Score & High Score
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(14, 14, 215, 56, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('SCORE', 28, 32);
+        ctx.fillText('HIGH SCORE', 124, 32);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 20px Fredoka, sans-serif';
+        ctx.fillText(state.score.toLocaleString(), 28, 56);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(Math.max(state.score, state.highScore).toLocaleString(), 124, 56);
+
+        // Top-Right HUD Pill: Droplets Conserved & Wave
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(LOGICAL_WIDTH - 235, 14, 221, 56, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText('WATER SAVED', LOGICAL_WIDTH - 220, 32);
+        ctx.fillText('WAVE', LOGICAL_WIDTH - 86, 32);
+
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = 'bold 20px Fredoka, sans-serif';
+        ctx.fillText(`${state.droplets} 💧`, LOGICAL_WIDTH - 220, 56);
+
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`#${state.wave}`, LOGICAL_WIDTH - 86, 56);
+
+        // Combo Badge (when combo >= 3)
+        if (state.combo >= 3) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+          ctx.beginPath();
+          ctx.roundRect(LOGICAL_WIDTH / 2 - 58, 14, 116, 28, 14);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 13px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`🔥 ${state.combo}x COMBO!`, LOGICAL_WIDTH / 2, 32);
+        }
+
+        // Active Power-up Bars
+        let barY = 80;
+        if (player.shieldTimer > 0) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          ctx.beginPath();
+          ctx.roundRect(14, barY, 160, 22, 8);
+          ctx.fill();
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.roundRect(16, barY + 2, 156 * (player.shieldTimer / 7.0), 18, 6);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('🛡️ Solidarity Shield', 22, barY + 15);
+          barY += 28;
+        }
+
+        if (player.speedTimer > 0) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          ctx.beginPath();
+          ctx.roundRect(14, barY, 160, 22, 8);
+          ctx.fill();
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.roundRect(16, barY + 2, 156 * (player.speedTimer / 7.0), 18, 6);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('⚡ Swift Citizen Boots', 22, barY + 15);
+        }
+
+        // Dynamic Wave / Alert Banner
+        if (state.bannerTimer > 0 && state.bannerMessage) {
+          const alpha = Math.min(1, state.bannerTimer * 1.5);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = 'bold 14px Fredoka, sans-serif';
+          const bw = ctx.measureText(state.bannerMessage).width + 32;
+          const bx = LOGICAL_WIDTH / 2 - bw / 2;
+          const by = 52;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, 32, 16);
+          ctx.fill();
+          ctx.strokeStyle = state.bannerColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = state.bannerColor;
+          ctx.textAlign = 'center';
+          ctx.fillText(state.bannerMessage, LOGICAL_WIDTH / 2, by + 21);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+
+        // Scale logical 960x540 space to physical canvas dimensions
+        const scaleX = canvas.width / LOGICAL_WIDTH;
+        const scaleY = canvas.height / LOGICAL_HEIGHT;
+        ctx.scale(scaleX, scaleY);
+
+        // Screen shake on impact
+        if (state.shakeTimer > 0) {
+          const mag = state.shakeTimer * 16;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawBackground();
+
+        // Draw Falling Droplets
+        droplets.forEach(drawDroplet);
+
+        // Draw Power-ups
+        powerups.forEach(drawPowerup);
+
+        // Draw Player
+        drawPlayer();
+
+        // Draw Corrupt Officials
+        officials.forEach(drawOfficial);
+
+        // Draw Splash Particles
+        particles.forEach((pt) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Draw Floating Score Texts
+        floatingTexts.forEach((ft) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = 'bold 15px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        // Draw HUD when actively playing or paused
+        if (state.status === 'PLAYING' || state.status === 'PAUSED' || state.status === 'GAMEOVER') {
+          drawHUD();
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 9. MAIN ANIMATION LOOP
+      // ==========================================
+      let lastTimestamp = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05); // Cap dt at 50ms
+        lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // ==========================================
+      // 10. INPUT HANDLERS (KEYBOARD & TOUCH)
+      // ==========================================
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = true;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (state.status === 'PLAYING' || state.status === 'PAUSED') {
+            togglePause();
+          }
+        }
+
+        if (e.code === 'Enter' && (state.status === 'START' || state.status === 'GAMEOVER')) {
+          sfx.init();
+          resetGame();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+      });
+
+      // Touch & Mouse Button Bindings for On-Screen Pad
+      function bindTouchPadButton(btnId, keyName) {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+
+        const press = (e) => {
+          e.preventDefault();
+          sfx.init();
+          keys[keyName] = true;
+          el.classList.add('active-key');
+        };
+
+        const release = (e) => {
+          e.preventDefault();
+          keys[keyName] = false;
+          el.classList.remove('active-key');
+        };
+
+        el.addEventListener('touchstart', press, { passive: false });
+        el.addEventListener('touchend', release, { passive: false });
+        el.addEventListener('touchcancel', release, { passive: false });
+        el.addEventListener('mousedown', press);
+        el.addEventListener('mouseup', release);
+        el.addEventListener('mouseleave', release);
+      }
+
+      bindTouchPadButton('touch-left', 'left');
+      bindTouchPadButton('touch-right', 'right');
+      bindTouchPadButton('touch-up', 'up');
+      bindTouchPadButton('touch-down', 'down');
+
+      // UI Overlay Buttons
+      btnStart.addEventListener('click', () => {
+        sfx.init();
+        resetGame();
+      });
+
+      btnRestart.addEventListener('click', () => {
+        sfx.init();
+        resetGame();
+      });
+
+      btnQuickRestart.addEventListener('click', () => {
+        sfx.init();
+        resetGame();
+      });
+
+      btnPause.addEventListener('click', () => {
+        togglePause();
+      });
+
+      btnResume.addEventListener('click', () => {
+        togglePause();
+      });
+
+      btnSound.addEventListener('click', () => {
+        const isMuted = sfx.toggleMute();
+        soundIcon.textContent = isMuted ? '🔇' : '🔊';
+        soundLabel.textContent = isMuted ? 'Muted' : 'Sound On';
+      });
+
+      // Start rendering immediately on window load
+      window.onload = function () {
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>5 Nights of Super El Niño</title>
+  <style>
+    :root {
+      --bg-dark: #1a120b;
+      --panel-bg: #261a12;
+      --panel-border: #4d3422;
+      --accent-sun: #f59e0b;
+      --accent-hot: #ef4444;
+      --accent-water: #38bdf8;
+      --accent-food: #4ade80;
+      --accent-ice: #67e8f9;
+      --text-main: #fef3c7;
+      --text-muted: #d6b898;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #3b1f0e 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    #game-wrapper {
+      width: 100%;
+      max-width: 1000px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge.hot {
+      border-color: var(--accent-hot);
+      color: #fca5a5;
+    }
+
+    .stat-bars {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(95px, 1fr));
+      gap: 8px;
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.15s linear, background-color 0.2s;
+    }
+
+    #btn-mute {
+      background: #3d281a;
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform 0.1s, background 0.15s;
+    }
+    #btn-mute:hover { background: #523624; }
+    #btn-mute:active { transform: scale(0.94); }
+
+    /* Main Canvas Stage */
+    #stage-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #2b1d12;
+      border: 3px solid var(--panel-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Overlay Screens (Start, Victory, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 12, 7, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      background: linear-gradient(160deg, #2e1d12 0%, #1c110a 100%);
+      border: 2px solid #784824;
+      border-radius: 20px;
+      padding: 22px 26px;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+    }
+
+    .overlay h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+      background: linear-gradient(90deg, #fde047, #f97316, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    .overlay p {
+      margin: 6px 0 14px 0;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin: 12px 0 18px 0;
+    }
+
+    .tip-box {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .tip-box strong {
+      color: #fcd34d;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #1c110a;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #92400e, 0 8px 18px rgba(0,0,0,0.4);
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #082f49;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #075985, 0 8px 18px rgba(0,0,0,0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .btn-secondary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #075985;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+    }
+
+    .summary-cell {
+      background: rgba(0,0,0,0.38);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .summary-cell span {
+      display: block;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    /* Bottom Control Deck (Inventory + Night Actions / Day Hints) */
+    #bottom-deck {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+
+    #inventory-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 8px;
+    }
+
+    .inv-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inv-pill {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #phase-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Night Action Buttons */
+    #night-actions {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    #night-actions.active {
+      display: grid;
+    }
+
+    .action-btn {
+      background: linear-gradient(180deg, #3b2618 0%, #26180f 100%);
+      color: var(--text-main);
+      border: 2px solid #5c3d28;
+      border-radius: 12px;
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      transition: transform 0.08s, border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: var(--accent-sun);
+      background: linear-gradient(180deg, #4d3220 0%, #301f13 100%);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.fan-on {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      background: linear-gradient(180deg, #164e63 0%, #0f2f3d 100%);
+    }
+
+    .key-tag {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.65rem;
+      color: #a88b70;
+      background: rgba(0,0,0,0.4);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .action-icon {
+      font-size: 1.25rem;
+    }
+
+    .action-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Emergency Event Buttons during Night */
+    #event-actions {
+      display: none;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    #event-actions.active {
+      display: flex;
+    }
+
+    .emergency-btn {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      color: #fff;
+      border: 2px solid #fca5a5;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      animation: pulse-alert 0.9s infinite alternate;
+    }
+    @keyframes pulse-alert {
+      from { box-shadow: 0 0 6px rgba(239, 68, 68, 0.5); }
+      to { box-shadow: 0 0 18px rgba(239, 68, 68, 0.95); }
+    }
+
+    /* Mobile Touch Controls (shown on touch/small screens during DAY) */
+    #touch-controls {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+    }
+
+    .dpad-btn {
+      background: rgba(61, 40, 26, 0.9);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dpad-btn:active { background: #784824; }
+    .dpad-empty { visibility: hidden; }
+
+    .touch-interact-btn {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #1c110a;
+      border: 2px solid #fde047;
+      border-radius: 50%;
+      width: 78px;
+      height: 78px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+    .touch-interact-btn:active { transform: scale(0.93); }
+
+    @media (max-width: 768px) {
+      .stat-bars { grid-template-columns: repeat(2, 1fr); }
+      #night-actions { grid-template-columns: repeat(3, 1fr); }
+      .tips-grid { grid-template-columns: 1fr; }
+      #touch-controls.day-visible { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="badge" id="badge-phase">☀️ DAY 1 / 5</div>
+        <div class="badge" id="badge-clock">🕒 06:00 AM</div>
+        <div class="badge hot" id="badge-temp">🌡️ 38°C</div>
+      </div>
+
+      <div class="stat-bars">
+        <div class="stat-item">
+          <div class="stat-label"><span>❤️ Health</span><span id="val-health">100%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-health" style="background:#ef4444;"></div></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label"><span>💧 Hydration</span><span id="val-hydration">100%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-hydration" style="background:#38bdf8;"></div></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label"><span>🥭 Hunger</span><span id="val-hunger">100%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-hunger" style="background:#4ade80;"></div></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label"><span>🔥 Body Temp</span><span id="val-heat">37.0°C</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-heat" style="background:#f59e0b; width:15%;"></div></div>
+        </div>
+      </div>
+
+      <button id="btn-mute" title="Toggle Sound">🔊</button>
+    </div>
+
+    <!-- Main 2D Canvas Stage -->
+    <div id="stage-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Screen Overlay -->
+      <div class="overlay" id="overlay-start">
+        <div class="overlay-card">
+          <h1>5 NIGHTS OF SUPER EL NIÑO</h1>
+          <p>
+            A historic Super El Niño drought has scorched the countryside.
+            Help <strong>Emmanuel</strong> harvest crops, pump dwindling water, and survive
+            <strong>5 brutal nights</strong> until the monsoon rains return!
+          </p>
+          <div class="tips-grid">
+            <div class="tip-box">
+              <strong>☀️ DAYTIME (Prepare)</strong>
+              Move with <b>WASD / Arrows</b>. Walk near crops, the water well, or supply crates (or press <b>Space / E</b>) to harvest. Rest under <b>tree shade</b> to cool off!
+            </div>
+            <div class="tip-box">
+              <strong>🌙 NIGHTTIME (Survive 6PM–6AM)</strong>
+              Manage Hydration, Hunger &amp; Body Temp. Use keys <b>1–5</b> or click buttons to drink, eat, apply ice, run the fan, or wave your <b>pamaypay</b>.
+            </div>
+          </div>
+          <div id="best-record-start" style="font-size:0.85rem; color:#fcd34d; margin-bottom:12px;"></div>
+          <button class="btn-primary" id="btn-start">▶ START SURVIVAL</button>
+        </div>
+      </div>
+
+      <!-- Victory Screen Overlay -->
+      <div class="overlay hidden" id="overlay-victory">
+        <div class="overlay-card">
+          <h1>🌧️ MONSOON RAIN ARRIVED!</h1>
+          <p>
+            Emmanuel survived all 5 nights of the Super El Niño! Cool rain pours over the cracked soil,
+            ending the historic heatwave.
+          </p>
+          <div class="stats-summary" id="victory-stats"></div>
+          <div class="btn-row">
+            <button class="btn-secondary" id="btn-endless">🔥 Continue Endless Survival</button>
+            <button class="btn-primary" id="btn-victory-restart">↻ Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="overlay-gameover">
+        <div class="overlay-card">
+          <h1>☀️ OVERCOME BY THE HEAT</h1>
+          <p id="gameover-reason">Emmanuel collapsed from severe heatstroke.</p>
+          <div class="stats-summary" id="gameover-stats"></div>
+          <div class="btn-row">
+            <button class="btn-primary" id="btn-gameover-restart">↻ Try Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Deck: Inventory + Night Actions + Touch Controls -->
+    <div id="bottom-deck">
+      <div id="inventory-bar">
+        <div class="inv-items">
+          <div class="inv-pill">💧 Water: <span id="inv-water">2</span></div>
+          <div class="inv-pill">🥭 Food: <span id="inv-food">2</span></div>
+          <div class="inv-pill">🔋 Battery: <span id="inv-battery">60%</span></div>
+          <div class="inv-pill">🧊 Ice Packs: <span id="inv-ice">1</span></div>
+        </div>
+        <div id="phase-hint">Walk near crops/well to collect • Enter Nipa Hut door to skip to Night</div>
+      </div>
+
+      <!-- Emergency Night Event Buttons -->
+      <div id="event-actions">
+        <button class="emergency-btn" id="btn-reset-breaker" style="display:none;">⚡ [R] RESET BREAKER (Brownout!)</button>
+        <button class="emergency-btn" id="btn-douse-fire" style="display:none;">🔥 [F] DOUSE YARD FIRE (1 Water)</button>
+      </div>
+
+      <!-- Night Action Bar -->
+      <div id="night-actions">
+        <button class="action-btn" id="act-water">
+          <span class="key-tag">1</span>
+          <span class="action-icon">💧</span>
+          <span>Drink Water</span>
+          <span class="action-sub">+Hydration, -Heat</span>
+        </button>
+        <button class="action-btn" id="act-food">
+          <span class="key-tag">2</span>
+          <span class="action-icon">🥭</span>
+          <span>Eat Food</span>
+          <span class="action-sub">+Hunger, +Health</span>
+        </button>
+        <button class="action-btn" id="act-ice">
+          <span class="key-tag">3</span>
+          <span class="action-icon">🧊</span>
+          <span>Ice Pack</span>
+          <span class="action-sub">Rapid Cooling!</span>
+        </button>
+        <button class="action-btn" id="act-fan">
+          <span class="key-tag">4</span>
+          <span class="action-icon">🌀</span>
+          <span id="fan-btn-label">Fan: OFF</span>
+          <span class="action-sub">Uses Battery</span>
+        </button>
+        <button class="action-btn" id="act-pamaypay">
+          <span class="key-tag">5</span>
+          <span class="action-icon">🪭</span>
+          <span>Pamaypay</span>
+          <span class="action-sub">Tap to Cool</span>
+        </button>
+      </div>
+
+      <!-- Mobile Touch Controls (Daytime) -->
+      <div id="touch-controls">
+        <div class="dpad">
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="up">▲</button>
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="left">◀</button>
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="right">▶</button>
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="down">▼</button>
+          <div class="dpad-empty"></div>
+        </div>
+        <button class="touch-interact-btn" id="touch-interact">ACTION</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. AUDIO ENGINE (Pure Web Audio API - Zero external files)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.fanOsc = null;
+          this.fanGain = null;
+          this.rainNode = null;
+          this.rainGain = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.muted) {
+            this.setFanSound(false);
+            this.setRainSound(false);
+          }
+          return this.muted;
+        }
+
+        playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+          } catch (e) {}
+        }
+
+        playHarvest() {
+          this.playTone(520, 'triangle', 0.12, 0.14, 780);
+          setTimeout(() => this.playTone(780, 'sine', 0.14, 0.12, 1040), 70);
+        }
+
+        playSplash() {
+          this.playTone(300, 'sine', 0.18, 0.14, 620);
+          setTimeout(() => this.playTone(460, 'triangle', 0.12, 0.1, 240), 90);
+        }
+
+        playEat() {
+          this.playTone(220, 'square', 0.08, 0.07, 160);
+          setTimeout(() => this.playTone(260, 'square', 0.08, 0.07, 190), 90);
+        }
+
+        playIce() {
+          this.playTone(980, 'sine', 0.15, 0.12, 1480);
+          setTimeout(() => this.playTone(1320, 'triangle', 0.2, 0.1, 880), 80);
+        }
+
+        playPamaypay() {
+          this.playTone(160, 'sine', 0.09, 0.09, 90);
+        }
+
+        playAlert() {
+          this.playTone(740, 'sawtooth', 0.14, 0.1, 520);
+        }
+
+        playBreaker() {
+          this.playTone(140, 'square', 0.1, 0.12, 420);
+        }
+
+        playVictory() {
+          const notes = [523, 659, 784, 1046];
+          notes.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.14), i * 140);
+          });
+        }
+
+        playGameOver() {
+          this.playTone(320, 'sawtooth', 0.35, 0.12, 110);
+        }
+
+        setFanSound(on) {
+          if (!this.ctx) return;
+          if (on && !this.muted) {
+            if (!this.fanOsc) {
+              try {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.value = 62;
+                gain.gain.value = 0.025;
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                this.fanOsc = osc;
+                this.fanGain = gain;
+              } catch (e) {}
+            }
+          } else if (this.fanOsc) {
+            try {
+              this.fanOsc.stop();
+              this.fanOsc.disconnect();
+            } catch (e) {}
+            this.fanOsc = null;
+            this.fanGain = null;
+          }
+        }
+
+        setRainSound(on) {
+          if (!this.ctx) return;
+          if (on && !this.muted) {
+            if (!this.rainNode) {
+              try {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 950;
+
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.06;
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+                this.rainNode = noise;
+                this.rainGain = gain;
+              } catch (e) {}
+            }
+          } else if (this.rainNode) {
+            try {
+              this.rainNode.stop();
+              this.rainNode.disconnect();
+            } catch (e) {}
+            this.rainNode = null;
+            this.rainGain = null;
+          }
+        }
+      }
+
+      const audio = new SoundEngine();
+
+      // =========================================================================
+      // 2. CANVAS & LOGICAL COORDINATE SETUP
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 960;
+      const H = 540;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================================
+      // 3. GAME STATE & CONFIGURATION
+      // =========================================================================
+      const DAY_DURATION = 50;   // seconds per daytime prep
+      const NIGHT_DURATION = 42; // seconds per night survival (6PM -> 6AM)
+
+      const NIGHT_CONFIGS = [
+        { temp: 41, name: 'Warm El Niño Night', desc: 'Learn the ropes. Mild heat surge at midnight.' },
+        { temp: 44, name: 'Rolling Brownouts', desc: 'Power grid is unstable! Reset the breaker when it trips.' },
+        { temp: 47, name: 'Midnight Heat Dome', desc: 'Intense heat waves spike indoor temperature rapidly.' },
+        { temp: 50, name: 'Dry Lightning & Fire', desc: 'Yard brushfires spark! Douse them before heat skyrockets.' },
+        { temp: 53, name: 'SUPER EL NIÑO PEAK', desc: 'Relentless heat, brownouts & fire. Hold until 6:00 AM!' }
+      ];
+
+      const STORAGE_KEY = 'super_el_nino_best_nights';
+
+      let gameState = 'START'; // START, DAY, NIGHT, VICTORY, GAMEOVER
+      let dayNum = 1;
+      let endlessMode = false;
+      let phaseTimer = 0;
+      let ambientTemp = 38;
+      let peakTempSurvived = 38;
+
+      // Player Stats (0..100)
+      const stats = {
+        health: 100,
+        hydration: 100,
+        hunger: 100,
+        heat: 15 // 0 = 36.5C, 100 = 42.5C (critical)
+      };
+
+      // Inventory
+      const inv = {
+        water: 2,
+        food: 2,
+        battery: 65, // 0..100%
+        ice: 1
+      };
+
+      // Session Records
+      const records = {
+        nightsSurvived: 0,
+        foodHarvested: 0,
+        waterCollected: 0,
+        bestNights: parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10)
+      };
+
+      // Emmanuel Daytime Entity
+      const player = {
+        x: 480,
+        y: 350,
+        radius: 18,
+        speed: 215,
+        facing: 1,
+        walkCycle: 0,
+        inShade: false,
+        holdingText: '',
+        interactTarget: null,
+        interactProgress: 0
+      };
+
+      // Daytime World Entities
+      const hut = { x: 480, y: 215, w: 150, h: 110, doorX: 480, doorY: 280 };
+      const well = { x: 295, y: 270, radius: 28, cooldown: 0 };
+      const shadeTrees = [
+        { x: 145, y: 155, r: 68 },
+        { x: 815, y: 165, r: 72 },
+        { x: 175, y: 425, r: 64 },
+        { x: 785, y: 420, r: 66 }
+      ];
+
+      let crops = [];
+      let crates = [];
+      let fires = [];
+      let floatTexts = [];
+      let rainDrops = [];
+
+      // Daytime UV Heatwave Spike
+      let uvSpikeTimer = 14;
+      let uvSpikeActive = 0;
+
+      // Nighttime State
+      let fanOn = false;
+      let fanAngle = 0;
+      let pamaypayAnim = 0;
+      let brownoutActive = false;
+      let yardFireActive = false;
+      let heatDomeActive = false;
+      let nightEventCooldown = 7;
+      let nightBanner = '';
+      let nightBannerTimer = 0;
+
+      // Input Tracking
+      const keys = {};
+      const touchDirs = { up: false, down: false, left: false, right: false };
+      let touchInteractHeld = false;
+
+      // =========================================================================
+      // 4. DOM REFERENCES
+      // =========================================================================
+      const elPhase = document.getElementById('badge-phase');
+      const elClock = document.getElementById('badge-clock');
+      const elTemp = document.getElementById('badge-temp');
+      const elBarHealth = document.getElementById('bar-health');
+      const elBarHydration = document.getElementById('bar-hydration');
+      const elBarHunger = document.getElementById('bar-hunger');
+      const elBarHeat = document.getElementById('bar-heat');
+      const elValHealth = document.getElementById('val-health');
+      const elValHydration = document.getElementById('val-hydration');
+      const elValHunger = document.getElementById('val-hunger');
+      const elValHeat = document.getElementById('val-heat');
+
+      const elInvWater = document.getElementById('inv-water');
+      const elInvFood = document.getElementById('inv-food');
+      const elInvBattery = document.getElementById('inv-battery');
+      const elInvIce = document.getElementById('inv-ice');
+      const elPhaseHint = document.getElementById('phase-hint');
+
+      const elNightActions = document.getElementById('night-actions');
+      const elEventActions = document.getElementById('event-actions');
+      const elTouchControls = document.getElementById('touch-controls');
+
+      const btnWater = document.getElementById('act-water');
+      const btnFood = document.getElementById('act-food');
+      const btnIce = document.getElementById('act-ice');
+      const btnFan = document.getElementById('act-fan');
+      const btnFanLabel = document.getElementById('fan-btn-label');
+      const btnPamaypay = document.getElementById('act-pamaypay');
+      const btnResetBreaker = document.getElementById('btn-reset-breaker');
+      const btnDouseFire = document.getElementById('btn-douse-fire');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayVictory = document.getElementById('overlay-victory');
+      const overlayGameOver = document.getElementById('overlay-gameover');
+
+      // Show Best Record on Start Screen
+      if (records.bestNights > 0) {
+        document.getElementById('best-record-start').textContent =
+          `🏆 Personal Best: ${records.bestNights} Night${records.bestNights > 1 ? 's' : ''} Survived`;
+      }
+
+      // =========================================================================
+      // 5. HELPER FUNCTIONS
+      // =========================================================================
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function dist(x1, y1, x2, y2) {
+        return Math.hypot(x2 - x1, y2 - y1);
+      }
+
+      function addFloatText(x, y, text, color = '#fde047') {
+        floatTexts.push({ x, y, text, color, life: 1.25 });
+      }
+
+      function showNightBanner(text, duration = 3.2) {
+        nightBanner = text;
+        nightBannerTimer = duration;
+      }
+
+      function saveBestRecord() {
+        if (records.nightsSurvived > records.bestNights) {
+          records.bestNights = records.nightsSurvived;
+          localStorage.setItem(STORAGE_KEY, String(records.bestNights));
+        }
+      }
+
+      // =========================================================================
+      // 6. DAY & NIGHT INITIALIZATION
+      // =========================================================================
+      function startNewGame() {
+        audio.init();
+        audio.setRainSound(false);
+        dayNum = 1;
+        endlessMode = false;
+        stats.health = 100;
+        stats.hydration = 100;
+        stats.hunger = 100;
+        stats.heat = 15;
+        inv.water = 2;
+        inv.food = 2;
+        inv.battery = 65;
+        inv.ice = 1;
+        records.nightsSurvived = 0;
+        records.foodHarvested = 0;
+        records.waterCollected = 0;
+        peakTempSurvived = 38;
+
+        overlayStart.classList.add('hidden');
+        overlayVictory.classList.add('hidden');
+        overlayGameOver.classList.add('hidden');
+
+        startDayPhase();
+      }
+
+      function startDayPhase() {
+        gameState = 'DAY';
+        phaseTimer = DAY_DURATION;
+        audio.setFanSound(false);
+        audio.setRainSound(false);
+
+        player.x = 480;
+        player.y = 335;
+        player.interactTarget = null;
+        player.interactProgress = 0;
+
+        uvSpikeTimer = 11 + Math.random() * 6;
+        uvSpikeActive = 0;
+
+        // Populate crops (Mangoes, Kamote, Coconuts)
+        crops = [];
+        const cropTypes = [
+          { type: 'mango', emoji: '🥭', label: 'Mango', x: 145, y: 195 },
+          { type: 'coconut', emoji: '🥥', label: 'Coconut', x: 815, y: 205 },
+          { type: 'kamote', emoji: '🍠', label: 'Kamote', x: 350, y: 430 },
+          { type: 'kamote', emoji: '🍠', label: 'Kamote', x: 430, y: 455 },
+          { type: 'kamote', emoji: '🍠', label: 'Kamote', x: 560, y: 445 },
+          { type: 'mango', emoji: '🥭', label: 'Mango', x: 195, y: 455 },
+          { type: 'coconut', emoji: '🥥', label: 'Coconut', x: 760, y: 450 }
+        ];
+        cropTypes.forEach(c => {
+          crops.push({
+            ...c,
+            harvested: false,
+            wilted: false,
+            wiltTimer: 26 + Math.random() * 22 - Math.min(dayNum * 2, 10)
+          });
+        });
+
+        // Populate supply crates (Batteries, Ice Packs, Canned Food)
+        crates = [
+          { x: 645, y: 225, kind: 'battery', emoji: '🔋', label: '+35% Battery', collected: false },
+          { x: 315, y: 155, kind: 'ice', emoji: '🧊', label: '+1 Ice Pack', collected: false },
+          { x: 655, y: 365, kind: 'food', emoji: '🥫', label: '+2 Food', collected: false }
+        ];
+        if (dayNum >= 3) {
+          crates.push({ x: 480, y: 110, kind: 'ice', emoji: '🧊', label: '+1 Ice Pack', collected: false });
+        }
+
+        // Brushfires on Day 3+
+        fires = [];
+        if (dayNum >= 3) {
+          spawnDayFire();
+        }
+
+        elNightActions.classList.remove('active');
+        elEventActions.classList.remove('active');
+        elTouchControls.classList.add('day-visible');
+        elPhaseHint.textContent = 'Walk near crops/well/crates to collect • Enter Nipa Hut door to start Night early';
+      }
+
+      function spawnDayFire() {
+        const spots = [
+          { x: 390, y: 395 },
+          { x: 605, y: 410 },
+          { x: 250, y: 350 },
+          { x: 700, y: 300 }
+        ];
+        const spot = spots[Math.floor(Math.random() * spots.length)];
+        fires.push({ x: spot.x, y: spot.y, hp: 100 });
+        audio.playAlert();
+        addFloatText(spot.x, spot.y - 20, '🔥 BRUSHFIRE!', '#ef4444');
+      }
+
+      function startNightPhase() {
+        gameState = 'NIGHT';
+        phaseTimer = NIGHT_DURATION;
+        fanOn = false;
+        brownoutActive = false;
+        yardFireActive = false;
+        heatDomeActive = false;
+        nightEventCooldown = 6;
+        pamaypayAnim = 0;
+
+        const cfg = getNightConfig(dayNum);
+        showNightBanner(`NIGHT ${dayNum}: ${cfg.name} (${cfg.temp}°C)`, 4.0);
+
+        elNightActions.classList.add('active');
+        elEventActions.classList.add('active');
+        elTouchControls.classList.remove('day-visible');
+        elPhaseHint.textContent = 'Survive until 6:00 AM! Use keys 1–5 or click buttons below.';
+        updateEventButtons();
+      }
+
+      function getNightConfig(n) {
+        if (n <= 5) return NIGHT_CONFIGS[n - 1];
+        return {
+          temp: 53 + (n - 5) * 2,
+          name: `ENDLESS HEATWAVE #${n - 5}`,
+          desc: 'Extreme Super El Niño conditions!'
+        };
+      }
+
+      function triggerVictory() {
+        gameState = 'VICTORY';
+        audio.setFanSound(false);
+        audio.playVictory();
+        audio.setRainSound(true);
+        records.nightsSurvived = 5;
+        saveBestRecord();
+
+        // Init rain particles
+        rainDrops = [];
+        for (let i = 0; i < 120; i++) {
+          rainDrops.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            len: 10 + Math.random() * 14,
+            spd: 420 + Math.random() * 240
+          });
+        }
+
+        document.getElementById('victory-stats').innerHTML = `
+          <div class="summary-cell">Nights Survived<span>5 / 5</span></div>
+          <div class="summary-cell">Peak Temp Survived<span>${Math.round(peakTempSurvived)}°C</span></div>
+          <div class="summary-cell">Food Harvested<span>${records.foodHarvested}</span></div>
+          <div class="summary-cell">Water Collected<span>${records.waterCollected}</span></div>
+        `;
+        overlayVictory.classList.remove('hidden');
+      }
+
+      function triggerGameOver(reason) {
+        gameState = 'GAMEOVER';
+        audio.setFanSound(false);
+        audio.setRainSound(false);
+        audio.playGameOver();
+        saveBestRecord();
+
+        document.getElementById('gameover-reason').textContent = reason;
+        document.getElementById('gameover-stats').innerHTML = `
+          <div class="summary-cell">Nights Survived<span>${records.nightsSurvived}</span></div>
+          <div class="summary-cell">Best Record<span>${records.bestNights} Nights</span></div>
+          <div class="summary-cell">Peak Temp<span>${Math.round(peakTempSurvived)}°C</span></div>
+          <div class="summary-cell">Supplies Gathered<span>${records.foodHarvested + records.waterCollected}</span></div>
+        `;
+        overlayGameOver.classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 7. NIGHTTIME PLAYER ACTIONS
+      // =========================================================================
+      function actionDrinkWater() {
+        if (gameState !== 'NIGHT' || inv.water <= 0) return;
+        inv.water--;
+        stats.hydration = clamp(stats.hydration + 32, 0, 100);
+        stats.heat = clamp(stats.heat - 18, 0, 100);
+        audio.playSplash();
+        addFloatText(480, 290, '💧 +32% Hydration, -Heat', '#38bdf8');
+      }
+
+      function actionEatFood() {
+        if (gameState !== 'NIGHT' || inv.food <= 0) return;
+        inv.food--;
+        stats.hunger = clamp(stats.hunger + 35, 0, 100);
+        stats.health = clamp(stats.health + 12, 0, 100);
+        audio.playEat();
+        addFloatText(480, 290, '🥭 +35% Hunger, +12% HP', '#4ade80');
+      }
+
+      function actionUseIce() {
+        if (gameState !== 'NIGHT' || inv.ice <= 0) return;
+        inv.ice--;
+        stats.heat = clamp(stats.heat - 42, 0, 100);
+        audio.playIce();
+        addFloatText(480, 270, '🧊 RAPID COOLING!', '#67e8f9');
+      }
+
+      function actionToggleFan() {
+        if (gameState !== 'NIGHT') return;
+        if (brownoutActive) {
+          audio.playAlert();
+          showNightBanner('⚡ Power is out! Reset the breaker first!', 2.0);
+          return;
+        }
+        if (!fanOn && inv.battery <= 0) {
+          audio.playAlert();
+          showNightBanner('🔋 Battery depleted! Use Pamaypay!', 2.0);
+          return;
+        }
+        fanOn = !fanOn;
+        audio.setFanSound(fanOn);
+      }
+
+      function actionPamaypay() {
+        if (gameState !== 'NIGHT') return;
+        pamaypayAnim = 0.35;
+        stats.heat = clamp(stats.heat - 3.6, 0, 100);
+        stats.hydration = clamp(stats.hydration - 0.65, 0, 100);
+        stats.hunger = clamp(stats.hunger - 0.45, 0, 100);
+        audio.playPamaypay();
+      }
+
+      function actionResetBreaker() {
+        if (gameState !== 'NIGHT' || !brownoutActive) return;
+        brownoutActive = false;
+        audio.playBreaker();
+        showNightBanner('⚡ Power restored! You can turn the fan back on.', 2.2);
+        updateEventButtons();
+      }
+
+      function actionDouseFire() {
+        if (gameState !== 'NIGHT' || !yardFireActive) return;
+        if (inv.water <= 0) {
+          audio.playAlert();
+          showNightBanner('💧 No water left to douse the fire!', 2.0);
+          return;
+        }
+        inv.water--;
+        yardFireActive = false;
+        audio.playSplash();
+        showNightBanner('🔥 Yard brushfire extinguished!', 2.2);
+        updateEventButtons();
+      }
+
+      function updateEventButtons() {
+        btnResetBreaker.style.display = brownoutActive ? 'inline-block' : 'none';
+        btnDouseFire.style.display = yardFireActive ? 'inline-block' : 'none';
+      }
+
+      // =========================================================================
+      // 8. UPDATE LOOPS (DAY & NIGHT)
+      // =========================================================================
+      function updateDay(dt) {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          startNightPhase();
+          return;
+        }
+
+        // Ambient daytime temperature rises toward midday
+        const progress = 1 - phaseTimer / DAY_DURATION;
+        const baseTemp = 36 + dayNum * 2.2 + Math.sin(progress * Math.PI) * 5;
+        ambientTemp = baseTemp + (uvSpikeActive > 0 ? 5.5 : 0);
+        if (ambientTemp > peakTempSurvived) peakTempSurvived = ambientTemp;
+
+        // UV Heatwave Spikes
+        if (uvSpikeActive > 0) {
+          uvSpikeActive -= dt;
+        } else {
+          uvSpikeTimer -= dt;
+          if (uvSpikeTimer <= 0) {
+            uvSpikeActive = 6.5;
+            uvSpikeTimer = 15 + Math.random() * 8;
+            audio.playAlert();
+            addFloatText(player.x, player.y - 36, '☀️ UV HEATWAVE SPIKE!', '#f97316');
+          }
+        }
+
+        // Player Movement
+        let dx = 0, dy = 0;
+        if (keys['KeyW'] || keys['ArrowUp'] || touchDirs.up) dy -= 1;
+        if (keys['KeyS'] || keys['ArrowDown'] || touchDirs.down) dy += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'] || touchDirs.left) dx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight'] || touchDirs.right) dx += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+          player.x += dx * player.speed * dt;
+          player.y += dy * player.speed * dt;
+          if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+          player.walkCycle += dt * 11;
+        }
+
+        // World Bounds & Hut Collision
+        player.x = clamp(player.x, 36, W - 36);
+        player.y = clamp(player.y, 44, H - 36);
+
+        const hutLeft = hut.x - hut.w / 2 - 12;
+        const hutRight = hut.x + hut.w / 2 + 12;
+        const hutTop = hut.y - hut.h / 2 - 8;
+        const hutBottom = hut.y + hut.h / 2 + 6;
+        if (player.x > hutLeft && player.x < hutRight && player.y > hutTop && player.y < hutBottom) {
+          // Push out to nearest edge
+          const dL = Math.abs(player.x - hutLeft);
+          const dR = Math.abs(player.x - hutRight);
+          const dT = Math.abs(player.y - hutTop);
+          const dB = Math.abs(player.y - hutBottom);
+          const m = Math.min(dL, dR, dT, dB);
+          if (m === dL) player.x = hutLeft;
+          else if (m === dR) player.x = hutRight;
+          else if (m === dT) player.y = hutTop;
+          else player.y = hutBottom;
+        }
+
+        // Check Shade (Trees or Hut Porch)
+        player.inShade = dist(player.x, player.y, hut.doorX, hut.doorY) < 52;
+        for (const t of shadeTrees) {
+          if (dist(player.x, player.y, t.x, t.y + 18) < t.r * 0.85) {
+            player.inShade = true;
+            break;
+          }
+        }
+
+        // Daytime Stats Drain / Cooling
+        if (player.inShade) {
+          stats.heat = clamp(stats.heat - 11 * dt, 0, 100);
+          stats.hydration = clamp(stats.hydration - 0.55 * dt, 0, 100);
+        } else {
+          const heatGain = (2.6 + dayNum * 0.45 + (uvSpikeActive > 0 ? 3.5 : 0)) * dt;
+          stats.heat = clamp(stats.heat + heatGain, 0, 100);
+          stats.hydration = clamp(stats.hydration - (1.45 + (uvSpikeActive > 0 ? 1.1 : 0)) * dt, 0, 100);
+        }
+        stats.hunger = clamp(stats.hunger - 0.75 * dt, 0, 100);
+
+        if (stats.heat >= 99) stats.health = clamp(stats.health - 7.5 * dt, 0, 100);
+        if (stats.hydration <= 0) stats.health = clamp(stats.health - 5.0 * dt, 0, 100);
+        if (stats.hunger <= 0) stats.health = clamp(stats.health - 3.5 * dt, 0, 100);
+
+        if (stats.health <= 0) {
+          triggerGameOver(stats.heat >= 95 ? 'Emmanuel suffered severe daytime heatstroke.' : 'Emmanuel collapsed from exhaustion.');
+          return;
+        }
+
+        // Crop wilting
+        for (const c of crops) {
+          if (!c.harvested && !c.wilted) {
+            c.wiltTimer -= dt;
+            if (c.wiltTimer <= 0) {
+              c.wilted = true;
+            }
+          }
+        }
+
+        // Well Cooldown
+        if (well.cooldown > 0) well.cooldown -= dt;
+
+        // Proximity Auto-Interact (or faster with Space/E/Touch)
+        const boost = (keys['Space'] || keys['KeyE'] || touchInteractHeld) ? 1.55 : 1.0;
+        let foundTarget = null;
+
+        // 1. Check Brushfires first
+        for (let i = fires.length - 1; i >= 0; i--) {
+          const f = fires[i];
+          if (dist(player.x, player.y, f.x, f.y) < 52) {
+            foundTarget = { kind: 'fire', obj: f, idx: i, speed: 90 * boost };
+            break;
+          }
+        }
+        // 2. Check Crops
+        if (!foundTarget) {
+          for (const c of crops) {
+            if (!c.harvested && !c.wilted && dist(player.x, player.y, c.x, c.y) < 48) {
+              foundTarget = { kind: 'crop', obj: c, speed: 125 * boost };
+              break;
+            }
+          }
+        }
+        // 3. Check Crates
+        if (!foundTarget) {
+          for (const cr of crates) {
+            if (!cr.collected && dist(player.x, player.y, cr.x, cr.y) < 48) {
+              foundTarget = { kind: 'crate', obj: cr, speed: 145 * boost };
+              break;
+            }
+          }
+        }
+        // 4. Check Water Well
+        if (!foundTarget && well.cooldown <= 0 && dist(player.x, player.y, well.x, well.y) < 58) {
+          const pumpSpeed = Math.max(48, 105 - dayNum * 10);
+          foundTarget = { kind: 'well', obj: well, speed: pumpSpeed * boost };
+        }
+        // 5. Check Hut Door (Enter Early)
+        if (!foundTarget && dist(player.x, player.y, hut.doorX, hut.doorY) < 42 && (keys['Space'] || keys['KeyE'] || touchInteractHeld)) {
+          startNightPhase();
+          return;
+        }
+
+        if (foundTarget) {
+          if (player.interactTarget !== foundTarget.obj) {
+            player.interactTarget = foundTarget.obj;
+            player.interactProgress = 0;
+          }
+          player.interactProgress += foundTarget.speed * dt;
+          if (player.interactProgress >= 100) {
+            completeDayInteraction(foundTarget);
+            player.interactTarget = null;
+            player.interactProgress = 0;
+          }
+        } else {
+          player.interactTarget = null;
+          player.interactProgress = 0;
+        }
+      }
+
+      function completeDayInteraction(target) {
+        if (target.kind === 'crop') {
+          target.obj.harvested = true;
+          inv.food += 1;
+          records.foodHarvested += 1;
+          audio.playHarvest();
+          addFloatText(target.obj.x, target.obj.y - 16, `+1 ${target.obj.label}`, '#4ade80');
+        } else if (target.kind === 'crate') {
+          target.obj.collected = true;
+          if (target.obj.kind === 'battery') inv.battery = clamp(inv.battery + 35, 0, 100);
+          if (target.obj.kind === 'ice') inv.ice += 1;
+          if (target.obj.kind === 'food') { inv.food += 2; records.foodHarvested += 2; }
+          audio.playHarvest();
+          addFloatText(target.obj.x, target.obj.y - 16, target.obj.label, '#fde047');
+        } else if (target.kind === 'well') {
+          inv.water += 1;
+          records.waterCollected += 1;
+          well.cooldown = 1.6;
+          audio.playSplash();
+          addFloatText(well.x, well.y - 24, '+1 Water 💧', '#38bdf8');
+        } else if (target.kind === 'fire') {
+          fires.splice(target.idx, 1);
+          audio.playSplash();
+          addFloatText(target.obj.x, target.obj.y - 16, 'Fire Stomped!', '#67e8f9');
+        }
+      }
+
+      function updateNight(dt) {
+        phaseTimer -= dt;
+        if (nightBannerTimer > 0) nightBannerTimer -= dt;
+        if (pamaypayAnim > 0) pamaypayAnim -= dt;
+
+        // Check Night Completion (6:00 AM)
+        if (phaseTimer <= 0) {
+          audio.setFanSound(false);
+          records.nightsSurvived = Math.max(records.nightsSurvived, dayNum);
+          saveBestRecord();
+
+          if (dayNum === 5 && !endlessMode) {
+            triggerVictory();
+            return;
+          } else {
+            dayNum++;
+            startDayPhase();
+            return;
+          }
+        }
+
+        const cfg = getNightConfig(dayNum);
+        ambientTemp = cfg.temp + (heatDomeActive ? 4.5 : 0) + (yardFireActive ? 5.5 : 0);
+        if (ambientTemp > peakTempSurvived) peakTempSurvived = ambientTemp;
+
+        // Escalating Night Events
+        nightEventCooldown -= dt;
+        if (nightEventCooldown <= 0) {
+          nightEventCooldown = Math.max(7, 13 - dayNum * 1.1);
+          if (dayNum >= 2 && !brownoutActive && Math.random() < 0.45) {
+            brownoutActive = true;
+            fanOn = false;
+            audio.setFanSound(false);
+            audio.playAlert();
+            showNightBanner('⚡ ROLLING BROWNOUT! Click Reset Breaker!', 3.5);
+            updateEventButtons();
+          } else if (dayNum >= 4 && !yardFireActive && Math.random() < 0.45) {
+            yardFireActive = true;
+            audio.playAlert();
+            showNightBanner('🔥 DRY LIGHTNING! Yard Brushfire — Douse with Water!', 3.8);
+            updateEventButtons();
+          } else if (dayNum >= 3) {
+            heatDomeActive = true;
+            audio.playAlert();
+            showNightBanner('🌡️ MIDNIGHT HEAT DOME SURGE!', 3.2);
+            setTimeout(() => { heatDomeActive = false; }, 6500);
+          }
+        }
+
+        // Fan Logic
+        if (fanOn) {
+          fanAngle += dt * 16;
+          inv.battery = clamp(inv.battery - 4.2 * dt, 0, 100);
+          if (inv.battery <= 0) {
+            fanOn = false;
+            audio.setFanSound(false);
+            showNightBanner('🔋 Fan battery ran out!', 2.5);
+          }
+        }
+
+        // Heat & Stat Calculations
+        let heatRate = 2.5 + dayNum * 0.65;
+        if (heatDomeActive) heatRate += 2.8;
+        if (yardFireActive) heatRate += 3.4;
+        if (fanOn) heatRate -= 5.8;
+
+        stats.heat = clamp(stats.heat + heatRate * dt, 0, 100);
+
+        const hydroDrain = (1.35 + (stats.heat / 100) * 1.65) * dt;
+        stats.hydration = clamp(stats.hydration - hydroDrain, 0, 100);
+        stats.hunger = clamp(stats.hunger - 1.05 * dt, 0, 100);
+
+        let deathReason = '';
+        if (stats.heat >= 99) {
+          stats.health = clamp(stats.health - 8.5 * dt, 0, 100);
+          deathReason = `Emmanuel succumbed to ${Math.round(ambientTemp)}°C heatstroke on Night ${dayNum}.`;
+        }
+        if (stats.hydration <= 0) {
+          stats.health = clamp(stats.health - 6.0 * dt, 0, 100);
+          deathReason = `Emmanuel collapsed from severe dehydration on Night ${dayNum}.`;
+        }
+        if (stats.hunger <= 0) {
+          stats.health = clamp(stats.health - 4.0 * dt, 0, 100);
+          deathReason = `Emmanuel ran out of food and strength on Night ${dayNum}.`;
+        }
+
+        if (stats.health <= 0) {
+          triggerGameOver(deathReason || 'Emmanuel could not survive the Super El Niño.');
+        }
+      }
+
+      // =========================================================================
+      // 9. RENDERING (DAYTIME HOMESTEAD & NIGHTTIME SHELTER)
+      // =========================================================================
+      function render() {
+        ctx.save();
+        const scaleX = canvas.width / W;
+        const scaleY = canvas.height / H;
+        ctx.scale(scaleX, scaleY);
+
+        if (gameState === 'DAY' || gameState === 'START') {
+          renderDayScene();
+        } else if (gameState === 'NIGHT' || gameState === 'GAMEOVER') {
+          renderNightScene();
+        } else if (gameState === 'VICTORY') {
+          renderVictoryRainScene();
+        }
+
+        // Floating Feedback Text
+        for (const ft of floatTexts) {
+          ctx.save();
+          ctx.globalAlpha = clamp(ft.life, 0, 1);
+          ctx.font = 'bold 16px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function renderDayScene() {
+        // Sun-scorched cracked earth background
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#c28b4e');
+        grad.addColorStop(1, '#a66d34');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Cracked dry soil lines
+        ctx.strokeStyle = 'rgba(85, 48, 18, 0.25)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 18; i++) {
+          const cx = (i * 137) % W;
+          const cy = (i * 89 + 40) % H;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + 22, cy + 12);
+          ctx.lineTo(cx + 38, cy + 4);
+          ctx.stroke();
+        }
+
+        // Garden soil plots
+        ctx.fillStyle = '#7c4a21';
+        ctx.beginPath();
+        ctx.roundRect(310, 400, 295, 85, 16);
+        ctx.fill();
+
+        // Shade Trees (ground shadow first)
+        for (const t of shadeTrees) {
+          ctx.fillStyle = 'rgba(28, 18, 10, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(t.x, t.y + 20, t.r, t.r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Nipa Hut (Bahay Kubo)
+        ctx.save();
+        // Porch shade
+        ctx.fillStyle = 'rgba(28, 18, 10, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(hut.doorX, hut.doorY + 6, 56, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Bamboo walls
+        ctx.fillStyle = '#9a6b38';
+        ctx.strokeStyle = '#4a2e13';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(hut.x - 62, hut.y - 25, 124, 82, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Door
+        ctx.fillStyle = '#3b220d';
+        ctx.fillRect(hut.x - 18, hut.y + 12, 36, 45);
+        // Thatched Nipa Roof
+        ctx.fillStyle = '#6b421d';
+        ctx.beginPath();
+        ctx.moveTo(hut.x - 84, hut.y - 18);
+        ctx.lineTo(hut.x, hut.y - 84);
+        ctx.lineTo(hut.x + 84, hut.y - 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Label
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('NIPA HUT (E to Enter)', hut.x, hut.y + 74);
+        ctx.restore();
+
+        // Water Well / Hand Pump
+        ctx.save();
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(well.x, well.y, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = well.cooldown > 0 ? '#1e3a5f' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(well.x, well.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(well.cooldown > 0 ? 'Refilling...' : '💧 WELL', well.x, well.y + 40);
+        ctx.restore();
+
+        // Crops
+        ctx.font = '26px Segoe UI Emoji, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const c of crops) {
+          if (c.harvested) continue;
+          ctx.save();
+          if (c.wilted) ctx.globalAlpha = 0.35;
+          ctx.fillText(c.wilted ? '🥀' : c.emoji, c.x, c.y);
+          ctx.restore();
+        }
+
+        // Supply Crates
+        for (const cr of crates) {
+          if (cr.collected) continue;
+          ctx.fillStyle = '#784824';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cr.x - 18, cr.y - 18, 36, 36, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '20px Segoe UI Emoji, sans-serif';
+          ctx.fillText(cr.emoji, cr.x, cr.y + 1);
+        }
+
+        // Brushfires
+        for (const f of fires) {
+          const flicker = Math.sin(performance.now() * 0.02) * 4;
+          ctx.font = `${30 + flicker}px Segoe UI Emoji, sans-serif`;
+          ctx.fillText('🔥', f.x, f.y);
+        }
+
+        // Draw Emmanuel
+        drawEmmanuel(player.x, player.y, player.facing, player.walkCycle, stats.heat > 55);
+
+        // Tree Canopies (drawn over Emmanuel for depth)
+        for (const t of shadeTrees) {
+          ctx.fillStyle = '#5c3a1e';
+          ctx.fillRect(t.x - 9, t.y - 10, 18, 34);
+          ctx.fillStyle = '#3f6212';
+          ctx.beginPath();
+          ctx.arc(t.x, t.y - 16, t.r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#4d7c0f';
+          ctx.beginPath();
+          ctx.arc(t.x - 14, t.y - 24, t.r * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Interaction Progress Ring
+        if (player.interactTarget && player.interactProgress > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(
+            player.x,
+            player.y - 38,
+            14,
+            -Math.PI / 2,
+            -Math.PI / 2 + (Math.PI * 2 * (player.interactProgress / 100))
+          );
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Heat Shimmer / UV Spike Overlay
+        if (uvSpikeActive > 0 || stats.heat > 75) {
+          const pulse = 0.14 + Math.sin(performance.now() * 0.01) * 0.06;
+          ctx.fillStyle = `rgba(239, 68, 68, ${pulse})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Shade Indicator
+        if (player.inShade && gameState === 'DAY') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.font = 'bold 14px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⛱️ IN SHADE (Cooling)', player.x, player.y + 34);
+        }
+      }
+
+      function drawEmmanuel(x, y, facing, walkCycle, sweating) {
+        ctx.save();
+        ctx.translate(x, y);
+        const bob = Math.sin(walkCycle) * 3;
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 15, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Body (White sando / shirt)
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -6 + bob, 22, 20, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#d99b66';
+        ctx.beginPath();
+        ctx.arc(0, -14 + bob, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eyes
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(facing * 4 - 2, -14 + bob, 1.8, 0, Math.PI * 2);
+        ctx.arc(facing * 4 + 3, -14 + bob, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Salakot (Traditional Filipino Straw Hat)
+        ctx.fillStyle = '#eab308';
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-20, -18 + bob);
+        ctx.quadraticCurveTo(0, -36 + bob, 20, -18 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sweat drops when hot
+        if (sweating) {
+          ctx.fillStyle = '#38bdf8';
+          const dropY = (performance.now() * 0.04) % 14;
+          ctx.beginPath();
+          ctx.arc(-13, -12 + dropY, 2.5, 0, Math.PI * 2);
+          ctx.arc(13, -8 + dropY * 0.8, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function renderNightScene() {
+        // Interior Bamboo Wall
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, brownoutActive ? '#140c08' : '#2b1b11');
+        bgGrad.addColorStop(1, '#1a1009');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Bamboo vertical slats
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+        ctx.lineWidth = 2;
+        for (let x = 20; x < W; x += 36) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H - 110);
+          ctx.stroke();
+        }
+
+        // Wooden Floor
+        ctx.fillStyle = '#3d2515';
+        ctx.fillRect(0, H - 115, W, 115);
+
+        // Window showing night sky / heat dome / yard fire
+        ctx.save();
+        const winX = 350, winY = 75, winW = 260, winH = 150;
+        const skyColor = yardFireActive ? '#7f1d1d' : (heatDomeActive ? '#7c2d12' : '#1e1b4b');
+        ctx.fillStyle = skyColor;
+        ctx.fillRect(winX, winY, winW, winH);
+
+        // Moon / Stars
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(winX + 210, winY + 42, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (yardFireActive) {
+          ctx.font = '42px Segoe UI Emoji, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🔥🔥🔥', winX + winW / 2, winY + winH - 18);
+        }
+
+        // Window frame
+        ctx.strokeStyle = '#6b421d';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(winX, winY, winW, winH);
+        ctx.beginPath();
+        ctx.moveTo(winX + winW / 2, winY);
+        ctx.lineTo(winX + winW / 2, winY + winH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Fuse Breaker Box on Left Wall
+        ctx.save();
+        ctx.fillStyle = brownoutActive ? '#7f1d1d' : '#334155';
+        ctx.strokeStyle = brownoutActive ? '#ef4444' : '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(110, 155, 76, 96, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BREAKER', 148, 178);
+        ctx.font = '26px Segoe UI Emoji, sans-serif';
+        ctx.fillText(brownoutActive ? '⚡' : '🟢', 148, 218);
+        ctx.restore();
+
+        // Electric Stand Fan on Right Side
+        ctx.save();
+        const fx = 760, fy = 310;
+        // Stand
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx, fy + 135);
+        ctx.stroke();
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 138, 42, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Cage
+        ctx.strokeStyle = fanOn ? '#38bdf8' : '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 46, 0, Math.PI * 2);
+        ctx.stroke();
+        // Spinning Blades
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(fanAngle);
+        ctx.fillStyle = '#cbd5e1';
+        for (let b = 0; b < 3; b++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.ellipse(0, -22, 9, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        // Breeze Lines when ON
+        if (fanOn) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 3;
+          const shift = (performance.now() * 0.15) % 40;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(fx - 65 - shift, fy - 22 + i * 22);
+            ctx.lineTo(fx - 115 - shift, fy - 22 + i * 22);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Emmanuel Sitting in Center
+        ctx.save();
+        ctx.translate(480, 385);
+        ctx.scale(2.0, 2.0);
+        drawEmmanuel(0, 0, 1, 0, stats.heat > 45);
+        // Pamaypay (hand fan) animation
+        if (pamaypayAnim > 0) {
+          ctx.save();
+          ctx.translate(16, -4);
+          ctx.rotate(Math.sin(performance.now() * 0.04) * 0.7);
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 8, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Heat Stress Red Vignette
+        if (stats.heat > 65) {
+          const alpha = ((stats.heat - 65) / 35) * 0.35;
+          ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Night Event Banner
+        if (nightBannerTimer > 0) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 260, 16, 520, 40, 12);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 16px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(nightBanner, W / 2, 42);
+          ctx.restore();
+        }
+      }
+
+      function renderVictoryRainScene() {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#1e3a5f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.lineWidth = 2;
+        for (const r of rainDrops) {
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - 4, r.y + r.len);
+          ctx.stroke();
+        }
+      }
+
+      // =========================================================================
+      // 10. HUD & UI SYNC
+      // =========================================================================
+      function updateHUD() {
+        if (gameState === 'DAY') {
+          elPhase.textContent = endlessMode ? `☀️ DAY ${dayNum} (ENDLESS)` : `☀️ DAY ${dayNum} / 5`;
+          const progress = 1 - phaseTimer / DAY_DURATION;
+          const totalMins = Math.floor(progress * 12 * 60); // 6:00 AM -> 6:00 PM
+          const hr = 6 + Math.floor(totalMins / 60);
+          const min = totalMins % 60;
+          const ampm = hr >= 12 ? 'PM' : 'AM';
+          const hr12 = hr > 12 ? hr - 12 : hr;
+          elClock.textContent = `🕒 ${String(hr12).padStart(2, '0')}:${String(min).padStart(2, '0')} ${ampm}`;
+        } else if (gameState === 'NIGHT') {
+          elPhase.textContent = endlessMode ? `🌙 NIGHT ${dayNum} (ENDLESS)` : `🌙 NIGHT ${dayNum} / 5`;
+          const progress = 1 - phaseTimer / NIGHT_DURATION;
+          const totalMins = Math.floor(progress * 12 * 60); // 6:00 PM -> 6:00 AM
+          const hrRaw = (18 + Math.floor(totalMins / 60)) % 24;
+          const min = totalMins % 60;
+          const ampm = hrRaw >= 12 ? 'PM' : 'AM';
+          const hr12 = hrRaw % 12 === 0 ? 12 : hrRaw % 12;
+          elClock.textContent = `🕒 ${String(hr12).padStart(2, '0')}:${String(min).padStart(2, '0')} ${ampm}`;
+        }
+
+        elTemp.textContent = `🌡️ ${Math.round(ambientTemp)}°C`;
+
+        elBarHealth.style.width = `${stats.health}%`;
+        elBarHydration.style.width = `${stats.hydration}%`;
+        elBarHunger.style.width = `${stats.hunger}%`;
+        elBarHeat.style.width = `${stats.heat}%`;
+        elBarHeat.style.background = stats.heat > 75 ? '#ef4444' : (stats.heat > 45 ? '#f59e0b' : '#38bdf8');
+
+        elValHealth.textContent = `${Math.round(stats.health)}%`;
+        elValHydration.textContent = `${Math.round(stats.hydration)}%`;
+        elValHunger.textContent = `${Math.round(stats.hunger)}%`;
+        const bodyC = 36.5 + (stats.heat / 100) * 6.0;
+        elValHeat.textContent = `${bodyC.toFixed(1)}°C`;
+
+        elInvWater.textContent = inv.water;
+        elInvFood.textContent = inv.food;
+        elInvBattery.textContent = `${Math.round(inv.battery)}%`;
+        elInvIce.textContent = inv.ice;
+
+        // Night Button States
+        btnWater.disabled = inv.water <= 0;
+        btnFood.disabled = inv.food <= 0;
+        btnIce.disabled = inv.ice <= 0;
+        btnFan.classList.toggle('fan-on', fanOn);
+        btnFanLabel.textContent = fanOn ? 'Fan: ON' : 'Fan: OFF';
+      }
+
+      // =========================================================================
+      // 11. INPUT LISTENERS
+      // =========================================================================
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (gameState === 'NIGHT') {
+          if (e.code === 'Digit1') actionDrinkWater();
+          if (e.code === 'Digit2') actionEatFood();
+          if (e.code === 'Digit3') actionUseIce();
+          if (e.code === 'Digit4') actionToggleFan();
+          if (e.code === 'Digit5') actionPamaypay();
+          if (e.code === 'KeyR') actionResetBreaker();
+          if (e.code === 'KeyF') actionDouseFire();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // Night Action Button Clicks
+      btnWater.addEventListener('click', actionDrinkWater);
+      btnFood.addEventListener('click', actionEatFood);
+      btnIce.addEventListener('click', actionUseIce);
+      btnFan.addEventListener('click', actionToggleFan);
+      btnPamaypay.addEventListener('click', actionPamaypay);
+      btnResetBreaker.addEventListener('click', actionResetBreaker);
+      btnDouseFire.addEventListener('click', actionDouseFire);
+
+      // Overlay Buttons
+      document.getElementById('btn-start').addEventListener('click', startNewGame);
+      document.getElementById('btn-victory-restart').addEventListener('click', startNewGame);
+      document.getElementById('btn-gameover-restart').addEventListener('click', startNewGame);
+      document.getElementById('btn-endless').addEventListener('click', () => {
+        endlessMode = true;
+        dayNum = 6;
+        overlayVictory.classList.add('hidden');
+        startDayPhase();
+      });
+
+      // Mute Button
+      document.getElementById('btn-mute').addEventListener('click', (e) => {
+        audio.init();
+        const muted = audio.toggleMute();
+        e.target.textContent = muted ? '🔇' : '🔊';
+      });
+
+      // Mobile D-Pad & Action Touch Listeners
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const start = (e) => { e.preventDefault(); touchDirs[dir] = true; };
+        const end = (e) => { e.preventDefault(); touchDirs[dir] = false; };
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', end);
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', end);
+        btn.addEventListener('mouseleave', end);
+      });
+
+      const touchInteractBtn = document.getElementById('touch-interact');
+      touchInteractBtn.addEventListener('touchstart', (e) => { e.preventDefault(); touchInteractHeld = true; }, { passive: false });
+      touchInteractBtn.addEventListener('touchend', () => { touchInteractHeld = false; });
+      touchInteractBtn.addEventListener('mousedown', () => { touchInteractHeld = true; });
+      touchInteractBtn.addEventListener('mouseup', () => { touchInteractHeld = false; });
+
+      // =========================================================================
+      // 12. MAIN GAME LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function gameLoop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (gameState === 'DAY') {
+          updateDay(dt);
+        } else if (gameState === 'NIGHT') {
+          updateNight(dt);
+        } else if (gameState === 'VICTORY') {
+          for (const r of rainDrops) {
+            r.y += r.spd * dt;
+            r.x -= 60 * dt;
+            if (r.y > H) { r.y = -15; r.x = Math.random() * (W + 80); }
+          }
+        }
+
+        // Update floating feedback texts
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          floatTexts[i].y -= 28 * dt;
+          floatTexts[i].life -= dt;
+          if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
+        }
+
+        render();
+        updateHUD();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = () => {
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
