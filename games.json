@@ -1,5 +1,117 @@
 [
   {
+    "id": "dont-spill",
+    "name": "DON'T SPILL",
+    "tagline": "Fill the bucket. Don't waste a drop.",
+    "description": "Duang must fill a bucket at the faucet without spilling so he and Qin can water their garden without wasting water. Spill and it's game over; succeed and watch them water the plants together.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/dont-spill/",
+    "cover": "assets/covers/dont-spill.png",
+    "accent": "#84CC16",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "weather-knights",
+    "name": "Weather Knights",
+    "tagline": "Mga Kabalyero ng Panahon. Defeat 5 tornadoes.",
+    "description": "A young Weather Knight battles 5 tornadoes, each with a 100 HP boss bar. Shoot (E), reload (R), and move (W/A) to win, or get swept away to Storm Island. Features Filipino text and the lesson: “Maging matapang at matalino! Be brave and smart!”",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/weather-knights/",
+    "cover": "assets/covers/weather-knights.png",
+    "accent": "#6366F1",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "be-a-farmer",
+    "name": "Be A Farmer!",
+    "tagline": "Keep every rice crop alive in the heat.",
+    "description": "Play as a farmer watering rice crops before they dry out. Refill your pail at the nearby lake and press F to use fertilizer that protects crops from the heat for 5 seconds.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/be-a-farmer/",
+    "cover": "assets/covers/be-a-farmer.png",
+    "accent": "#65A30D",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "sunvoid",
+    "name": "SUNVOID",
+    "tagline": "Dodge the sun rays at the beach!",
+    "description": "A girl at the beach dodges falling sun rays. Every ray avoided earns a point. Get hit and you’re sunburned: game over.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/sunvoid/",
+    "cover": "assets/covers/sunvoid.png",
+    "accent": "#F59E0B",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "escaping-the-corrupt-officials",
+    "name": "Escaping the Corrupt Officials",
+    "tagline": "Catch the rain. Outrun the officials.",
+    "description": "Citizens run with a bucket catching water droplets from the sky while dodging corrupt officials trying to catch them. Use the arrow keys, and don’t get caught!",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/escaping-the-corrupt-officials/",
+    "cover": "assets/covers/escaping-the-corrupt-officials.png",
+    "accent": "#DC2626",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "5-nights-of-super-el-nino",
+    "name": "5 Nights of Super El Niño",
+    "tagline": "Harvest, gather, and survive 5 nights.",
+    "description": "Help Emmanuel survive a super El Niño by harvesting food and collecting supplies. Stay alive until all 5 nights are over.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/5-nights-of-super-el-nino/",
+    "cover": "assets/covers/5-nights-of-super-el-nino.png",
+    "accent": "#EA580C",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "el-nino-the-raincatcher",
+    "name": "El-Niño: The RainCatcher",
+    "tagline": "Catch raindrops. Dodge barriers. Escape the crowd.",
+    "description": "A crocodile in a barong runs from chasing protesters while catching raindrops (+3 points each) and dodging police barriers, barbed wire, and cones. Get caught or crash and you go to jail.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/el-nino-the-raincatcher/",
+    "cover": "assets/covers/el-nino-the-raincatcher.png",
+    "accent": "#0891B2",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "fully-filled",
+    "name": "Fully Filled",
+    "tagline": "Fill every cup. Spill nothing.",
+    "description": "Click the faucet to stop the water at just the right moment. Every full cup earns a point, but one spill and it’s game over. A game about saving water.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/fully-filled/",
+    "cover": "assets/covers/fully-filled.png",
+    "accent": "#3B82F6",
+    "createdAt": "2026-12-09"
+  },
+  {
     "id": "save-your-breath",
     "name": "Save Your Breath",
     "tagline": "Plant trees. Stock up. Survive El Niño.",

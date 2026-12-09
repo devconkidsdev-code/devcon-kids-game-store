@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>El-Niño - The RainCatcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        #game-canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Protester attack overlays */
+        #smoke-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 14;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            background:
+                radial-gradient(circle at 22% 28%, rgba(203, 213, 225, 0.88) 0%, rgba(148, 163, 184, 0.55) 38%, transparent 68%),
+                radial-gradient(circle at 76% 35%, rgba(226, 232, 240, 0.85) 0%, rgba(100, 116, 139, 0.5) 42%, transparent 72%),
+                radial-gradient(circle at 50% 72%, rgba(203, 213, 225, 0.86) 0%, rgba(148, 163, 184, 0.45) 45%, transparent 75%),
+                rgba(148, 163, 184, 0.35);
+            backdrop-filter: blur(5px);
+        }
+
+        #paint-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 13;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            background:
+                radial-gradient(ellipse 26% 19% at 24% 34%, rgba(244, 63, 94, 0.82) 0%, rgba(244, 63, 94, 0.45) 65%, transparent 100%),
+                radial-gradient(ellipse 30% 22% at 68% 26%, rgba(250, 204, 21, 0.84) 0%, rgba(250, 204, 21, 0.42) 68%, transparent 100%),
+                radial-gradient(ellipse 28% 24% at 54% 62%, rgba(56, 189, 248, 0.8) 0%, rgba(56, 189, 248, 0.4) 65%, transparent 100%),
+                radial-gradient(ellipse 22% 18% at 80% 68%, rgba(168, 85, 247, 0.78) 0%, transparent 100%);
+        }
+
+        /* Floating score / effect popups */
+        .floating-popup {
+            position: fixed;
+            pointer-events: none;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+            z-index: 25;
+            animation: floatUp 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.85);
+            }
+            25% {
+                opacity: 1;
+                transform: translate(-50%, -18px) scale(1.12);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -64px) scale(0.96);
+            }
+        }
+
+        /* 3D Tactile Button Styles */
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        .btn-3d:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+        }
+        .btn-3d:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Jail bars visual styling */
+        .jail-bars {
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(15, 23, 42, 0.92) 0px,
+                rgba(15, 23, 42, 0.92) 12px,
+                transparent 12px,
+                transparent 58px
+            );
+        }
+
+        .keycap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.5rem;
+            height: 1.5rem;
+            padding: 0 0.35rem;
+            border-radius: 0.375rem;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+            font-size: 0.75rem;
+            font-weight: 800;
+        }
+
+        .touch-pad-btn {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Three.js Canvas Container -->
+    <div id="game-canvas-container"></div>
+
+    <!-- Protester Attack Screen Overlays -->
+    <div id="paint-overlay"></div>
+    <div id="smoke-overlay"></div>
+
+    <!-- Dynamic Floating Popups Container -->
+    <div id="popup-layer" class="fixed inset-0 pointer-events-none z-25"></div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md text-center max-w-[92vw]">
+        Notification
+    </div>
+
+    <!-- Top Gameplay HUD -->
+    <div id="gameplay-hud" class="hidden fixed inset-x-0 top-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-col gap-2">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <!-- Left: Points & Run Distance -->
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+                <div class="bg-slate-900/85 backdrop-blur-md border border-sky-400/40 rounded-2xl px-3.5 py-2 shadow-xl flex items-center gap-2.5">
+                    <span class="text-xl sm:text-2xl">💧</span>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Droplet Points</div>
+                        <div id="hud-points" class="text-lg sm:text-2xl font-extrabold text-white leading-none">0</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/85 backdrop-blur-md border border-emerald-400/30 rounded-2xl px-3 py-2 shadow-xl hidden sm:flex items-center gap-2">
+                    <span class="text-lg">🐊</span>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Distance</div>
+                        <div id="hud-distance" class="text-base sm:text-lg font-extrabold text-white leading-none">0m</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Desktop Chase Distance & Sprint Stamina Gauge -->
+            <div class="hidden lg:flex flex-col items-center bg-slate-900/85 backdrop-blur-md border border-rose-500/40 rounded-2xl px-4 py-2 shadow-xl min-w-[290px]">
+                <div class="w-full flex justify-between text-xs font-bold mb-1">
+                    <span class="text-rose-400">📢 PROTESTERS</span>
+                    <span id="hud-sprint-status" class="text-amber-300">SPRINT READY</span>
+                    <span class="text-emerald-400">🐊 EL-NIÑO</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-1.5">
+                    <div id="hud-chase-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width: 65%;"></div>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="hud-sprint-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Right: Quick Store & Pause/Audio -->
+            <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <button onclick="openStore('GAMEPLAY')" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm shadow-lg flex items-center gap-1.5 cursor-pointer">
+                    <span>🛒</span>
+                    <span>Store</span>
+                </button>
+                <button id="btn-sound-toggle" onclick="toggleSound()" class="btn-3d bg-slate-900/85 hover:bg-slate-800 text-white border border-slate-700 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg cursor-pointer" title="Toggle Rain & SFX Audio">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile & Tablet Chase & Sprint Meter (Visible below lg desktop) -->
+        <div class="flex lg:hidden flex-col bg-slate-900/85 backdrop-blur-md border border-rose-500/40 rounded-xl px-3 py-1.5 shadow">
+            <div class="w-full flex justify-between text-[10px] sm:text-xs font-bold mb-0.5">
+                <span class="text-rose-400">📢 PROTESTERS</span>
+                <span id="hud-sprint-status-mobile" class="text-amber-300">SPRINT READY</span>
+                <span class="text-emerald-400">🐊 YOU</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-1">
+                <div id="hud-chase-bar-mobile" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width: 65%;"></div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="hud-sprint-bar-mobile" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Active Power-Ups Bar (Keys 1 - 5 & Touch/Click on all devices) -->
+        <div class="flex flex-wrap gap-1.5 sm:gap-2 mt-1 pointer-events-auto">
+            <button id="pu-btn-speed" onclick="activatePowerup('speed')" class="btn-3d bg-slate-900/85 hover:bg-slate-800 border border-amber-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer">
+                <span class="keycap hidden sm:inline-flex">1</span>
+                <span>⚡ Turbo</span>
+                <span id="pu-count-speed" class="bg-amber-400 text-slate-950 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span>
+                <span id="pu-timer-speed" class="text-amber-300 font-extrabold"></span>
+            </button>
+
+            <button id="pu-btn-immortal" onclick="activatePowerup('immortal')" class="btn-3d bg-slate-900/85 hover:bg-slate-800 border border-emerald-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer">
+                <span class="keycap hidden sm:inline-flex">2</span>
+                <span>🛡️ Immortal</span>
+                <span id="pu-count-immortal" class="bg-emerald-400 text-slate-950 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span>
+                <span id="pu-timer-immortal" class="text-emerald-300 font-extrabold"></span>
+            </button>
+
+            <button id="pu-btn-magnet" onclick="activatePowerup('magnet')" class="btn-3d bg-slate-900/85 hover:bg-slate-800 border border-sky-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer">
+                <span class="keycap hidden sm:inline-flex">3</span>
+                <span>🧲 Magnet</span>
+                <span id="pu-count-magnet" class="bg-sky-400 text-slate-950 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span>
+                <span id="pu-timer-magnet" class="text-sky-300 font-extrabold"></span>
+            </button>
+
+            <button id="pu-btn-monsoon" onclick="activatePowerup('monsoon')" class="btn-3d bg-slate-900/85 hover:bg-slate-800 border border-cyan-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer">
+                <span class="keycap hidden sm:inline-flex">4</span>
+                <span>🌧️ 2x Drops</span>
+                <span id="pu-count-monsoon" class="bg-cyan-400 text-slate-950 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span>
+                <span id="pu-timer-monsoon" class="text-cyan-300 font-extrabold"></span>
+            </button>
+
+            <button id="pu-btn-smoke" onclick="activatePowerup('smoke')" class="btn-3d bg-slate-900/85 hover:bg-slate-800 border border-purple-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer">
+                <span class="keycap hidden sm:inline-flex">5</span>
+                <span>💨 Slow Mob</span>
+                <span id="pu-count-smoke" class="bg-purple-400 text-slate-950 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span>
+                <span id="pu-timer-smoke" class="text-purple-300 font-extrabold"></span>
+            </button>
+        </div>
+
+        <!-- Active Debuff / Buff Status Badges -->
+        <div id="status-badges-row" class="flex flex-wrap gap-1.5 pointer-events-none">
+            <span id="badge-inf-stamina" class="hidden bg-amber-400/95 text-slate-950 text-xs font-extrabold px-2.5 py-1 rounded-full shadow">
+                ✨ GOLDEN INFINITE STAMINA!
+            </span>
+            <span id="badge-paint-slow" class="hidden bg-fuchsia-600/95 text-white text-xs font-extrabold px-2.5 py-1 rounded-full shadow">
+                🎨 PAINT SPLATTER — SLOWED!
+            </span>
+            <span id="badge-smoke-blind" class="hidden bg-slate-700/95 text-slate-100 text-xs font-extrabold px-2.5 py-1 rounded-full shadow">
+                🌫️ SMOKE BOMB!
+            </span>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Legend & Touch Controls during Gameplay -->
+    <div id="controls-footer" class="hidden fixed inset-x-0 bottom-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-col items-center gap-2">
+        <!-- Phone & Tablet Touch Controls -->
+        <div class="flex lg:hidden flex-col w-full max-w-xl pointer-events-auto gap-2">
+            <div class="grid grid-cols-3 gap-2">
+                <button id="btn-touch-sprint"
+                    onpointerdown="setForwardHeld(true)"
+                    onpointerup="setForwardHeld(false)"
+                    onpointercancel="setForwardHeld(false)"
+                    onpointerleave="setForwardHeld(false)"
+                    class="touch-pad-btn btn-3d bg-amber-500/95 active:bg-amber-400 text-slate-950 border border-amber-200 rounded-2xl py-3 sm:py-3.5 px-2 font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1 cursor-pointer">
+                    <span>⚡</span>
+                    <span>SPRINT (W)</span>
+                </button>
+                <button onclick="handleAction('jump')"
+                    class="touch-pad-btn btn-3d bg-emerald-500/95 active:bg-emerald-400 text-slate-950 border border-emerald-200 rounded-2xl py-3 sm:py-3.5 px-2 font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1 cursor-pointer">
+                    <span>⬆️</span>
+                    <span>JUMP</span>
+                </button>
+                <button onclick="handleAction('crouch')"
+                    class="touch-pad-btn btn-3d bg-purple-500/95 active:bg-purple-400 text-slate-950 border border-purple-200 rounded-2xl py-3 sm:py-3.5 px-2 font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1 cursor-pointer">
+                    <span>⬇️</span>
+                    <span>DUCK (C)</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="handleAction('left')"
+                    class="touch-pad-btn btn-3d bg-slate-900/90 hover:bg-slate-800 active:bg-sky-600 text-white border border-sky-400/50 rounded-2xl py-3.5 sm:py-4 font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>◀</span>
+                    <span>LEFT (A)</span>
+                </button>
+                <button onclick="handleAction('right')"
+                    class="touch-pad-btn btn-3d bg-slate-900/90 hover:bg-slate-800 active:bg-sky-600 text-white border border-sky-400/50 rounded-2xl py-3.5 sm:py-4 font-extrabold text-sm sm:text-base shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>RIGHT (D)</span>
+                    <span>▶</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Desktop / PC Controls Legend -->
+        <div class="hidden lg:flex items-center gap-4 bg-slate-950/75 backdrop-blur-md border border-slate-700/80 rounded-full px-5 py-1.5 text-xs text-slate-200 shadow-xl">
+            <span><span class="keycap">W</span> Sprint (Cooldown)</span>
+            <span><span class="keycap">A</span><span class="keycap">D</span> Lanes</span>
+            <span><span class="keycap">SPACE</span> Jump</span>
+            <span><span class="keycap">C</span> Crouch</span>
+            <span><span class="keycap">1-5</span> Power-Ups</span>
+        </div>
+    </div>
+
+    <!-- Main Title / Start Screen -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
+        <div class="w-full max-w-2xl bg-slate-900/95 border border-emerald-400/35 rounded-3xl p-5 sm:p-8 shadow-2xl my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                    🐊 BARONG EDITION
+                </span>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/40">
+                        💧 Bank: <span id="start-bank-points">0</span> pts
+                    </span>
+                    <button onclick="openStore('START')" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3 py-1 rounded-full text-xs cursor-pointer">
+                        🛒 Store
+                    </button>
+                </div>
+            </div>
+
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-emerald-300 to-sky-300 leading-tight">
+                El-Niño — The RainCatcher
+            </h1>
+            <p class="mt-2 text-slate-300 text-xs sm:text-base leading-relaxed">
+                You are a sharp-toothed crocodile wearing a traditional <strong class="text-amber-200">Barong Tagalog</strong>, sprinting through stormy streets while angry protesters chase you! Catch rain droplets for points and dodge police barriers, barbed wire, and cones.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 my-4 text-xs sm:text-sm">
+                <div class="bg-slate-800/80 border border-sky-400/25 rounded-2xl p-3">
+                    <div class="font-extrabold text-sky-300 mb-1">💧 Rain & ✨ Golden Droplets</div>
+                    <p class="text-slate-300 text-xs">
+                        Regular droplets give <strong>+1 pt</strong>. Rare <strong>Golden Droplets (5% chance)</strong> give <strong>+5 pts</strong> + <strong>3s Infinite Sprint Stamina</strong>!
+                    </p>
+                </div>
+                <div class="bg-slate-800/80 border border-rose-400/25 rounded-2xl p-3">
+                    <div class="font-extrabold text-rose-300 mb-1">🚧 Obstacles & Protester Attacks</div>
+                    <p class="text-slate-300 text-xs">
+                        Hit cones, barriers, barbed wire, or get caught by protesters and you go to <strong>JAIL</strong>! Dodge protesters' <strong>smoke bombs</strong> & <strong>paint splashes</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/70 border border-slate-700/70 rounded-2xl p-3 mb-5 text-xs text-slate-300">
+                <div class="font-extrabold text-amber-300 mb-1.5">🎮 Controls (PC, Tablet & Phone)</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    <div><strong class="text-white">W / Hold Sprint:</strong> Dash (has cooldown)</div>
+                    <div><strong class="text-white">A & D / Swipe L-R:</strong> Move lanes</div>
+                    <div><strong class="text-white">Space / Swipe Up:</strong> Jump</div>
+                    <div><strong class="text-white">C / Swipe Down:</strong> Crouch</div>
+                    <div><strong class="text-white">Keys 1–5 / Tap HUD:</strong> Power-ups</div>
+                    <div><strong class="text-white">Touch / Mouse:</strong> Full support</div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="btn-3d w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-slate-950 font-display font-bold text-lg sm:text-2xl py-3.5 sm:py-4 rounded-2xl shadow-xl cursor-pointer">
+                🌧️ START RUNNING
+            </button>
+        </div>
+    </div>
+
+    <!-- Jail / Game Over Screen -->
+    <div id="jail-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+        <div class="relative w-full max-w-lg bg-slate-900 border-2 border-rose-500/60 rounded-3xl p-5 sm:p-7 shadow-2xl overflow-hidden my-auto">
+            <div class="jail-bars absolute inset-0 opacity-25 pointer-events-none"></div>
+
+            <div class="relative z-10 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+                    🔒 BUSTED — IN JAIL
+                </div>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Behind Bars!</h2>
+                <p id="jail-reason" class="mt-1.5 text-xs sm:text-sm text-rose-200 font-medium">
+                    You slammed into a police barrier while the protesters closed in!
+                </p>
+
+                <div class="grid grid-cols-3 gap-2 my-4 bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400 font-bold">Run Drops</div>
+                        <div id="jail-run-points" class="text-lg sm:text-xl font-extrabold text-sky-300">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400 font-bold">Distance</div>
+                        <div id="jail-distance" class="text-lg sm:text-xl font-extrabold text-emerald-300">0m</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400 font-bold">Total Bank</div>
+                        <div id="jail-bank-points" class="text-lg sm:text-xl font-extrabold text-amber-300">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="openStore('JAIL')" class="btn-3d flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-base sm:text-lg py-3.5 px-4 rounded-2xl shadow-lg cursor-pointer">
+                        🛒 POWER-UP STORE
+                    </button>
+                    <button onclick="startGame()" class="btn-3d flex-1 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-bold text-base sm:text-lg py-3.5 px-4 rounded-2xl shadow-lg cursor-pointer">
+                        🔄 PLAY AGAIN
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Power-Up & Upgrade Store Modal -->
+    <div id="store-screen" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+        <div class="w-full max-w-3xl bg-slate-900 border border-amber-400/40 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-300">🛒 RainCatcher Power-Up Store</h2>
+                    <p class="text-xs text-slate-400">Spend droplet points on permanent upgrades or extra run charges.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-slate-950 border border-sky-400/40 rounded-xl px-3.5 py-1.5 text-sm font-extrabold text-sky-300">
+                        💧 <span id="store-points">0</span> pts
+                    </div>
+                    <button onclick="closeStore()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                        ✕ Back
+                    </button>
+                </div>
+            </div>
+
+            <!-- Permanent Upgrades Section -->
+            <h3 class="font-display text-lg font-bold text-emerald-300 mt-4 mb-2">⬆️ Permanent Barong Upgrades</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>⚡ Turbo Sprint</span>
+                            <span id="upg-lvl-speed" class="text-xs text-amber-300">Lv.1/5</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Faster top speed, slower stamina drain, and quicker sprint cooldown recovery.</p>
+                    </div>
+                    <button id="btn-upg-speed" onclick="buyUpgrade('speed')" class="btn-3d mt-3 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Upgrade (30 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>🛡️ Tough Scales</span>
+                            <span id="upg-lvl-immortal" class="text-xs text-emerald-300">Lv.1/5</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Longer Immortal Scales duration and stronger resistance to paint slowdowns.</p>
+                    </div>
+                    <button id="btn-upg-immortal" onclick="buyUpgrade('immortal')" class="btn-3d mt-3 w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Upgrade (35 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>🧲 Rain Magnet</span>
+                            <span id="upg-lvl-magnet" class="text-xs text-sky-300">Lv.1/5</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Wider attraction pull for regular & golden droplets plus longer magnet duration.</p>
+                    </div>
+                    <button id="btn-upg-magnet" onclick="buyUpgrade('magnet')" class="btn-3d mt-3 w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Upgrade (30 pts)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Consumable Power-Up Charges Section -->
+            <h3 class="font-display text-lg font-bold text-amber-300 mt-5 mb-2">🎒 Run Power-Up Charges (Keys 1–5)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>⚡ Turbo Charge [1]</span>
+                            <span id="charge-count-speed" class="text-xs text-amber-300">Owned: 0</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Burst of speed & instant stamina boost while running.</p>
+                    </div>
+                    <button id="btn-charge-speed" onclick="buyCharge('speed')" class="btn-3d mt-3 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Buy +1 (18 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>🛡️ Immortal Scales [2]</span>
+                            <span id="charge-count-immortal" class="text-xs text-emerald-300">Owned: 0</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Smash straight through obstacles and block paint/smoke effects.</p>
+                    </div>
+                    <button id="btn-charge-immortal" onclick="buyCharge('immortal')" class="btn-3d mt-3 w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Buy +1 (22 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>🧲 Rain Magnet [3]</span>
+                            <span id="charge-count-magnet" class="text-xs text-sky-300">Owned: 0</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Pulls nearby rain & golden droplets right into your jaws.</p>
+                    </div>
+                    <button id="btn-charge-magnet" onclick="buyCharge('magnet')" class="btn-3d mt-3 w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Buy +1 (18 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>🌧️ Monsoon 2x [4]</span>
+                            <span id="charge-count-monsoon" class="text-xs text-cyan-300">Owned: 0</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Doubles every droplet collected (+2 pts normal, +10 pts golden!).</p>
+                    </div>
+                    <button id="btn-charge-monsoon" onclick="buyCharge('monsoon')" class="btn-3d mt-3 w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Buy +1 (24 pts)
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center font-bold text-sm text-white">
+                            <span>💨 Smoke Screen [5]</span>
+                            <span id="charge-count-smoke" class="text-xs text-purple-300">Owned: 0</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">Slows down the chasing protesters and refills your sprint stamina.</p>
+                    </div>
+                    <button id="btn-charge-smoke" onclick="buyCharge('smoke')" class="btn-3d mt-3 w-full bg-purple-400 hover:bg-purple-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs cursor-pointer">
+                        Buy +1 (20 pts)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. AUDIO SYNTHESIZER (Web Audio API - No external sound files required)
+        // =========================================================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.12) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                }
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {
+                // Ignore audio errors on restricted devices
+            }
+        }
+
+        function playDropSound(isGolden) {
+            if (isGolden) {
+                playTone(660, 1320, 0.24, 'triangle', 0.16);
+                setTimeout(() => playTone(990, 1580, 0.22, 'sine', 0.14), 70);
+            } else {
+                playTone(540, 920, 0.11, 'sine', 0.09);
+            }
+        }
+
+        function playJumpSound() {
+            playTone(210, 460, 0.16, 'sine', 0.1);
+        }
+
+        function playCrouchSound() {
+            playTone(320, 140, 0.13, 'triangle', 0.09);
+        }
+
+        function playPowerupSound() {
+            playTone(400, 820, 0.22, 'triangle', 0.14);
+        }
+
+        function playAttackHitSound(isPaint) {
+            if (isPaint) {
+                playTone(280, 110, 0.28, 'sawtooth', 0.12);
+            } else {
+                playTone(190, 75, 0.35, 'triangle', 0.14);
+            }
+        }
+
+        function playJailSound() {
+            playTone(300, 110, 0.45, 'sawtooth', 0.16);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound-toggle');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) ensureAudio();
+        }
+
+        // =========================================================================
+        // 2. PERSISTENT SAVE & STORE CONFIGURATION (Higher Prices)
+        // =========================================================================
+        const SAVE_KEY = 'el_nino_raincatcher_save_v2';
+
+        const UPGRADE_PRICES = [30, 45, 65, 90, 125];
+        const CHARGE_PRICES = {
+            speed: 18,
+            immortal: 22,
+            magnet: 18,
+            monsoon: 24,
+            smoke: 20
+        };
+
+        let playerData = {
+            bankPoints: 0,
+            upgrades: {
+                speed: 1,
+                immortal: 1,
+                magnet: 1
+            },
+            charges: {
+                speed: 0,
+                immortal: 0,
+                magnet: 0,
+                monsoon: 0,
+                smoke: 0
+            }
+        };
+
+        function loadSave() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    playerData.bankPoints = Number(parsed.bankPoints) || 0;
+                    playerData.upgrades = {
+                        speed: Math.min(5, Math.max(1, Number(parsed.upgrades?.speed) || 1)),
+                        immortal: Math.min(5, Math.max(1, Number(parsed.upgrades?.immortal) || 1)),
+                        magnet: Math.min(5, Math.max(1, Number(parsed.upgrades?.magnet) || 1))
+                    };
+                    playerData.charges = {
+                        speed: Math.max(0, Number(parsed.charges?.speed) || 0),
+                        immortal: Math.max(0, Number(parsed.charges?.immortal) || 0),
+                        magnet: Math.max(0, Number(parsed.charges?.magnet) || 0),
+                        monsoon: Math.max(0, Number(parsed.charges?.monsoon) || 0),
+                        smoke: Math.max(0, Number(parsed.charges?.smoke) || 0)
+                    };
+                }
+            } catch (e) {
+                // Fallback to defaults if storage unavailable
+            }
+            refreshUI();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(playerData));
+            } catch (e) {
+                // Ignore storage errors
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast-banner');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2200);
+        }
+
+        function spawnPopup(text, colorClass = 'text-sky-300', screenX = null, screenY = null) {
+            const layer = document.getElementById('popup-layer');
+            const div = document.createElement('div');
+            div.className = `floating-popup text-base sm:text-xl ${colorClass}`;
+            const x = screenX !== null ? screenX : window.innerWidth * (0.42 + Math.random() * 0.16);
+            const y = screenY !== null ? screenY : window.innerHeight * (0.34 + Math.random() * 0.14);
+            div.style.left = `${Math.max(40, Math.min(window.innerWidth - 40, x))}px`;
+            div.style.top = `${Math.max(60, Math.min(window.innerHeight - 90, y))}px`;
+            div.textContent = text;
+            layer.appendChild(div);
+            setTimeout(() => div.remove(), 1100);
+        }
+
+        // =========================================================================
+        // 3. THREE.JS SCENE, CROCODILE IN BARONG, PROTESTERS & ENVIRONMENT
+        // =========================================================================
+        const container = document.getElementById('game-canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c1526);
+        scene.fog = new THREE.FogExp2(0x0e1a2e, 0.017);
+
+        const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 5.2, 8.8);
+        camera.lookAt(0, 1.4, -5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x8ba7cc, 0.9);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xdbeafe, 1.15);
+        dirLight.position.set(10, 22, 12);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const rimLight = new THREE.PointLight(0x38bdf8, 1.3, 35);
+        rimLight.position.set(-4, 6, -8);
+        scene.add(rimLight);
+
+        // Street & Sidewalks
+        const LANE_WIDTH = 2.6;
+        const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
+
+        const roadGeo = new THREE.PlaneGeometry(11.5, 160);
+        const roadMat = new THREE.MeshStandardMaterial({
+            color: 0x1e293b,
+            roughness: 0.45,
+            metalness: 0.2
+        });
+        const road = new THREE.Mesh(roadGeo, roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(0, 0, -55);
+        road.receiveShadow = true;
+        scene.add(road);
+
+        // Sidewalks & Streetlights / Buildings
+        const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+        [-6.6, 6.6].forEach((xPos) => {
+            const sw = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.35, 160), sidewalkMat);
+            sw.position.set(xPos, 0.15, -55);
+            sw.receiveShadow = true;
+            scene.add(sw);
+        });
+
+        // Scrolling lane dashes & buildings
+        const laneDashes = [];
+        const dashGeo = new THREE.PlaneGeometry(0.16, 2.4);
+        const dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach((xLine) => {
+            for (let z = 6; z > -90; z -= 6.5) {
+                const d = new THREE.Mesh(dashGeo, dashMat);
+                d.rotation.x = -Math.PI / 2;
+                d.position.set(xLine, 0.02, z);
+                scene.add(d);
+                laneDashes.push(d);
+            }
+        });
+
+        const buildings = [];
+        const buildingColors = [0x172554, 0x1e1b4b, 0x0f172a, 0x1e293b, 0x164e63];
+        for (let i = 0; i < 16; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const w = 3.2 + (i % 3) * 1.1;
+            const h = 7 + (i % 5) * 3.5;
+            const d = 6.5;
+            const bMat = new THREE.MeshStandardMaterial({
+                color: buildingColors[i % buildingColors.length],
+                roughness: 0.7
+            });
+            const bMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
+            bMesh.position.set(side * (9.4 + w * 0.35), h / 2 - 0.5, -i * 8.5 + 8);
+            scene.add(bMesh);
+            buildings.push(bMesh);
+        }
+
+        // Falling Rain Streaks
+        const RAIN_COUNT = 550;
+        const rainPositions = new Float32Array(RAIN_COUNT * 3);
+        for (let i = 0; i < RAIN_COUNT; i++) {
+            rainPositions[i * 3] = (Math.random() - 0.5) * 24;
+            rainPositions[i * 3 + 1] = Math.random() * 18;
+            rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 65 - 12;
+        }
+        const rainGeo = new THREE.BufferGeometry();
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+        const rainMat = new THREE.PointsMaterial({
+            color: 0x93c5fd,
+            size: 0.14,
+            transparent: true,
+            opacity: 0.75
+        });
+        const rainPoints = new THREE.Points(rainGeo, rainMat);
+        scene.add(rainPoints);
+
+        // =========================================================================
+        // CROCODILE WEARING A BARONG TAGALOG
+        // =========================================================================
+        const crocGroup = new THREE.Group();
+        const crocBodyGroup = new THREE.Group();
+        crocGroup.add(crocBodyGroup);
+
+        const crocGreenMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 });
+        const crocBellyMat = new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.65 });
+        const barongMat = new THREE.MeshStandardMaterial({
+            color: 0xfef9c3, // Traditional creamy organza Barong
+            roughness: 0.35,
+            metalness: 0.1
+        });
+        const barongTrimMat = new THREE.MeshStandardMaterial({
+            color: 0xd97706, // Warm golden embroidery accent
+            roughness: 0.4
+        });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+
+        // Torso & Barong Shirt
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 1.9), crocGreenMat);
+        torso.position.set(0, 1.05, 0);
+        torso.castShadow = true;
+        crocBodyGroup.add(torso);
+
+        // Barong Tagalog wrapped over torso
+        const barongShirt = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.92, 1.35), barongMat);
+        barongShirt.position.set(0, 1.08, 0.05);
+        barongShirt.castShadow = true;
+        crocBodyGroup.add(barongShirt);
+
+        // Barong pechera (front embroidery stripe)
+        const pechera = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.94, 1.38), barongTrimMat);
+        pechera.position.set(0, 1.09, 0.05);
+        crocBodyGroup.add(pechera);
+
+        // Crocodile Head & Snout (facing -Z forward)
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.68, 1.25), crocGreenMat);
+        head.position.set(0, 1.48, -1.15);
+        head.castShadow = true;
+        crocBodyGroup.add(head);
+
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.95), crocGreenMat);
+        snout.position.set(0, 1.36, -1.95);
+        snout.castShadow = true;
+        crocBodyGroup.add(snout);
+
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.88), crocBellyMat);
+        jaw.position.set(0, 1.16, -1.92);
+        crocBodyGroup.add(jaw);
+
+        // Eyes
+        [-0.42, 0.42].forEach((ex) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), eyeMat);
+            eye.position.set(ex, 1.82, -1.35);
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), pupilMat);
+            pupil.position.set(ex * 1.05, 1.84, -1.46);
+            crocBodyGroup.add(eye, pupil);
+        });
+
+        // Tail
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.1, 8), crocGreenMat);
+        tail.rotation.x = Math.PI / 2.25;
+        tail.position.set(0, 0.95, 1.75);
+        tail.castShadow = true;
+        crocBodyGroup.add(tail);
+
+        // Four animated legs
+        const legGeo = new THREE.BoxGeometry(0.34, 0.65, 0.42);
+        const legs = [
+            { mesh: new THREE.Mesh(legGeo, crocGreenMat), baseX: -0.68, baseY: 0.45, baseZ: -0.65, phase: 0 },
+            { mesh: new THREE.Mesh(legGeo, crocGreenMat), baseX: 0.68, baseY: 0.45, baseZ: -0.65, phase: Math.PI },
+            { mesh: new THREE.Mesh(legGeo, crocGreenMat), baseX: -0.68, baseY: 0.45, baseZ: 0.68, phase: Math.PI },
+            { mesh: new THREE.Mesh(legGeo, crocGreenMat), baseX: 0.68, baseY: 0.45, baseZ: 0.68, phase: 0 }
+        ];
+        legs.forEach((l) => {
+            l.mesh.position.set(l.baseX, l.baseY, l.baseZ);
+            l.mesh.castShadow = true;
+            crocBodyGroup.add(l.mesh);
+        });
+
+        // Immortal shield aura sphere
+        const shieldAura = new THREE.Mesh(
+            new THREE.SphereGeometry(2.15, 18, 18),
+            new THREE.MeshBasicMaterial({
+                color: 0x34d399,
+                transparent: true,
+                opacity: 0.0,
+                wireframe: true
+            })
+        );
+        shieldAura.position.set(0, 1.15, -0.35);
+        crocGroup.add(shieldAura);
+
+        scene.add(crocGroup);
+
+        // =========================================================================
+        // CHASING PROTESTERS MOB BEHIND THE CROCODILE
+        // =========================================================================
+        const protestersGroup = new THREE.Group();
+        const protesters = [];
+        const shirtPalette = [0xef4444, 0xf97316, 0xeab308, 0x3b82f6, 0xa855f7];
+
+        for (let i = 0; i < 6; i++) {
+            const pGroup = new THREE.Group();
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 1.35, 0.5),
+                new THREE.MeshStandardMaterial({ color: shirtPalette[i % shirtPalette.length], roughness: 0.7 })
+            );
+            body.position.y = 1.0;
+            body.castShadow = true;
+
+            const headP = new THREE.Mesh(
+                new THREE.SphereGeometry(0.32, 10, 10),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+            );
+            headP.position.y = 1.98;
+
+            // Protest sign / banner stick
+            const sign = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.52, 0.08),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a })
+            );
+            sign.position.set(0.35, 2.55, 0);
+
+            pGroup.add(body, headP, sign);
+            const laneOffset = ((i % 3) - 1) * 2.2;
+            const zOffset = (i % 2) * 1.4;
+            pGroup.position.set(laneOffset, 0, zOffset);
+            protestersGroup.add(pGroup);
+            protesters.push({ mesh: pGroup, baseX: laneOffset, baseZ: zOffset, phase: i * 1.1 });
+        }
+        scene.add(protestersGroup);
+
+        // =========================================================================
+        // GAME STATE & ENTITIES (DROPS, OBSTACLES, PROTESTER PROJECTILES)
+        // =========================================================================
+        let gameState = 'START'; // 'START' | 'PLAYING' | 'STORE' | 'JAIL'
+        let storeReturnState = 'START';
+
+        let runPoints = 0;
+        let distanceMeters = 0;
+        let currentLane = 1; // 0 = left, 1 = center, 2 = right
+
+        // Vertical jump / crouch state
+        let crocY = 0;
+        let crocVelY = 0;
+        let isJumping = false;
+        let isCrouching = false;
+        let crouchTimer = 0;
+
+        // Forward sprint (`W` / Touch Sprint) with stamina & cooldown
+        let forwardHeld = false;
+        let sprintStamina = 100; // 0 to 100
+        let sprintCooldownTimer = 0; // > 0 when overheated/exhausted
+        let infiniteStaminaTimer = 0; // 3 seconds from Golden Droplet
+
+        // Chase distance (0 = caught by protesters, 100 = big lead ahead)
+        let chaseDistance = 66;
+
+        // Power-up active timers
+        let timers = {
+            speed: 0,
+            immortal: 0,
+            magnet: 0,
+            monsoon: 0,
+            smoke: 0
+        };
+
+        // Protester attack debuffs & timers
+        let paintSlowTimer = 0;
+        let smokeBlindTimer = 0;
+        let protesterAttackCooldown = 4.2;
+
+        // Spawn timers & entity arrays
+        let dropSpawnTimer = 0.35;
+        let obstacleSpawnTimer = 1.25;
+        const droplets = []; // { mesh, lane, isGolden, bobPhase }
+        const obstacles = []; // { mesh, lane, type: 'cone' | 'barrier' | 'wire', hit: false }
+        const projectiles = []; // { mesh, lane, type: 'smoke' | 'paint', active: true }
+
+        // Shared Geometries & Materials for Droplets and Obstacles
+        const normalDropGeo = new THREE.OctahedronGeometry(0.42, 1);
+        const normalDropMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.45,
+            roughness: 0.15,
+            metalness: 0.2
+        });
+
+        const goldenDropGeo = new THREE.OctahedronGeometry(0.56, 1);
+        const goldenDropMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xeab308,
+            emissiveIntensity: 0.85,
+            roughness: 0.1,
+            metalness: 0.85
+        });
+
+        function spawnDroplet() {
+            const lane = Math.floor(Math.random() * 3);
+            const isGolden = Math.random() < 0.05; // 5% drop chance
+            const mesh = new THREE.Mesh(
+                isGolden ? goldenDropGeo : normalDropGeo,
+                isGolden ? goldenDropMat : normalDropMat
+            );
+            const yHeight = Math.random() < 0.35 ? 2.15 : 1.15;
+            mesh.position.set(LANES[lane], yHeight, -68);
+            mesh.castShadow = true;
+            scene.add(mesh);
+
+            droplets.push({
+                mesh,
+                lane,
+                isGolden,
+                bobPhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function createObstacleMesh(type) {
+            const group = new THREE.Group();
+            if (type === 'cone') {
+                const base = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 0.12, 0.95),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+                );
+                base.position.y = 0.06;
+                const cone = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.42, 1.05, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
+                );
+                cone.position.y = 0.6;
+                cone.castShadow = true;
+                group.add(base, cone);
+            } else if (type === 'barrier') {
+                // Police barrier (jump over)
+                const mat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 });
+                const stripeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+                const panel = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.05, 0.35), mat);
+                panel.position.y = 0.55;
+                panel.castShadow = true;
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.22, 0.38), stripeMat);
+                stripe.position.y = 0.82;
+                const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.65, 0.7), mat);
+                legL.position.set(-0.85, 0.32, 0);
+                const legR = legL.clone();
+                legR.position.x = 0.85;
+                group.add(panel, stripe, legL, legR);
+            } else {
+                // High barbed wire gate (crouch/duck underneath!)
+                const postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 });
+                const wireMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+                const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.7, 8), postMat);
+                postL.position.set(-1.05, 1.35, 0);
+                const postR = postL.clone();
+                postR.position.x = 1.05;
+                const wireBar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.15, 10), wireMat);
+                wireBar.rotation.z = Math.PI / 2;
+                wireBar.position.set(0, 1.68, 0);
+                wireBar.castShadow = true;
+                group.add(postL, postR, wireBar);
+            }
+            return group;
+        }
+
+        function spawnObstacle() {
+            const lane = Math.floor(Math.random() * 3);
+            const types = ['cone', 'barrier', 'wire'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const mesh = createObstacleMesh(type);
+            mesh.position.set(LANES[lane], 0, -70);
+            scene.add(mesh);
+            obstacles.push({
+                mesh,
+                lane,
+                type,
+                hit: false
+            });
+        }
+
+        function spawnProtesterProjectile() {
+            // Protesters throw smoke bombs or paint splashes ahead in one of the lanes
+            const type = Math.random() < 0.5 ? 'smoke' : 'paint';
+            const lane = Math.floor(Math.random() * 3);
+            const mat = new THREE.MeshStandardMaterial({
+                color: type === 'smoke' ? 0x94a3b8 : 0xf43f5e,
+                emissive: type === 'smoke' ? 0x475569 : 0xe11d48,
+                emissiveIntensity: 0.5,
+                roughness: 0.3
+            });
+            const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), mat);
+            mesh.position.set(LANES[lane], 2.2, -32);
+            scene.add(mesh);
+
+            projectiles.push({
+                mesh,
+                lane,
+                type,
+                vy: 4.5,
+                active: true
+            });
+            showToast(type === 'smoke' ? '🌫️ Protesters threw a SMOKE BOMB!' : '🎨 Protesters hurled a PAINT SPLASH!');
+        }
+
+        function clearDynamicEntities() {
+            droplets.forEach((d) => scene.remove(d.mesh));
+            droplets.length = 0;
+
+            obstacles.forEach((o) => scene.remove(o.mesh));
+            obstacles.length = 0;
+
+            projectiles.forEach((p) => scene.remove(p.mesh));
+            projectiles.length = 0;
+        }
+
+        // =========================================================================
+        // 4. GAMEPLAY ACTIONS, POWER-UPS & JAIL TRANSITION
+        // =========================================================================
+        function setForwardHeld(held) {
+            forwardHeld = Boolean(held);
+        }
+
+        function handleAction(action) {
+            if (gameState !== 'PLAYING') return;
+            ensureAudio();
+
+            if (action === 'left') {
+                currentLane = Math.max(0, currentLane - 1);
+            } else if (action === 'right') {
+                currentLane = Math.min(2, currentLane + 1);
+            } else if (action === 'jump') {
+                if (!isJumping) {
+                    isJumping = true;
+                    isCrouching = false;
+                    crouchTimer = 0;
+                    crocVelY = 12.2;
+                    playJumpSound();
+                }
+            } else if (action === 'crouch') {
+                if (!isJumping) {
+                    isCrouching = true;
+                    crouchTimer = 0.72;
+                    playCrouchSound();
+                } else {
+                    // Fast-fall if crouching mid-air
+                    crocVelY = Math.min(crocVelY, -14);
+                    isCrouching = true;
+                    crouchTimer = 0.65;
+                }
+            }
+        }
+
+        function activatePowerup(key) {
+            if (gameState !== 'PLAYING') return;
+            ensureAudio();
+
+            if ((playerData.charges[key] || 0) <= 0) {
+                showToast('No charges left! Buy more in the Store.');
+                return;
+            }
+
+            playerData.charges[key] -= 1;
+            playPowerupSound();
+
+            if (key === 'speed') {
+                timers.speed = Math.max(timers.speed, 6.0);
+                sprintStamina = 100;
+                sprintCooldownTimer = 0;
+                spawnPopup('⚡ TURBO BARONG!', 'text-amber-300');
+            } else if (key === 'immortal') {
+                const dur = 5.5 + (playerData.upgrades.immortal - 1) * 0.9;
+                timers.immortal = Math.max(timers.immortal, dur);
+                paintSlowTimer = 0;
+                smokeBlindTimer = 0;
+                spawnPopup('🛡️ IMMORTAL SCALES!', 'text-emerald-300');
+            } else if (key === 'magnet') {
+                const dur = 7.0 + (playerData.upgrades.magnet - 1) * 1.1;
+                timers.magnet = Math.max(timers.magnet, dur);
+                spawnPopup('🧲 RAIN MAGNET!', 'text-sky-300');
+            } else if (key === 'monsoon') {
+                timers.monsoon = Math.max(timers.monsoon, 7.5);
+                spawnPopup('🌧️ MONSOON 2X POINTS!', 'text-cyan-300');
+            } else if (key === 'smoke') {
+                timers.smoke = Math.max(timers.smoke, 6.5);
+                chaseDistance = Math.min(100, chaseDistance + 24);
+                sprintStamina = 100;
+                sprintCooldownTimer = 0;
+                spawnPopup('💨 PROTESTERS SLOWED!', 'text-purple-300');
+            }
+
+            saveProgress();
+            refreshUI();
+        }
+
+        function goToJail(reasonText) {
+            if (gameState === 'JAIL') return;
+            gameState = 'JAIL';
+            forwardHeld = false;
+            paintSlowTimer = 0;
+            smokeBlindTimer = 0;
+            playJailSound();
+
+            document.getElementById('jail-reason').textContent = reasonText;
+            document.getElementById('jail-run-points').textContent = String(runPoints);
+            document.getElementById('jail-distance').textContent = `${Math.floor(distanceMeters)}m`;
+            document.getElementById('jail-bank-points').textContent = String(playerData.bankPoints);
+
+            document.getElementById('gameplay-hud').classList.add('hidden');
+            document.getElementById('controls-footer').classList.add('hidden');
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('jail-screen').classList.remove('hidden');
+
+            saveProgress();
+            refreshUI();
+        }
+
+        function startGame() {
+            ensureAudio();
+            clearDynamicEntities();
+
+            gameState = 'PLAYING';
+            runPoints = 0;
+            distanceMeters = 0;
+            currentLane = 1;
+
+            crocY = 0;
+            crocVelY = 0;
+            isJumping = false;
+            isCrouching = false;
+            crouchTimer = 0;
+            crocGroup.position.set(LANES[1], 0, 0);
+
+            forwardHeld = false;
+            sprintStamina = 100;
+            sprintCooldownTimer = 0;
+            infiniteStaminaTimer = 0;
+            chaseDistance = 68;
+
+            timers.speed = 0;
+            timers.immortal = 0;
+            timers.magnet = 0;
+            timers.monsoon = 0;
+            timers.smoke = 0;
+
+            paintSlowTimer = 0;
+            smokeBlindTimer = 0;
+            protesterAttackCooldown = 3.6;
+
+            dropSpawnTimer = 0.25;
+            obstacleSpawnTimer = 1.3;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('jail-screen').classList.add('hidden');
+            document.getElementById('store-screen').classList.add('hidden');
+            document.getElementById('gameplay-hud').classList.remove('hidden');
+            document.getElementById('controls-footer').classList.remove('hidden');
+
+            refreshUI();
+        }
+
+        // =========================================================================
+        // 5. STORE MODAL LOGIC
+        // =========================================================================
+        function openStore(fromScreen) {
+            storeReturnState = fromScreen || gameState;
+            if (gameState === 'PLAYING') {
+                gameState = 'STORE';
+                forwardHeld = false;
+            }
+            document.getElementById('store-screen').classList.remove('hidden');
+            refreshUI();
+        }
+
+        function closeStore() {
+            document.getElementById('store-screen').classList.add('hidden');
+            if (storeReturnState === 'PLAYING' || storeReturnState === 'STORE') {
+                gameState = 'PLAYING';
+            } else {
+                gameState = storeReturnState;
+            }
+            refreshUI();
+        }
+
+        function buyUpgrade(key) {
+            const lvl = playerData.upgrades[key];
+            if (lvl >= 5) {
+                showToast('Already at MAX Level 5!');
+                return;
+            }
+            const cost = UPGRADE_PRICES[lvl - 1];
+            if (playerData.bankPoints < cost) {
+                showToast('Not enough droplet points!');
+                return;
+            }
+            playerData.bankPoints -= cost;
+            playerData.upgrades[key] = lvl + 1;
+            playPowerupSound();
+            saveProgress();
+            refreshUI();
+            showToast(`Upgraded ${key.toUpperCase()} to Level ${lvl + 1}!`);
+        }
+
+        function buyCharge(key) {
+            const cost = CHARGE_PRICES[key];
+            if (playerData.bankPoints < cost) {
+                showToast('Not enough droplet points!');
+                return;
+            }
+            playerData.bankPoints -= cost;
+            playerData.charges[key] = (playerData.charges[key] || 0) + 1;
+            playPowerupSound();
+            saveProgress();
+            refreshUI();
+            showToast('Purchased +1 Power-Up Charge!');
+        }
+
+        // =========================================================================
+        // 6. UI REFRESH
+        // =========================================================================
+        function refreshUI() {
+            document.getElementById('hud-points').textContent = String(runPoints);
+            document.getElementById('hud-distance').textContent = `${Math.floor(distanceMeters)}m`;
+            document.getElementById('start-bank-points').textContent = String(playerData.bankPoints);
+            document.getElementById('jail-bank-points').textContent = String(playerData.bankPoints);
+            document.getElementById('store-points').textContent = String(playerData.bankPoints);
+
+            // Sprint stamina & cooldown bar
+            const sprintPct = Math.max(0, Math.min(100, sprintStamina));
+            document.getElementById('hud-sprint-bar').style.width = `${sprintPct}%`;
+            document.getElementById('hud-sprint-bar-mobile').style.width = `${sprintPct}%`;
+
+            let sprintLabel = 'SPRINT READY';
+            if (infiniteStaminaTimer > 0) {
+                sprintLabel = `✨ INFINITE (${infiniteStaminaTimer.toFixed(1)}s)`;
+            } else if (sprintCooldownTimer > 0) {
+                sprintLabel = `❄️ COOLDOWN (${sprintCooldownTimer.toFixed(1)}s)`;
+            } else if (forwardHeld) {
+                sprintLabel = '⚡ SPRINTING!';
+            }
+            document.getElementById('hud-sprint-status').textContent = sprintLabel;
+            document.getElementById('hud-sprint-status-mobile').textContent = sprintLabel;
+
+            // Chase distance bar
+            const chasePct = Math.max(0, Math.min(100, chaseDistance));
+            document.getElementById('hud-chase-bar').style.width = `${chasePct}%`;
+            document.getElementById('hud-chase-bar-mobile').style.width = `${chasePct}%`;
+
+            // Power-up counts & timers
+            ['speed', 'immortal', 'magnet', 'monsoon', 'smoke'].forEach((k) => {
+                const count = playerData.charges[k] || 0;
+                const t = timers[k] || 0;
+                document.getElementById(`pu-count-${k}`).textContent = String(count);
+                document.getElementById(`pu-timer-${k}`).textContent = t > 0 ? `${t.toFixed(1)}s` : '';
+
+                const storeCountEl = document.getElementById(`charge-count-${k}`);
+                if (storeCountEl) storeCountEl.textContent = `Owned: ${count}`;
+
+                const storeBuyBtn = document.getElementById(`btn-charge-${k}`);
+                if (storeBuyBtn) {
+                    const price = CHARGE_PRICES[k];
+                    storeBuyBtn.textContent = `Buy +1 (${price} pts)`;
+                    storeBuyBtn.disabled = playerData.bankPoints < price;
+                }
+            });
+
+            // Upgrade buttons in Store
+            ['speed', 'immortal', 'magnet'].forEach((k) => {
+                const lvl = playerData.upgrades[k];
+                const lvlEl = document.getElementById(`upg-lvl-${k}`);
+                const btnEl = document.getElementById(`btn-upg-${k}`);
+                if (lvlEl) lvlEl.textContent = `Lv.${lvl}/5`;
+                if (btnEl) {
+                    if (lvl >= 5) {
+                        btnEl.textContent = 'MAX LEVEL';
+                        btnEl.disabled = true;
+                    } else {
+                        const price = UPGRADE_PRICES[lvl - 1];
+                        btnEl.textContent = `Upgrade (${price} pts)`;
+                        btnEl.disabled = playerData.bankPoints < price;
+                    }
+                }
+            });
+
+            // Overlays & status badges
+            document.getElementById('paint-overlay').style.opacity = paintSlowTimer > 0 ? '0.88' : '0';
+            document.getElementById('smoke-overlay').style.opacity = smokeBlindTimer > 0 ? '0.92' : '0';
+
+            document.getElementById('badge-inf-stamina').classList.toggle('hidden', infiniteStaminaTimer <= 0);
+            document.getElementById('badge-paint-slow').classList.toggle('hidden', paintSlowTimer <= 0);
+            document.getElementById('badge-smoke-blind').classList.toggle('hidden', smokeBlindTimer <= 0);
+        }
+
+        // =========================================================================
+        // 7. INPUT LISTENERS (KEYBOARD + TOUCH SWIPE + MOUSE/POINTER)
+        // =========================================================================
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat && ['KeyW', 'ArrowUp', 'Space', 'KeyC', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'].includes(e.code)) {
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                    forwardHeld = true;
+                }
+                return;
+            }
+
+            if (gameState === 'PLAYING') {
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                    forwardHeld = true;
+                } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+                    handleAction('left');
+                } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+                    handleAction('right');
+                } else if (e.code === 'Space') {
+                    e.preventDefault();
+                    handleAction('jump');
+                } else if (e.code === 'KeyC' || e.code === 'ArrowDown') {
+                    handleAction('crouch');
+                } else if (e.key === '1') {
+                    activatePowerup('speed');
+                } else if (e.key === '2') {
+                    activatePowerup('immortal');
+                } else if (e.key === '3') {
+                    activatePowerup('magnet');
+                } else if (e.key === '4') {
+                    activatePowerup('monsoon');
+                } else if (e.key === '5') {
+                    activatePowerup('smoke');
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                forwardHeld = false;
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            forwardHeld = false;
+        });
+
+        // Touch Swipe Support on Canvas (Phones, Tablets & Touchscreens)
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchStartTime = 0;
+
+        container.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchStartTime = performance.now();
+            }
+        }, { passive: true });
+
+        container.addEventListener('touchend', (e) => {
+            if (gameState !== 'PLAYING' || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            const elapsed = performance.now() - touchStartTime;
+
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 26) {
+                handleAction(dx > 0 ? 'right' : 'left');
+            } else if (Math.abs(dy) > 26) {
+                handleAction(dy < 0 ? 'jump' : 'crouch');
+            } else if (elapsed < 220 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                handleAction('jump');
+            }
+        }, { passive: true });
+
+        // =========================================================================
+        // 8. MAIN ANIMATION LOOP
+        // =========================================================================
+        let lastTime = performance.now();
+        let animClock = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+            lastTime = now;
+            animClock += dt;
+
+            // Animate rain continuously
+            const posAttr = rainGeo.getAttribute('position');
+            for (let i = 0; i < RAIN_COUNT; i++) {
+                let ry = posAttr.getY(i) - 24 * dt;
+                let rx = posAttr.getX(i) - 2.5 * dt;
+                if (ry < 0) {
+                    ry = 17 + Math.random() * 4;
+                    rx = (Math.random() - 0.5) * 24;
+                }
+                posAttr.setY(i, ry);
+                posAttr.setX(i, rx);
+            }
+            posAttr.needsUpdate = true;
+
+            if (gameState === 'PLAYING') {
+                // Decrement active power-up and debuff timers
+                ['speed', 'immortal', 'magnet', 'monsoon', 'smoke'].forEach((k) => {
+                    if (timers[k] > 0) timers[k] = Math.max(0, timers[k] - dt);
+                });
+                if (paintSlowTimer > 0) paintSlowTimer = Math.max(0, paintSlowTimer - dt);
+                if (smokeBlindTimer > 0) smokeBlindTimer = Math.max(0, smokeBlindTimer - dt);
+                if (infiniteStaminaTimer > 0) infiniteStaminaTimer = Math.max(0, infiniteStaminaTimer - dt);
+
+                // Sprint Stamina & Cooldown logic (`W` / Touch Sprint)
+                const speedLvl = playerData.upgrades.speed;
+                const drainRate = Math.max(18, 34 - (speedLvl - 1) * 3.5);
+                const regenRate = 18 + (speedLvl - 1) * 3.2;
+                const cooldownDuration = Math.max(1.8, 3.3 - (speedLvl - 1) * 0.3);
+
+                let isSprintingForward = false;
+                if (sprintCooldownTimer > 0) {
+                    sprintCooldownTimer = Math.max(0, sprintCooldownTimer - dt);
+                    if (sprintCooldownTimer === 0) {
+                        sprintStamina = 35;
+                    }
+                } else if (forwardHeld) {
+                    isSprintingForward = true;
+                    if (infiniteStaminaTimer <= 0) {
+                        sprintStamina = Math.max(0, sprintStamina - drainRate * dt);
+                        if (sprintStamina <= 0) {
+                            sprintCooldownTimer = cooldownDuration;
+                            showToast('❄️ Sprint exhausted! Cooldown active.');
+                        }
+                    } else {
+                        sprintStamina = 100;
+                    }
+                } else {
+                    sprintStamina = Math.min(100, sprintStamina + regenRate * dt);
+                }
+
+                // Calculate street & crocodile speed
+                const baseSpeed = 14.5 + Math.min(11, distanceMeters * 0.018) + (speedLvl - 1) * 1.1;
+                const turboMult = timers.speed > 0 ? 1.35 : 1.0;
+                const sprintMult = isSprintingForward ? 1.38 : 1.0;
+                const paintSlowMult = paintSlowTimer > 0 ? (timers.immortal > 0 ? 0.92 : 0.62) : 1.0;
+
+                const forwardSpeed = baseSpeed * turboMult * sprintMult * paintSlowMult;
+                distanceMeters += forwardSpeed * dt;
+
+                // Chase distance update (Sprinting pushes protesters back; slow/paint lets them creep closer)
+                const mobSpeedMult = timers.smoke > 0 ? 0.45 : 1.0;
+                let chaseDelta = -4.2 * mobSpeedMult * dt; // Protesters steadily pursue
+                if (isSprintingForward) chaseDelta += 14.5 * dt;
+                if (timers.speed > 0) chaseDelta += 6.0 * dt;
+                if (paintSlowTimer > 0 && timers.immortal <= 0) chaseDelta -= 7.5 * dt;
+
+                chaseDistance = Math.max(0, Math.min(100, chaseDistance + chaseDelta));
+                if (chaseDistance <= 0 && timers.immortal <= 0) {
+                    goToJail('The angry protesters caught up to your Barong!');
+                    return;
+                }
+
+                // Scroll street dashes & buildings
+                laneDashes.forEach((d) => {
+                    d.position.z += forwardSpeed * dt;
+                    if (d.position.z > 10) d.position.z -= 97.5;
+                });
+                buildings.forEach((b) => {
+                    b.position.z += forwardSpeed * dt;
+                    if (b.position.z > 16) b.position.z -= 136;
+                });
+
+                // Smooth horizontal lane movement
+                const targetX = LANES[currentLane];
+                crocGroup.position.x += (targetX - crocGroup.position.x) * Math.min(1, 14 * dt);
+
+                // Jump & Crouch physics
+                if (isJumping) {
+                    crocY += crocVelY * dt;
+                    crocVelY -= 32 * dt;
+                    if (crocY <= 0) {
+                        crocY = 0;
+                        crocVelY = 0;
+                        isJumping = false;
+                    }
+                }
+
+                if (isCrouching) {
+                    crouchTimer -= dt;
+                    if (crouchTimer <= 0) {
+                        isCrouching = false;
+                    }
+                }
+
+                crocGroup.position.y = crocY;
+                const targetScaleY = isCrouching ? 0.52 : 1.0;
+                crocBodyGroup.scale.y += (targetScaleY - crocBodyGroup.scale.y) * Math.min(1, 16 * dt);
+
+                // Leg run cycle
+                const legSwing = Math.sin(animClock * 18) * 0.55;
+                legs.forEach((l) => {
+                    l.mesh.rotation.x = Math.sin(animClock * 18 + l.phase) * 0.55;
+                });
+                tail.rotation.z = Math.sin(animClock * 14) * 0.14;
+                crocBodyGroup.rotation.z = (targetX - crocGroup.position.x) * -0.08 + legSwing * 0.03;
+
+                // Immortal aura visibility
+                shieldAura.material.opacity = timers.immortal > 0 ? 0.28 + Math.sin(animClock * 10) * 0.08 : 0;
+
+                // Position protesters behind crocodile based on chaseDistance
+                const mobZ = 11.5 - (chaseDistance / 100) * 6.5;
+                protestersGroup.position.set(crocGroup.position.x * 0.65, 0, mobZ);
+                protesters.forEach((p) => {
+                    p.mesh.position.y = Math.abs(Math.sin(animClock * 15 + p.phase)) * 0.22;
+                    p.mesh.rotation.z = Math.sin(animClock * 15 + p.phase) * 0.08;
+                });
+
+                // Protester Smoke Bombs & Paint Splashes
+                protesterAttackCooldown -= dt;
+                if (protesterAttackCooldown <= 0) {
+                    spawnProtesterProjectile();
+                    protesterAttackCooldown = Math.max(4.5, 8.2 - distanceMeters * 0.004);
+                }
+
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const p = projectiles[i];
+                    p.mesh.position.z += (forwardSpeed * 0.65 + 7.5) * dt;
+                    p.mesh.position.y = Math.max(0.45, p.mesh.position.y - 3.2 * dt);
+                    p.mesh.rotation.x += 5 * dt;
+                    p.mesh.rotation.y += 5 * dt;
+
+                    const dxP = Math.abs(p.mesh.position.x - crocGroup.position.x);
+                    const dzP = Math.abs(p.mesh.position.z - crocGroup.position.z);
+                    if (p.active && dxP < 1.25 && dzP < 1.55 && crocY < 1.8) {
+                        p.active = false;
+                        if (timers.immortal > 0) {
+                            spawnPopup('🛡️ BLOCKED BY SCALES!', 'text-emerald-300');
+                        } else if (p.type === 'paint') {
+                            const slowDur = Math.max(2.0, 3.8 - (playerData.upgrades.immortal - 1) * 0.35);
+                            paintSlowTimer = Math.max(paintSlowTimer, slowDur);
+                            playAttackHitSound(true);
+                            spawnPopup('🎨 PAINT SLOW!', 'text-fuchsia-300');
+                        } else {
+                            smokeBlindTimer = Math.max(smokeBlindTimer, 3.2);
+                            paintSlowTimer = Math.max(paintSlowTimer, 1.4);
+                            playAttackHitSound(false);
+                            spawnPopup('🌫️ SMOKE BOMB!', 'text-slate-200');
+                        }
+                        scene.remove(p.mesh);
+                        projectiles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.mesh.position.z > 14) {
+                        scene.remove(p.mesh);
+                        projectiles.splice(i, 1);
+                    }
+                }
+
+                // Spawn & update Rain + Golden Droplets
+                dropSpawnTimer -= dt;
+                if (dropSpawnTimer <= 0) {
+                    spawnDroplet();
+                    dropSpawnTimer = Math.max(0.28, 0.72 - distanceMeters * 0.0005);
+                }
+
+                const magnetActive = timers.magnet > 0;
+                const magnetRadius = 5.5 + (playerData.upgrades.magnet - 1) * 1.4;
+
+                for (let i = droplets.length - 1; i >= 0; i--) {
+                    const d = droplets[i];
+                    d.mesh.position.z += forwardSpeed * dt;
+                    d.mesh.rotation.y += 3.2 * dt;
+                    d.bobPhase += 6 * dt;
+
+                    const dx = crocGroup.position.x - d.mesh.position.x;
+                    const dy = (crocY + 1.15) - d.mesh.position.y;
+                    const dz = crocGroup.position.z - d.mesh.position.z;
+                    const dist3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                    if (magnetActive && dist3D < magnetRadius && d.mesh.position.z < 4) {
+                        const pullSpeed = 16 + playerData.upgrades.magnet * 2;
+                        d.mesh.position.x += (dx / Math.max(0.01, dist3D)) * pullSpeed * dt;
+                        d.mesh.position.y += (dy / Math.max(0.01, dist3D)) * pullSpeed * dt;
+                        d.mesh.position.z += (dz / Math.max(0.01, dist3D)) * pullSpeed * 0.45 * dt;
+                    } else {
+                        d.mesh.position.y += Math.sin(d.bobPhase) * 0.6 * dt;
+                    }
+
+                    // Collect droplet check
+                    const collectDx = Math.abs(crocGroup.position.x - d.mesh.position.x);
+                    const collectDz = Math.abs(crocGroup.position.z - d.mesh.position.z);
+                    const collectDy = Math.abs((crocY + 1.1) - d.mesh.position.y);
+
+                    if (collectDx < 1.45 && collectDz < 1.65 && collectDy < 1.75) {
+                        const baseVal = d.isGolden ? 5 : 1;
+                        const mult = timers.monsoon > 0 ? 2 : 1;
+                        const gained = baseVal * mult;
+
+                        runPoints += gained;
+                        playerData.bankPoints += gained;
+                        playDropSound(d.isGolden);
+
+                        if (d.isGolden) {
+                            infiniteStaminaTimer = 3.0;
+                            sprintStamina = 100;
+                            sprintCooldownTimer = 0;
+                            spawnPopup(`✨ +${gained} GOLD & 3s INF STAMINA!`, 'text-amber-300');
+                        } else {
+                            spawnPopup(`+${gained} 💧`, 'text-sky-300');
+                        }
+
+                        saveProgress();
+                        scene.remove(d.mesh);
+                        droplets.splice(i, 1);
+                        continue;
+                    }
+
+                    if (d.mesh.position.z > 10) {
+                        scene.remove(d.mesh);
+                        droplets.splice(i, 1);
+                    }
+                }
+
+                // Spawn & update Obstacles (Cones, Police Barriers, Barbed Wire)
+                obstacleSpawnTimer -= dt;
+                if (obstacleSpawnTimer <= 0) {
+                    spawnObstacle();
+                    obstacleSpawnTimer = Math.max(0.75, 1.55 - distanceMeters * 0.0008);
+                }
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const o = obstacles[i];
+                    o.mesh.position.z += forwardSpeed * dt;
+
+                    const dxO = Math.abs(crocGroup.position.x - o.mesh.position.x);
+                    const dzO = Math.abs(crocGroup.position.z - o.mesh.position.z);
+
+                    if (!o.hit && dxO < 1.15 && dzO < 1.25) {
+                        let avoided = false;
+                        if (o.type === 'cone' || o.type === 'barrier') {
+                            // Must jump high enough over cone/barrier
+                            if (crocY > 1.05) avoided = true;
+                        } else if (o.type === 'wire') {
+                            // Must crouch/duck underneath high barbed wire
+                            if (isCrouching && crocY < 0.75) avoided = true;
+                        }
+
+                        if (!avoided) {
+                            if (timers.immortal > 0) {
+                                o.hit = true;
+                                playPowerupSound();
+                                spawnPopup('💥 SMASHED!', 'text-emerald-300');
+                                o.mesh.position.y = -4;
+                            } else {
+                                const label = o.type === 'wire'
+                                    ? 'You got tangled in barbed wire and went to JAIL!'
+                                    : o.type === 'barrier'
+                                        ? 'You crashed into a police barrier and went to JAIL!'
+                                        : 'You tripped over a traffic cone and went to JAIL!';
+                                goToJail(label);
+                                return;
+                            }
+                        }
+                    }
+
+                    if (o.mesh.position.z > 12) {
+                        scene.remove(o.mesh);
+                        obstacles.splice(i, 1);
+                    }
+                }
+
+                refreshUI();
+            } else {
+                // Idle / Menu / Jail gentle animation
+                crocBodyGroup.rotation.y = Math.sin(animClock * 1.5) * 0.08;
+                protesters.forEach((p) => {
+                    p.mesh.position.y = Math.abs(Math.sin(animClock * 6 + p.phase)) * 0.1;
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // =========================================================================
+        // 9. RESPONSIVE RESIZE & INITIALIZATION
+        // =========================================================================
+        function resizeRenderer() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera.aspect = width / height;
+
+            if (width < 640) {
+                camera.fov = 72;
+                camera.position.set(0, 5.7, 10.4);
+            } else if (width < 1024) {
+                camera.fov = 66;
+                camera.position.set(0, 5.4, 9.4);
+            } else {
+                camera.fov = 62;
+                camera.position.set(0, 5.2, 8.8);
+            }
+
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        }
+
+        window.addEventListener('resize', resizeRenderer);
+        window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
+
+        window.onload = function () {
+            loadSave();
+            resizeRenderer();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Be A Farmer!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #090d16 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    .game-shell {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: clamp(390px, 60dvh, 620px);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(163, 230, 53, 0.28);
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45);
+      background: #1a2e1a;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: none;
+    }
+
+    canvas.show-cursor {
+      cursor: default;
+    }
+
+    .arcade-btn {
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border-radius: 14px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease, background-color 0.14s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .arcade-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #84cc16 0%, #4d7c0f 100%);
+      color: #f7fee7;
+      border: 1px solid rgba(217, 249, 157, 0.45);
+      box-shadow: 0 5px 0 #365314, 0 10px 20px rgba(77, 124, 15, 0.35);
+    }
+
+    .btn-water {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #f0f9ff;
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      box-shadow: 0 5px 0 #0369a1, 0 10px 20px rgba(2, 132, 199, 0.32);
+    }
+
+    .btn-fertilizer {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+      color: #faf5ff;
+      border: 1px solid rgba(233, 213, 255, 0.45);
+      box-shadow: 0 5px 0 #581c87, 0 10px 20px rgba(126, 34, 206, 0.35);
+    }
+
+    .btn-shop {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #fffbeb;
+      border: 1px solid rgba(254, 243, 199, 0.5);
+      box-shadow: 0 5px 0 #92400e, 0 10px 20px rgba(217, 119, 6, 0.32);
+    }
+
+    .btn-neutral {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 5px 0 #1e293b, 0 8px 16px rgba(15, 23, 42, 0.35);
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 flex items-center justify-center">
+  <main class="game-shell w-full max-w-6xl rounded-3xl p-3 sm:p-5 md:p-6 space-y-4">
+    <!-- Top Header & Option Controls -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-lime-400 to-emerald-700 flex items-center justify-center text-2xl shadow-lg border border-lime-200/30">
+          🌾
+        </div>
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-lime-300 leading-none">
+            Be A Farmer!
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Protect rice crops from El Niño heat &amp; drought • Move pail with mouse or touch
+          </p>
+        </div>
+      </div>
+
+      <!-- Top Action & Option Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="difficultyOptionBtn"
+          type="button"
+          class="arcade-btn btn-neutral px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5"
+          title="Cycle difficulty level"
+        >
+          <span>🌡️</span>
+          <span>Difficulty: <strong id="difficultyLabel" class="text-amber-300">Easy (+1 pt)</strong></span>
+        </button>
+
+        <button
+          id="openShopBtn"
+          type="button"
+          class="arcade-btn btn-shop px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5"
+        >
+          <span>🪣</span>
+          <span>Pail Shop</span>
+        </button>
+
+        <button
+          id="openLessonBtn"
+          type="button"
+          class="arcade-btn btn-water px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5"
+        >
+          <span>🌍</span>
+          <span>El Niño Lesson</span>
+        </button>
+
+        <button
+          id="pauseBtn"
+          type="button"
+          class="arcade-btn btn-neutral px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5"
+        >
+          <span id="pauseIcon">⏸️</span>
+          <span id="pauseText">Pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Status & Meters Bar -->
+    <section aria-label="Game Status" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+      <div class="hud-pill px-3 py-2">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Points</div>
+        <div class="font-display text-xl sm:text-2xl font-bold text-amber-300" id="scoreValue">0</div>
+      </div>
+
+      <div class="hud-pill px-3 py-2">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Healthy Crops</div>
+        <div class="font-display text-xl sm:text-2xl font-bold text-lime-300" id="healthyCropsValue">9 / 9</div>
+      </div>
+
+      <div class="hud-pill px-3 py-2">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pail Water</div>
+        <div class="flex items-center gap-2 mt-1">
+          <div class="flex-1 h-3 rounded-full bg-slate-800 overflow-hidden border border-sky-400/25">
+            <div id="waterBarFill" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+          <span id="waterPercentText" class="font-display text-sm font-bold text-sky-300 w-10 text-right">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-pill px-3 py-2">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Fertilizer [F]</div>
+        <div class="flex items-center gap-2 mt-1">
+          <span id="fertilizerChargesText" class="font-display text-lg font-bold text-purple-300">2</span>
+          <span id="immunityBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600/40">
+            Ready
+          </span>
+        </div>
+      </div>
+
+      <div class="hud-pill px-3 py-2 col-span-2 sm:col-span-1">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Current Pail</div>
+        <div id="currentPailName" class="font-display text-base sm:text-lg font-bold text-amber-200 truncate">
+          Classic Tin Pail
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Interactive Game Canvas + Overlays -->
+    <section class="canvas-wrapper" id="canvasContainer">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Live Toast Notification Banner inside Canvas -->
+      <div
+        id="toastBanner"
+        class="pointer-events-none hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-slate-950/90 border border-amber-300/50 text-amber-200 font-display text-xs sm:text-sm shadow-xl"
+      >
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div
+        id="startOverlay"
+        class="absolute inset-0 z-10 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+      >
+        <div class="max-w-xl w-full rounded-3xl bg-slate-900/95 border border-lime-400/35 p-5 sm:p-7 shadow-2xl space-y-5">
+          <div class="text-center space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-500/15 border border-lime-400/30 text-lime-300 text-xs font-semibold">
+              <span>🌱 Rice Paddy Rescue Arcade</span>
+            </div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Be A Farmer!</h2>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
+              Guide your water pail over drying rice crops before El Niño heat wipes out your entire harvest.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left text-xs">
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/70">
+              <div class="font-display text-sm font-semibold text-sky-300 mb-1">1. Water &amp; Refill</div>
+              <p class="text-slate-300 leading-relaxed">
+                Move your pail with the mouse/touch over crops. When empty, dip into the <strong class="text-sky-200">Lake</strong> to refill.
+              </p>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/70">
+              <div class="font-display text-sm font-semibold text-purple-300 mb-1">2. Press [F] Fertilizer</div>
+              <p class="text-slate-300 leading-relaxed">
+                Press <strong class="text-purple-200">F</strong> (or click Fertilize) for <strong class="text-purple-200">5 seconds</strong> of heat immunity for all crops!
+              </p>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/70">
+              <div class="font-display text-sm font-semibold text-amber-300 mb-1">3. Earn &amp; Upgrade</div>
+              <p class="text-slate-300 leading-relaxed">
+                Score points per watered crop based on difficulty, and visit the <strong class="text-amber-200">Pail Shop</strong> for stronger pails.
+              </p>
+            </div>
+          </div>
+
+          <!-- Difficulty Choice in Start Screen -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center">
+              Select Difficulty (Points per Watered Crop)
+            </div>
+            <div class="grid grid-cols-3 gap-2" id="startDifficultyGroup">
+              <button type="button" data-diff="easy" class="diff-choice-btn arcade-btn py-2 px-3 text-xs sm:text-sm border bg-lime-500/25 border-lime-400 text-lime-200">
+                Easy (+1 pt)
+              </button>
+              <button type="button" data-diff="medium" class="diff-choice-btn arcade-btn py-2 px-3 text-xs sm:text-sm border bg-slate-800 border-slate-700 text-slate-300">
+                Medium (+2 pts)
+              </button>
+              <button type="button" data-diff="hard" class="diff-choice-btn arcade-btn py-2 px-3 text-xs sm:text-sm border bg-slate-800 border-slate-700 text-slate-300">
+                Hard (+3 pts)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button id="startGameBtn" type="button" class="arcade-btn btn-primary px-7 py-3 text-base sm:text-lg">
+              Start Farming!
+            </button>
+            <button id="startLessonBtn" type="button" class="arcade-btn btn-water px-4 py-3 text-sm">
+              Why El Niño Matters
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div
+        id="pauseOverlay"
+        class="hidden absolute inset-0 z-10 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+      >
+        <div class="max-w-md w-full rounded-3xl bg-slate-900/95 border border-slate-600/50 p-6 text-center space-y-4 shadow-2xl">
+          <h2 class="font-display text-3xl font-bold text-white">Game Paused</h2>
+          <p class="text-sm text-slate-300">
+            Adjust difficulty, upgrade your pail, or resume tending your rice crops.
+          </p>
+
+          <div class="grid grid-cols-3 gap-2" id="pauseDifficultyGroup">
+            <button type="button" data-diff="easy" class="diff-choice-btn arcade-btn py-2 px-2 text-xs border bg-slate-800 border-slate-700 text-slate-300">
+              Easy (+1)
+            </button>
+            <button type="button" data-diff="medium" class="diff-choice-btn arcade-btn py-2 px-2 text-xs border bg-slate-800 border-slate-700 text-slate-300">
+              Med (+2)
+            </button>
+            <button type="button" data-diff="hard" class="diff-choice-btn arcade-btn py-2 px-2 text-xs border bg-slate-800 border-slate-700 text-slate-300">
+              Hard (+3)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+            <button id="resumeGameBtn" type="button" class="arcade-btn btn-primary px-5 py-2.5 text-sm">
+              Resume
+            </button>
+            <button id="pauseShopBtn" type="button" class="arcade-btn btn-shop px-4 py-2.5 text-sm">
+              Pail Shop
+            </button>
+            <button id="restartFromPauseBtn" type="button" class="arcade-btn btn-neutral px-4 py-2.5 text-sm">
+              Restart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div
+        id="gameOverOverlay"
+        class="hidden absolute inset-0 z-10 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+      >
+        <div class="max-w-lg w-full rounded-3xl bg-slate-900/95 border border-rose-500/40 p-6 text-center space-y-4 shadow-2xl">
+          <div class="text-4xl">🥀</div>
+          <h2 class="font-display text-3xl font-bold text-rose-300">All Crops Dried Out!</h2>
+          <p class="text-sm text-slate-300">
+            Extreme heat and water shortage overwhelmed the paddy. Try again and use fertilizer [F] plus lake refills in time!
+          </p>
+
+          <div class="grid grid-cols-3 gap-2.5 py-2">
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+              <div class="text-[11px] text-slate-400 uppercase">Final Score</div>
+              <div id="finalScoreText" class="font-display text-2xl font-bold text-amber-300">0</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+              <div class="text-[11px] text-slate-400 uppercase">Crops Watered</div>
+              <div id="finalWateredText" class="font-display text-2xl font-bold text-lime-300">0</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+              <div class="text-[11px] text-slate-400 uppercase">Best Score</div>
+              <div id="bestScoreText" class="font-display text-2xl font-bold text-sky-300">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-1">
+            <button id="tryAgainBtn" type="button" class="arcade-btn btn-primary px-6 py-3 text-base">
+              Try Again
+            </button>
+            <button id="gameOverShopBtn" type="button" class="arcade-btn btn-shop px-4 py-3 text-sm">
+              Pail Shop
+            </button>
+            <button id="gameOverLessonBtn" type="button" class="arcade-btn btn-water px-4 py-3 text-sm">
+              El Niño Lesson
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Action Bar Outside Canvas -->
+    <footer class="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <button id="useFertilizerBtn" type="button" class="arcade-btn btn-fertilizer px-5 py-2.5 text-sm flex items-center gap-2">
+        <span>✨</span>
+        <span>Use Fertilizer [F] (5s Heat Shield)</span>
+      </button>
+
+      <button id="footerShopBtn" type="button" class="arcade-btn btn-shop px-5 py-2.5 text-sm flex items-center gap-2">
+        <span>🛒</span>
+        <span>Upgrade Pail (<span id="footerPointsPreview">0</span> pts)</span>
+      </button>
+
+      <button id="footerRestartBtn" type="button" class="arcade-btn btn-neutral px-4 py-2.5 text-sm flex items-center gap-2">
+        <span>🔄</span>
+        <span>New Harvest</span>
+      </button>
+    </footer>
+  </main>
+
+  <!-- Pail Shop Modal -->
+  <div
+    id="shopModal"
+    class="hidden fixed inset-0 z-30 modal-backdrop flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shopModalTitle"
+  >
+    <div class="max-w-2xl w-full rounded-3xl bg-slate-900 border border-amber-400/35 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <h2 id="shopModalTitle" class="font-display text-2xl font-bold text-amber-300">🪣 Farmer's Pail Shop</h2>
+          <p class="text-xs sm:text-sm text-slate-300">Spend points to upgrade your water pail for faster refills, slower drain, and quicker hydration.</p>
+        </div>
+        <div class="text-right">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Your Points</div>
+          <div id="shopPointsDisplay" class="font-display text-2xl font-bold text-amber-300">0</div>
+        </div>
+      </div>
+
+      <div id="shopItemsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <div class="flex justify-end pt-2">
+        <button id="closeShopBtn" type="button" class="arcade-btn btn-neutral px-5 py-2 text-sm">
+          Close Shop
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- El Niño & Climate Change Lesson Modal -->
+  <div
+    id="lessonModal"
+    class="hidden fixed inset-0 z-30 modal-backdrop flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lessonModalTitle"
+  >
+    <div class="max-w-xl w-full rounded-3xl bg-slate-900 border border-sky-400/35 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <h2 id="lessonModalTitle" class="font-display text-2xl font-bold text-sky-300">
+          🌍 Lesson: Climate Change &amp; El Niño
+        </h2>
+        <span class="text-2xl">🌾🔥</span>
+      </div>
+
+      <div class="space-y-3 text-sm text-slate-200 leading-relaxed">
+        <p class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/25">
+          <strong class="text-amber-300">Why This Matters:</strong> Climate change causes a lot of damage and difficulty to farmers and their crops. During <strong class="text-amber-200">El Niño</strong>, many crops dry out or die because of extreme heat and lack of water.
+        </p>
+        <p>
+          In <strong>Be A Farmer!</strong>, rice paddies lose moisture quickly under intense sun. Managing your pail water, refilling at the lake, using fertilizer wisely to shield crops from heat, and upgrading tools reflect real water-smart farming practices.
+        </p>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-300 text-xs sm:text-sm">
+          <li><strong>Water Conservation:</strong> Refill at the lake before running completely dry so you never lose precious seconds.</li>
+          <li><strong>Heat Resilience:</strong> Fertilizer [F] gives all crops <strong>5 seconds</strong> of heat immunity during scorching stretches.</li>
+          <li><strong>Smart Tool Upgrades:</strong> Better pails help farmers water and refill more efficiently when conditions get tougher.</li>
+        </ul>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button id="closeLessonBtn" type="button" class="arcade-btn btn-primary px-6 py-2.5 text-sm">
+          Got It!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- GAME CONFIGURATION & DATA ---
+      const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
+      const DIFFICULTIES = {
+        easy: {
+          key: 'easy',
+          label: 'Easy',
+          pointsPerCrop: 1,
+          dryRate: 4.5, // health % per second without immunity
+          sunIntensity: 0.45,
+          badgeText: 'Easy (+1 pt)'
+        },
+        medium: {
+          key: 'medium',
+          label: 'Medium',
+          pointsPerCrop: 2,
+          dryRate: 7.5,
+          sunIntensity: 0.72,
+          badgeText: 'Medium (+2 pts)'
+        },
+        hard: {
+          key: 'hard',
+          label: 'Hard',
+          pointsPerCrop: 3,
+          dryRate: 11.0,
+          sunIntensity: 1.0,
+          badgeText: 'Hard (+3 pts)'
+        }
+      };
+
+      const PAIL_UPGRADES = [
+        {
+          id: 'tin',
+          name: 'Classic Tin Pail',
+          cost: 0,
+          color: '#94a3b8',
+          rimColor: '#e2e8f0',
+          waterDrainRate: 24, // % per second while watering
+          refillRate: 48,     // % per second in lake
+          healRate: 34,       // crop health % per second while watering
+          summary: 'Starter farm pail. Balanced drain, refill, and watering speed.'
+        },
+        {
+          id: 'copper',
+          name: 'Copper Rain Pail',
+          cost: 12,
+          color: '#d97706',
+          rimColor: '#fcd34d',
+          waterDrainRate: 19,
+          refillRate: 64,
+          healRate: 44,
+          summary: 'Slower water drain, faster lake refills, and stronger crop hydration.'
+        },
+        {
+          id: 'hydro',
+          name: 'Twin-Spout Hydro Pail',
+          cost: 30,
+          color: '#0284c7',
+          rimColor: '#7dd3fc',
+          waterDrainRate: 15,
+          refillRate: 85,
+          healRate: 56,
+          summary: 'Dual-stream flow waters crops quickly and refills briskly at the lake.'
+        },
+        {
+          id: 'monsoon',
+          name: 'Golden Monsoon Pail',
+          cost: 60,
+          color: '#eab308',
+          rimColor: '#fef08a',
+          waterDrainRate: 11,
+          refillRate: 115,
+          healRate: 72,
+          summary: 'Master farmer pail with minimal water waste and rapid lake replenishment.'
+        }
+      ];
+
+      const FERTILIZER_DURATION = 5.0; // seconds of heat immunity when pressing 'F'
+      const INITIAL_FERTILIZER_CHARGES = 2;
+
+      // --- SOUND EFFECTS (WEB AUDIO API - NO EXTERNAL URLS) ---
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              this.ctx = new AudioContextClass();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        playTone(freq, duration, type = 'sine', volume = 0.08, endFreq = null) {
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {
+            // Ignore audio errors when blocked by browser autoplay policy
+          }
+        }
+
+        playWaterDrop() {
+          this.playTone(540 + Math.random() * 140, 0.07, 'sine', 0.05, 820);
+        }
+
+        playRefillTick() {
+          this.playTone(320 + Math.random() * 90, 0.06, 'triangle', 0.045, 480);
+        }
+
+        playPointEarned() {
+          this.playTone(660, 0.09, 'triangle', 0.065, 990);
+        }
+
+        playFertilizer() {
+          this.playTone(392, 0.14, 'sine', 0.09, 523.25);
+          setTimeout(() => this.playTone(523.25, 0.22, 'triangle', 0.09, 783.99), 90);
+        }
+
+        playPurchase() {
+          this.playTone(587.33, 0.1, 'triangle', 0.08, 880);
+          setTimeout(() => this.playTone(880, 0.16, 'sine', 0.08, 1174.66), 80);
+        }
+
+        playGameOver() {
+          this.playTone(311.13, 0.22, 'sawtooth', 0.07, 220);
+          setTimeout(() => this.playTone(220, 0.35, 'sawtooth', 0.07, 146.83), 180);
+        }
+      }
+
+      const soundEngine = new SoundEngine();
+
+      // --- DOM REFERENCES ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+
+      const scoreValueEl = document.getElementById('scoreValue');
+      const healthyCropsValueEl = document.getElementById('healthyCropsValue');
+      const waterBarFillEl = document.getElementById('waterBarFill');
+      const waterPercentTextEl = document.getElementById('waterPercentText');
+      const fertilizerChargesTextEl = document.getElementById('fertilizerChargesText');
+      const immunityBadgeEl = document.getElementById('immunityBadge');
+      const currentPailNameEl = document.getElementById('currentPailName');
+      const difficultyLabelEl = document.getElementById('difficultyLabel');
+      const footerPointsPreviewEl = document.getElementById('footerPointsPreview');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const shopModal = document.getElementById('shopModal');
+      const lessonModal = document.getElementById('lessonModal');
+      const toastBanner = document.getElementById('toastBanner');
+
+      const pauseIconEl = document.getElementById('pauseIcon');
+      const pauseTextEl = document.getElementById('pauseText');
+
+      // --- GAME STATE ---
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        difficultyKey: 'easy',
+        score: 0,
+        bestScore: 0,
+        cropsWateredCount: 0,
+        stage: 1,
+        water: 100,
+        fertilizerCharges: INITIAL_FERTILIZER_CHARGES,
+        heatImmunityTimer: 0,
+        ownedPails: ['tin'],
+        equippedPailId: 'tin',
+        width: 800,
+        height: 480,
+        pail: {
+          x: 400,
+          y: 260,
+          targetX: 400,
+          targetY: 260,
+          tilt: 0,
+          hasPointer: false
+        },
+        lake: {
+          x: 20,
+          y: 110,
+          w: 140,
+          h: 260
+        },
+        sun: {
+          x: 700,
+          y: 44,
+          r: 28
+        },
+        crops: [],
+        particles: [],
+        floatingTexts: [],
+        isWatering: false,
+        isRefilling: false,
+        dropSoundAccumulator: 0,
+        refillSoundAccumulator: 0,
+        fertilizerRechargeAccumulator: 0,
+        lastTimestamp: 0,
+        toastTimeout: null
+      };
+
+      function getEquippedPail() {
+        return PAIL_UPGRADES.find((p) => p.id === state.equippedPailId) || PAIL_UPGRADES[0];
+      }
+
+      function showToast(message) {
+        toastBanner.textContent = message;
+        toastBanner.classList.remove('hidden');
+        if (state.toastTimeout) {
+          clearTimeout(state.toastTimeout);
+        }
+        state.toastTimeout = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+        }, 2200);
+      }
+
+      // --- LAYOUT & RESIZE ---
+      function layoutWorld() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const width = Math.max(320, Math.floor(rect.width));
+        const height = Math.max(340, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        state.width = width;
+        state.height = height;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const topMargin = Math.max(66, Math.floor(height * 0.16));
+        const bottomMargin = 18;
+        const sideMargin = 16;
+
+        // Position sun in top-right sky band
+        state.sun.x = width - Math.max(48, width * 0.08);
+        state.sun.y = Math.max(32, topMargin * 0.52);
+        state.sun.r = Math.max(20, Math.min(32, width * 0.032));
+
+        // Position refill lake on the left side of the farm
+        const isNarrow = width < 600;
+        const lakeW = isNarrow
+          ? Math.max(76, Math.floor(width * 0.21))
+          : Math.max(108, Math.min(165, Math.floor(width * 0.18)));
+        const lakeH = Math.max(140, height - topMargin - bottomMargin);
+
+        state.lake = {
+          x: sideMargin,
+          y: topMargin,
+          w: lakeW,
+          h: lakeH
+        };
+
+        // Arrange 3x3 rice paddy plots in the remaining field area
+        const fieldLeft = state.lake.x + state.lake.w + (isNarrow ? 12 : 20);
+        const fieldWidth = Math.max(160, width - fieldLeft - sideMargin);
+        const fieldHeight = lakeH;
+
+        const cols = 3;
+        const rows = 3;
+        const gapX = isNarrow ? 8 : 14;
+        const gapY = isNarrow ? 8 : 14;
+
+        const cellW = Math.max(44, Math.floor((fieldWidth - gapX * (cols - 1)) / cols));
+        const cellH = Math.max(44, Math.floor((fieldHeight - gapY * (rows - 1)) / rows));
+
+        if (state.crops.length !== cols * rows) {
+          state.crops = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              state.crops.push({
+                id: r * cols + c,
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0,
+                health: 100,
+                wobble: Math.random() * Math.PI * 2,
+                hydrationPulse: 0,
+                wateredCooldown: 0
+              });
+            }
+          }
+        }
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const crop = state.crops[idx];
+            crop.x = fieldLeft + c * (cellW + gapX);
+            crop.y = topMargin + r * (cellH + gapY);
+            crop.w = cellW;
+            crop.h = cellH;
+          }
+        }
+
+        if (!state.pail.hasPointer) {
+          state.pail.x = fieldLeft + fieldWidth * 0.5;
+          state.pail.y = topMargin + fieldHeight * 0.5;
+          state.pail.targetX = state.pail.x;
+          state.pail.targetY = state.pail.y;
+        } else {
+          state.pail.x = Math.max(16, Math.min(width - 16, state.pail.x));
+          state.pail.y = Math.max(16, Math.min(height - 16, state.pail.y));
+          state.pail.targetX = Math.max(16, Math.min(width - 16, state.pail.targetX));
+          state.pail.targetY = Math.max(16, Math.min(height - 16, state.pail.targetY));
+        }
+      }
+
+      // --- RESET & PHASE MANAGEMENT ---
+      function resetGameState() {
+        state.score = 0;
+        state.cropsWateredCount = 0;
+        state.stage = 1;
+        state.water = 100;
+        state.fertilizerCharges = INITIAL_FERTILIZER_CHARGES;
+        state.heatImmunityTimer = 0;
+        state.particles = [];
+        state.floatingTexts = [];
+        state.isWatering = false;
+        state.isRefilling = false;
+        state.dropSoundAccumulator = 0;
+        state.refillSoundAccumulator = 0;
+        state.fertilizerRechargeAccumulator = 0;
+
+        for (const crop of state.crops) {
+          crop.health = 100;
+          crop.hydrationPulse = 0;
+          crop.wateredCooldown = 0;
+        }
+
+        layoutWorld();
+        syncHUD();
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+
+        startOverlay.classList.toggle('hidden', nextPhase !== 'start');
+        pauseOverlay.classList.toggle('hidden', nextPhase !== 'paused');
+        gameOverOverlay.classList.toggle('hidden', nextPhase !== 'gameover');
+
+        const anyModalOpen = !shopModal.classList.contains('hidden') || !lessonModal.classList.contains('hidden');
+        const hideCursor = nextPhase === 'playing' && !anyModalOpen && state.pail.hasPointer;
+        canvas.classList.toggle('show-cursor', !hideCursor);
+
+        if (nextPhase === 'paused') {
+          pauseIconEl.textContent = '▶️';
+          pauseTextEl.textContent = 'Resume';
+        } else {
+          pauseIconEl.textContent = '⏸️';
+          pauseTextEl.textContent = 'Pause';
+        }
+      }
+
+      function startNewGame() {
+        soundEngine.init();
+        resetGameState();
+        setPhase('playing');
+        showToast('Keep all rice crops hydrated! Press [F] for 5s heat shield.');
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') {
+          setPhase('paused');
+        } else if (state.phase === 'paused') {
+          setPhase('playing');
+        }
+      }
+
+      function triggerGameOver() {
+        if (state.phase === 'gameover') return;
+        state.isWatering = false;
+        state.isRefilling = false;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+        }
+        soundEngine.playGameOver();
+        document.getElementById('finalScoreText').textContent = String(state.score);
+        document.getElementById('finalWateredText').textContent = String(state.cropsWateredCount);
+        document.getElementById('bestScoreText').textContent = String(state.bestScore);
+        setPhase('gameover');
+      }
+
+      // --- DIFFICULTY OPTION ---
+      function setDifficulty(newKey) {
+        if (!DIFFICULTIES[newKey]) return;
+        state.difficultyKey = newKey;
+        const diff = DIFFICULTIES[newKey];
+        difficultyLabelEl.textContent = diff.badgeText;
+
+        document.querySelectorAll('.diff-choice-btn').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-diff') === newKey;
+          btn.className = isSelected
+            ? 'diff-choice-btn arcade-btn py-2 px-3 text-xs sm:text-sm border bg-lime-500/25 border-lime-400 text-lime-200'
+            : 'diff-choice-btn arcade-btn py-2 px-3 text-xs sm:text-sm border bg-slate-800 border-slate-700 text-slate-300';
+        });
+
+        if (state.phase === 'playing') {
+          showToast(`Difficulty set to ${diff.label} (+${diff.pointsPerCrop} pt${diff.pointsPerCrop > 1 ? 's' : ''}/crop)`);
+        }
+      }
+
+      function cycleDifficulty() {
+        const idx = DIFFICULTY_ORDER.indexOf(state.difficultyKey);
+        const nextKey = DIFFICULTY_ORDER[(idx + 1) % DIFFICULTY_ORDER.length];
+        setDifficulty(nextKey);
+      }
+
+      // --- FERTILIZER (KEY 'F' OR BUTTON) ---
+      function activateFertilizer() {
+        soundEngine.init();
+        if (state.phase !== 'playing') {
+          showToast('Start playing first to apply fertilizer!');
+          return;
+        }
+        if (state.fertilizerCharges <= 0) {
+          showToast('No fertilizer charges left! Keep watering crops to earn more.');
+          return;
+        }
+        state.fertilizerCharges -= 1;
+        state.heatImmunityTimer = FERTILIZER_DURATION;
+        soundEngine.playFertilizer();
+
+        for (const crop of state.crops) {
+          if (crop.health > 0) {
+            spawnParticles(crop.x + crop.w * 0.5, crop.y + crop.h * 0.5, '#d8b4fe', 8, 'spark');
+          }
+        }
+        addFloatingText(state.pail.x, state.pail.y - 24, '5s HEAT IMMUNITY!', '#e9d5ff');
+        syncHUD();
+      }
+
+      // --- PAIL SHOP ---
+      function renderShop() {
+        const container = document.getElementById('shopItemsContainer');
+        document.getElementById('shopPointsDisplay').textContent = String(state.score);
+        container.innerHTML = '';
+
+        for (const pail of PAIL_UPGRADES) {
+          const owned = state.ownedPails.includes(pail.id);
+          const equipped = state.equippedPailId === pail.id;
+          const canAfford = state.score >= pail.cost;
+
+          const card = document.createElement('div');
+          card.className = `p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
+            equipped
+              ? 'bg-amber-500/15 border-amber-400'
+              : 'bg-slate-800/85 border-slate-700'
+          }`;
+
+          card.innerHTML = `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-lg font-bold text-white">${pail.name}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                  pail.cost === 0
+                    ? 'bg-slate-700 text-slate-200'
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                }">${pail.cost === 0 ? 'Starter' : pail.cost + ' pts'}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${pail.summary}</p>
+              <div class="flex flex-wrap gap-2 pt-1 text-[11px] text-sky-200">
+                <span class="px-2 py-0.5 rounded bg-slate-900/80">Refill: ${pail.refillRate}/s</span>
+                <span class="px-2 py-0.5 rounded bg-slate-900/80">Heal: ${pail.healRate}/s</span>
+                <span class="px-2 py-0.5 rounded bg-slate-900/80">Drain: ${pail.waterDrainRate}/s</span>
+              </div>
+            </div>
+          `;
+
+          const actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+
+          if (equipped) {
+            actionBtn.className = 'arcade-btn btn-neutral w-full py-2 text-xs sm:text-sm';
+            actionBtn.textContent = 'Equipped';
+            actionBtn.disabled = true;
+          } else if (owned) {
+            actionBtn.className = 'arcade-btn btn-water w-full py-2 text-xs sm:text-sm';
+            actionBtn.textContent = 'Equip Pail';
+            actionBtn.addEventListener('click', () => {
+              state.equippedPailId = pail.id;
+              soundEngine.playPurchase();
+              syncHUD();
+              renderShop();
+              showToast(`Equipped ${pail.name}!`);
+            });
+          } else {
+            actionBtn.className = 'arcade-btn btn-shop w-full py-2 text-xs sm:text-sm';
+            actionBtn.textContent = canAfford ? `Buy for ${pail.cost} pts` : `Need ${pail.cost - state.score} more pts`;
+            actionBtn.disabled = !canAfford;
+            actionBtn.addEventListener('click', () => {
+              if (state.score < pail.cost || state.ownedPails.includes(pail.id)) return;
+              state.score -= pail.cost;
+              state.ownedPails.push(pail.id);
+              state.equippedPailId = pail.id;
+              soundEngine.playPurchase();
+              syncHUD();
+              renderShop();
+              showToast(`Upgraded to ${pail.name}!`);
+            });
+          }
+
+          card.appendChild(actionBtn);
+          container.appendChild(card);
+        }
+      }
+
+      function openShop() {
+        soundEngine.init();
+        if (state.phase === 'playing') {
+          setPhase('paused');
+        }
+        renderShop();
+        shopModal.classList.remove('hidden');
+        canvas.classList.add('show-cursor');
+      }
+
+      function closeShop() {
+        shopModal.classList.add('hidden');
+        setPhase(state.phase);
+      }
+
+      function openLesson() {
+        soundEngine.init();
+        if (state.phase === 'playing') {
+          setPhase('paused');
+        }
+        lessonModal.classList.remove('hidden');
+        canvas.classList.add('show-cursor');
+      }
+
+      function closeLesson() {
+        lessonModal.classList.add('hidden');
+        setPhase(state.phase);
+      }
+
+      // --- HUD SYNC ---
+      function syncHUD() {
+        scoreValueEl.textContent = String(state.score);
+        footerPointsPreviewEl.textContent = String(state.score);
+
+        const aliveCount = state.crops.filter((c) => c.health > 0).length;
+        healthyCropsValueEl.textContent = `${aliveCount} / ${state.crops.length}`;
+
+        const roundedWater = Math.max(0, Math.min(100, Math.round(state.water)));
+        waterBarFillEl.style.width = `${roundedWater}%`;
+        waterPercentTextEl.textContent = `${roundedWater}%`;
+
+        fertilizerChargesTextEl.textContent = String(state.fertilizerCharges);
+        if (state.heatImmunityTimer > 0) {
+          immunityBadgeEl.textContent = `Shield ${state.heatImmunityTimer.toFixed(1)}s`;
+          immunityBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-200 border border-purple-400/50';
+        } else {
+          immunityBadgeEl.textContent = state.fertilizerCharges > 0 ? 'Ready' : 'Empty';
+          immunityBadgeEl.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600/40';
+        }
+
+        const pail = getEquippedPail();
+        currentPailNameEl.textContent = pail.name;
+        useFertilizerBtn.disabled = state.phase !== 'playing' || state.fertilizerCharges <= 0;
+      }
+
+      // --- PARTICLES & FLOATING TEXT ---
+      function spawnParticles(x, y, color, count = 6, type = 'water') {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = type === 'water' ? 35 + Math.random() * 85 : 25 + Math.random() * 65;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (type === 'water' ? 35 : 20),
+            size: type === 'water' ? 2.5 + Math.random() * 2.5 : 3 + Math.random() * 2,
+            color,
+            life: 0.35 + Math.random() * 0.3,
+            maxLife: 0.65,
+            type
+          });
+        }
+      }
+
+      function spawnWaterDroplets(x, y, count = 4) {
+        spawnParticles(x, y, '#7dd3fc', count, 'water');
+      }
+
+      function addFloatingText(x, y, text, color = '#fde047') {
+        state.floatingTexts.push({
+          x,
+          y,
+          vy: -38,
+          text,
+          color,
+          life: 0.85,
+          maxLife: 0.85
+        });
+      }
+
+      // --- SIMULATION UPDATE ---
+      function updateGame(dt) {
+        if (state.phase !== 'playing') return;
+
+        const diff = DIFFICULTIES[state.difficultyKey] || DIFFICULTIES.easy;
+        const pailSpec = getEquippedPail();
+
+        // Smoothly follow pointer/touch position
+        const lerpFactor = Math.min(1, dt * 18);
+        const prevX = state.pail.x;
+        state.pail.x += (state.pail.targetX - state.pail.x) * lerpFactor;
+        state.pail.y += (state.pail.targetY - state.pail.y) * lerpFactor;
+
+        const vx = (state.pail.x - prevX) / Math.max(0.001, dt);
+        const desiredTilt = Math.max(-0.35, Math.min(0.35, vx * 0.00045));
+        state.pail.tilt += (desiredTilt - state.pail.tilt) * Math.min(1, dt * 12);
+
+        // Update 5-second fertilizer heat immunity timer
+        if (state.heatImmunityTimer > 0) {
+          state.heatImmunityTimer = Math.max(0, state.heatImmunityTimer - dt);
+        }
+
+        // Slowly regenerate a fertilizer charge every 18 watered crops if empty
+        if (state.cropsWateredCount > 0 && state.cropsWateredCount % 18 === 0) {
+          state.fertilizerRechargeAccumulator += dt;
+          if (state.fertilizerRechargeAccumulator >= 1.0) {
+            state.fertilizerRechargeAccumulator = 0;
+          }
+        }
+
+        // Check lake refilling when pail is inside lake bounds
+        const l = state.lake;
+        const inLake =
+          state.pail.x >= l.x - 8 &&
+          state.pail.x <= l.x + l.w + 8 &&
+          state.pail.y >= l.y - 8 &&
+          state.pail.y <= l.y + l.h + 8;
+
+        if (inLake && state.water < 100) {
+          state.isRefilling = true;
+          state.isWatering = false;
+          state.water = Math.min(100, state.water + pailSpec.refillRate * dt);
+          state.refillSoundAccumulator += dt;
+          if (state.refillSoundAccumulator >= 0.14) {
+            state.refillSoundAccumulator = 0;
+            soundEngine.playRefillTick();
+            spawnParticles(state.pail.x, state.pail.y, '#38bdf8', 3, 'water');
+          }
+        } else {
+          state.isRefilling = false;
+        }
+
+        // Check crop watering when pail hovers over an alive crop and has water
+        let targetCrop = null;
+        if (!inLake && state.water > 0) {
+          for (const crop of state.crops) {
+            if (
+              crop.health > 0 &&
+              state.pail.x >= crop.x - 6 &&
+              state.pail.x <= crop.x + crop.w + 6 &&
+              state.pail.y >= crop.y - 6 &&
+              state.pail.y <= crop.y + crop.h + 6
+            ) {
+              targetCrop = crop;
+              break;
+            }
+          }
+        }
+
+        if (targetCrop && state.water > 0) {
+          state.isWatering = true;
+          state.water = Math.max(0, state.water - pailSpec.waterDrainRate * dt);
+          targetCrop.health = Math.min(100, targetCrop.health + pailSpec.healRate * dt);
+          targetCrop.hydrationPulse = 1;
+
+          state.dropSoundAccumulator += dt;
+          if (state.dropSoundAccumulator >= 0.12) {
+            state.dropSoundAccumulator = 0;
+            soundEngine.playWaterDrop();
+            spawnWaterDroplets(state.pail.x, state.pail.y + 8, 3);
+          }
+
+          if (targetCrop.wateredCooldown <= 0) {
+            targetCrop.wateredCooldown = 0.65;
+            state.cropsWateredCount += 1;
+            const gained = diff.pointsPerCrop;
+            state.score += gained;
+            state.stage = 1 + Math.floor(state.cropsWateredCount / 12);
+            soundEngine.playPointEarned();
+            addFloatingText(
+              targetCrop.x + targetCrop.w * 0.5,
+              targetCrop.y + targetCrop.h * 0.35,
+              `+${gained} pt${gained > 1 ? 's' : ''}`,
+              '#fde047'
+            );
+
+            // Grant a bonus fertilizer every 15 crops watered (up to 4 charges)
+            if (state.cropsWateredCount % 15 === 0 && state.fertilizerCharges < 4) {
+              state.fertilizerCharges += 1;
+              showToast('Bonus Fertilizer [F] earned for steady farming!');
+            }
+          }
+        } else {
+          state.isWatering = false;
+        }
+
+        // Dry out crops over time unless shielded by 5s fertilizer heat immunity
+        let aliveCrops = 0;
+        for (const crop of state.crops) {
+          crop.wobble += dt * 2.6;
+          if (crop.hydrationPulse > 0) {
+            crop.hydrationPulse = Math.max(0, crop.hydrationPulse - dt * 2.5);
+          }
+          if (crop.wateredCooldown > 0) {
+            crop.wateredCooldown = Math.max(0, crop.wateredCooldown - dt);
+          }
+
+          if (crop.health > 0) {
+            if (state.heatImmunityTimer <= 0) {
+              const stageMultiplier = 1 + (state.stage - 1) * 0.08;
+              crop.health = Math.max(0, crop.health - diff.dryRate * stageMultiplier * dt);
+            }
+            if (crop.health > 0) {
+              aliveCrops += 1;
+            }
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.type === 'water') {
+            p.vy += 240 * dt;
+          }
+          p.life -= dt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        // Update floating texts
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            state.floatingTexts.splice(i, 1);
+          }
+        }
+
+        syncHUD();
+
+        if (aliveCrops === 0) {
+          triggerGameOver();
+        }
+      }
+
+      // --- CANVAS RENDERING ---
+      function drawBackground() {
+        const w = state.width;
+        const h = state.height;
+        const diff = DIFFICULTIES[state.difficultyKey] || DIFFICULTIES.easy;
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        if (state.heatImmunityTimer > 0) {
+          skyGrad.addColorStop(0, '#2e1065');
+          skyGrad.addColorStop(0.22, '#3b0764');
+          skyGrad.addColorStop(0.22, '#243b20');
+          skyGrad.addColorStop(1, '#162414');
+        } else {
+          skyGrad.addColorStop(0, diff.sunIntensity > 0.8 ? '#7c2d12' : '#1e3a5f');
+          skyGrad.addColorStop(0.2, diff.sunIntensity > 0.8 ? '#9a3412' : '#2b547e');
+          skyGrad.addColorStop(0.2, '#364f27');
+          skyGrad.addColorStop(1, '#233419');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillRect(0, 0, w, Math.max(48, h * 0.16));
+
+        const sun = state.sun;
+        const glowRadius = sun.r * (1.5 + Math.sin(performance.now() * 0.004) * 0.12);
+        const sunGlow = ctx.createRadialGradient(sun.x, sun.y, sun.r * 0.2, sun.x, sun.y, glowRadius);
+        sunGlow.addColorStop(0, '#fef08a');
+        sunGlow.addColorStop(0.55, 'rgba(251, 191, 36, 0.45)');
+        sunGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sun.x, sun.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(sun.x, sun.y, sun.r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawLake() {
+        const l = state.lake;
+        ctx.save();
+
+        ctx.fillStyle = '#4d7c0f';
+        ctx.beginPath();
+        ctx.roundRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12, 24);
+        ctx.fill();
+
+        const waterGrad = ctx.createLinearGradient(l.x, l.y, l.x, l.y + l.h);
+        waterGrad.addColorStop(0, '#0284c7');
+        waterGrad.addColorStop(1, '#0369a1');
+        ctx.fillStyle = waterGrad;
+        ctx.beginPath();
+        ctx.roundRect(l.x, l.y, l.w, l.h, 20);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.lineWidth = 2;
+        const rippleOffset = Math.sin(performance.now() * 0.003) * 6;
+        ctx.beginPath();
+        ctx.arc(l.x + l.w * 0.5 + rippleOffset, l.y + l.h * 0.35, Math.min(l.w, l.h) * 0.18, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(l.x + l.w * 0.45 - rippleOffset, l.y + l.h * 0.68, Math.min(l.w, l.h) * 0.22, 0.3, Math.PI - 0.3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '700 12px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LAKE', l.x + l.w * 0.5, l.y + 22);
+        ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(state.water < 100 ? 'Move here to refill' : 'Water Full', l.x + l.w * 0.5, l.y + l.h - 12);
+
+        ctx.restore();
+      }
+
+      function drawCrops() {
+        for (const crop of state.crops) {
+          const isAlive = crop.health > 0;
+          const healthRatio = Math.max(0, Math.min(1, crop.health / 100));
+
+          ctx.save();
+
+          let plotColor = '#3f2e1e';
+          if (!isAlive) {
+            plotColor = '#4a3525';
+          } else if (state.heatImmunityTimer > 0) {
+            plotColor = '#2e2342';
+          } else if (crop.hydrationPulse > 0) {
+            plotColor = '#2b4c3b';
+          }
+
+          ctx.fillStyle = plotColor;
+          ctx.strokeStyle = !isAlive
+            ? 'rgba(248, 113, 113, 0.45)'
+            : state.heatImmunityTimer > 0
+              ? 'rgba(192, 132, 252, 0.65)'
+              : 'rgba(163, 230, 53, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(crop.x, crop.y, crop.w, crop.h, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          const cx = crop.x + crop.w * 0.5;
+          const baseY = crop.y + crop.h * 0.72;
+          const stalkHeight = Math.min(crop.w, crop.h) * (0.22 + healthRatio * 0.24);
+          const sway = isAlive ? Math.sin(crop.wobble) * 3 : 0;
+
+          let stalkColor = '#4ade80';
+          if (!isAlive) {
+            stalkColor = '#a16207';
+          } else if (healthRatio < 0.35) {
+            stalkColor = '#f97316';
+          } else if (healthRatio < 0.65) {
+            stalkColor = '#eab308';
+          }
+
+          ctx.strokeStyle = stalkColor;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+
+          const offsets = [-10, 0, 10];
+          for (let i = 0; i < offsets.length; i++) {
+            const ox = cx + offsets[i] * Math.min(1, crop.w / 110);
+            const tipX = ox + sway + (i - 1) * 5;
+            const tipY = baseY - stalkHeight;
+            ctx.beginPath();
+            ctx.moveTo(ox, baseY);
+            ctx.quadraticCurveTo(ox + sway * 0.5, baseY - stalkHeight * 0.5, tipX, tipY);
+            ctx.stroke();
+          }
+
+          if (isAlive && state.heatImmunityTimer > 0) {
+            ctx.strokeStyle = 'rgba(216, 180, 254, 0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, baseY - stalkHeight * 0.45, Math.min(crop.w, crop.h) * 0.28, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const barW = Math.max(36, crop.w * 0.68);
+          const barH = 6;
+          const barX = cx - barW * 0.5;
+          const barY = crop.y + crop.h - 13;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, barH, 3);
+          ctx.fill();
+
+          if (healthRatio > 0) {
+            ctx.fillStyle = healthRatio > 0.5 ? '#4ade80' : healthRatio > 0.25 ? '#facc15' : '#f87171';
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, barW * healthRatio, barH, 3);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawPail(x, y, waterPct, tilt, isWatering, isRefilling) {
+        const pailSpec = getEquippedPail();
+        const fillRatio = Math.max(0, Math.min(1, waterPct / 100));
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt + (isWatering && fillRatio > 0 ? 0.28 : 0));
+
+        if (isRefilling) {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.75)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Pail handle
+        ctx.strokeStyle = pailSpec.rimColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -12, 13, Math.PI, 0);
+        ctx.stroke();
+
+        // Trapezoid bucket body
+        const topW = 28;
+        const botW = 20;
+        const h = 24;
+
+        ctx.fillStyle = pailSpec.color;
+        ctx.beginPath();
+        ctx.moveTo(-topW * 0.5, -10);
+        ctx.lineTo(topW * 0.5, -10);
+        ctx.lineTo(botW * 0.5, -10 + h);
+        ctx.lineTo(-botW * 0.5, -10 + h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Water level inside bucket
+        if (fillRatio > 0) {
+          const waterH = (h - 4) * fillRatio;
+          const bottomY = -12 + h;
+          const topY = bottomY - waterH;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.rect(-botW * 0.42, topY, botW * 0.84, waterH);
+          ctx.fill();
+        }
+
+        // Rim highlight
+        ctx.strokeStyle = pailSpec.rimColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-topW * 0.52, -10);
+        ctx.lineTo(topW * 0.52, -10);
+        ctx.stroke();
+
+        // Pouring stream when actively watering a crop
+        if (isWatering && fillRatio > 0) {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(topW * 0.45, 0);
+          ctx.lineTo(topW * 0.85, 24);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawEffects() {
+        for (const p of state.particles) {
+          const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ft of state.floatingTexts) {
+          const alpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '700 14px "Fredoka", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function renderGame() {
+        ctx.clearRect(0, 0, state.width, state.height);
+        drawBackground();
+        drawLake();
+        drawCrops();
+        drawEffects();
+
+        if (state.phase === 'playing' || state.phase === 'paused') {
+          drawPail(
+            state.pail.x,
+            state.pail.y,
+            state.water,
+            state.pail.tilt,
+            state.isWatering,
+            state.isRefilling
+          );
+        }
+      }
+
+      // --- MAIN ANIMATION LOOP ---
+      function gameLoop(timestamp) {
+        if (!state.lastTimestamp) {
+          state.lastTimestamp = timestamp;
+        }
+        const rawDt = (timestamp - state.lastTimestamp) / 1000;
+        state.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, Math.max(0, rawDt));
+
+        try {
+          updateGame(dt);
+          renderGame();
+        } catch (_) {
+          // Prevent loop crash on transient rendering issues
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // --- POINTER / TOUCH PAIL MOVEMENT ---
+      function updatePointerTarget(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        state.pail.targetX = Math.max(18, Math.min(state.width - 18, x));
+        state.pail.targetY = Math.max(18, Math.min(state.height - 18, y));
+        if (!state.pail.hasPointer) {
+          state.pail.x = state.pail.targetX;
+          state.pail.y = state.pail.targetY;
+          state.pail.hasPointer = true;
+        }
+        if (state.phase === 'playing') {
+          canvas.classList.remove('show-cursor');
+        }
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        updatePointerTarget(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        soundEngine.init();
+        updatePointerTarget(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      // --- KEYBOARD SHORTCUTS ('F' for Fertilizer, 'P'/'Esc' for Pause) ---
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'f' || e.key === 'F') {
+          if (shopModal.classList.contains('hidden') && lessonModal.classList.contains('hidden')) {
+            e.preventDefault();
+            activateFertilizer();
+          }
+        } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+          if (!shopModal.classList.contains('hidden')) {
+            closeShop();
+          } else if (!lessonModal.classList.contains('hidden')) {
+            closeLesson();
+          } else if (state.phase === 'playing' || state.phase === 'paused') {
+            togglePause();
+          }
+        }
+      });
+
+      // --- BUTTON WIRING ---
+      document.getElementById('startGameBtn').addEventListener('click', startNewGame);
+      document.getElementById('tryAgainBtn').addEventListener('click', startNewGame);
+      document.getElementById('footerRestartBtn').addEventListener('click', startNewGame);
+      document.getElementById('restartFromPauseBtn').addEventListener('click', startNewGame);
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        soundEngine.init();
+        togglePause();
+      });
+      document.getElementById('resumeGameBtn').addEventListener('click', () => {
+        soundEngine.init();
+        setPhase('playing');
+      });
+
+      document.getElementById('difficultyOptionBtn').addEventListener('click', cycleDifficulty);
+      document.querySelectorAll('.diff-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const diffKey = btn.getAttribute('data-diff');
+          setDifficulty(diffKey);
+        });
+      });
+
+      document.getElementById('useFertilizerBtn').addEventListener('click', activateFertilizer);
+
+      document.getElementById('openShopBtn').addEventListener('click', openShop);
+      document.getElementById('pauseShopBtn').addEventListener('click', openShop);
+      document.getElementById('gameOverShopBtn').addEventListener('click', openShop);
+      document.getElementById('footerShopBtn').addEventListener('click', openShop);
+      document.getElementById('closeShopBtn').addEventListener('click', closeShop);
+
+      document.getElementById('openLessonBtn').addEventListener('click', openLesson);
+      document.getElementById('startLessonBtn').addEventListener('click', openLesson);
+      document.getElementById('gameOverLessonBtn').addEventListener('click', openLesson);
+      document.getElementById('closeLessonBtn').addEventListener('click', closeLesson);
+
+      window.addEventListener('resize', () => {
+        layoutWorld();
+      });
+
+      window.onload = function () {
+        setDifficulty('easy');
+        resetGameState();
+        setPhase('start');
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

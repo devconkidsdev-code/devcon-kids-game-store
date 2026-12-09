@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DON'T SPILL — Cozy Garden Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #233b27;
+      font-family: 'Nunito', sans-serif;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #3b633c 0%, #1c3120 100%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .cozy-panel {
+      background: rgba(255, 251, 240, 0.95);
+      border: 4px solid #7c5836;
+      box-shadow: 0 10px 25px rgba(24, 38, 22, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+    }
+    .cozy-btn {
+      font-family: 'Fredoka', sans-serif;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .cozy-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+    .cozy-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+    .pour-btn {
+      background: linear-gradient(180deg, #4cc9f0 0%, #2b93d1 100%);
+      border: 4px solid #195e8a;
+      box-shadow: 0 7px 0 #195e8a, 0 12px 20px rgba(0, 0, 0, 0.3);
+      color: white;
+      text-shadow: 0 2px 0 #195e8a;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .pour-btn.active, .pour-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #195e8a, 0 5px 10px rgba(0, 0, 0, 0.25);
+      background: linear-gradient(180deg, #3ab7df 0%, #1f7ab3 100%);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Main Interactive 2D Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Utility Bar (Audio Mute & Story Replay) -->
+    <div class="absolute top-3 right-3 sm:top-5 sm:right-5 z-30 flex items-center gap-2">
+      <button id="btnAudio" title="Toggle Sound" class="cozy-btn bg-[#fffbf0] border-[3px] border-[#7c5836] text-[#5a3d22] rounded-full w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shadow-md text-xl">
+        🔊
+      </button>
+    </div>
+
+    <!-- TITLE OVERLAY -->
+    <div id="titleOverlay" class="absolute inset-0 z-20 flex flex-col items-center justify-between py-8 px-4 pointer-events-none">
+      <div class="animate-float text-center mt-2 sm:mt-4 pointer-events-auto">
+        <div class="inline-block bg-[#fef3c7] border-[3px] border-[#b45309] text-[#92400e] font-display font-semibold text-xs sm:text-sm px-4 py-1 rounded-full shadow-sm mb-2 tracking-wide uppercase">
+          🌿 A Cozy Garden Challenge
+        </div>
+        <h1 class="font-display text-5xl sm:text-7xl font-bold text-[#fffdf7] tracking-tight drop-shadow-[0_5px_0_#3b5e2b]" style="-webkit-text-stroke: 2px #3b5e2b;">
+          DON'T SPILL!
+        </h1>
+        <p class="text-[#fefae0] font-bold text-sm sm:text-lg mt-1 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
+          Help Duang &amp; Qin water their garden without wasting a single drop
+        </p>
+      </div>
+
+      <div class="mb-4 sm:mb-8 pointer-events-auto">
+        <button id="btnPlayTitle" class="cozy-btn bg-gradient-to-b from-[#6ecb5a] to-[#469d38] border-4 border-[#275e1e] text-white font-display font-bold text-2xl sm:text-3xl px-10 py-4 rounded-full shadow-[0_7px_0_#275e1e,0_14px_24px_rgba(0,0,0,0.35)]">
+          🌱 Play Story
+        </button>
+      </div>
+    </div>
+
+    <!-- VISUAL NOVEL DIALOGUE BOX (Opening & Ending Cutscenes) -->
+    <div id="dialogueOverlay" class="hidden absolute inset-x-0 bottom-3 sm:bottom-6 z-20 px-3 sm:px-8 flex justify-center pointer-events-none">
+      <div class="cozy-panel w-full max-w-3xl p-4 sm:p-6 pointer-events-auto animate-pop relative">
+        <!-- Speaker Badge -->
+        <div id="speakerBadge" class="inline-flex items-center gap-2 px-4 py-1 rounded-full font-display font-bold text-base sm:text-lg text-white bg-[#3b82f6] border-2 border-[#1d4ed8] shadow-sm -mt-9 mb-2">
+          <span id="speakerIcon">🧑🏻</span>
+          <span id="speakerName">Qin</span>
+        </div>
+
+        <!-- Dialogue Text -->
+        <p id="dialogueText" class="text-[#3e2b18] text-base sm:text-xl font-bold leading-relaxed min-h-[3.5rem] sm:min-h-[3.75rem]">
+          Our garden looks really thirsty today, Duang!
+        </p>
+
+        <!-- Dialogue Action Buttons -->
+        <div class="flex items-center justify-between mt-3 pt-2 border-t-2 border-[#eadbc8]">
+          <button id="btnSkipCutscene" class="cozy-btn text-xs sm:text-sm font-bold text-[#8c6b4a] hover:text-[#5c432b] px-3 py-1.5 rounded-xl bg-[#f3e8d8]">
+            Skip Intro ⏭
+          </button>
+          <button id="btnNextDialogue" class="cozy-btn bg-gradient-to-b from-[#fbbf24] to-[#d97706] border-[3px] border-[#92400e] text-white font-display font-bold text-base sm:text-lg px-6 py-2 rounded-full shadow-[0_4px_0_#92400e]">
+            Next ➜
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAMEPLAY HUD & CONTROLS -->
+    <div id="gameplayOverlay" class="hidden absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-6">
+      <!-- Top Status Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-2 max-w-4xl w-full mx-auto pr-12">
+        <div class="cozy-panel px-4 py-2 flex items-center gap-3 rounded-2xl">
+          <div class="text-xs sm:text-sm font-extrabold text-[#6b4c30] uppercase tracking-wider">Water Level</div>
+          <div id="hudPercent" class="font-display font-bold text-xl sm:text-2xl text-[#0284c7]">0%</div>
+          <div class="h-5 w-[2px] bg-[#decbb7]"></div>
+          <div class="text-xs sm:text-sm font-bold text-[#15803d]">Goal: <span class="font-extrabold">90% – 99%</span></div>
+        </div>
+
+        <div id="hudHintPill" class="cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#5a3d22] bg-[#fef9c3]">
+          💧 Hold button or SPACE to fill!
+        </div>
+      </div>
+
+      <!-- Bottom Hold-to-Pour Valve Control -->
+      <div class="flex flex-col items-center mb-1 sm:mb-3 pointer-events-auto">
+        <button id="btnPour" class="pour-btn font-display font-bold text-xl sm:text-2xl px-8 sm:px-12 py-4 sm:py-5 rounded-full flex items-center gap-3 select-none touch-none">
+          <span class="text-2xl sm:text-3xl">🚰</span>
+          <span id="btnPourLabel">HOLD TO POUR</span>
+        </button>
+        <span class="text-white/90 text-xs sm:text-sm font-bold mt-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+          Desktop: Hold <kbd class="bg-white/20 px-1.5 py-0.5 rounded">SPACE</kbd> or Click &amp; Hold • Mobile: Press &amp; Hold
+        </span>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL (SPILLED!) -->
+    <div id="gameOverOverlay" class="hidden absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="cozy-panel max-w-md w-full p-6 sm:p-7 text-center animate-pop">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#fee2e2] border-4 border-[#ef4444] flex items-center justify-center text-3xl shadow-inner">
+          💦
+        </div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#dc2626] mb-1">
+          SPLASH! IT SPILLED!
+        </h2>
+        <p id="spillReasonText" class="text-[#5a3d22] font-bold text-sm sm:text-base mb-4">
+          Water overflowed over the rim onto Duang's shoes!
+        </p>
+
+        <!-- Qin's Encouraging Reaction Bubble -->
+        <div class="bg-[#eff6ff] border-2 border-[#93c5fd] rounded-2xl p-3.5 mb-5 text-left flex items-start gap-3">
+          <div class="text-2xl sm:text-3xl shrink-0">🧑🏻</div>
+          <div>
+            <div class="font-display font-bold text-[#1d4ed8] text-sm">Qin says:</div>
+            <p class="text-[#1e3a8a] font-bold text-xs sm:text-sm leading-snug">
+              "Oops! Careful, Duang—water splashed everywhere! Let's try again and save every drop!"
+            </p>
+          </div>
+        </div>
+
+        <button id="btnRetry" class="cozy-btn w-full bg-gradient-to-b from-[#fb923c] to-[#ea580c] border-4 border-[#9a3412] text-white font-display font-bold text-xl sm:text-2xl py-3.5 rounded-full shadow-[0_6px_0_#9a3412]">
+          🔄 Try Again
+        </button>
+      </div>
+    </div>
+
+    <!-- VICTORY CELEBRATION MODAL (After Ending Cutscene) -->
+    <div id="victoryOverlay" class="hidden absolute inset-0 z-30 bg-black/30 flex items-center justify-center p-4">
+      <div class="cozy-panel max-w-md w-full p-6 sm:p-7 text-center animate-pop">
+        <div class="text-4xl sm:text-5xl mb-2">🌻✨🪣</div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#15803d] mb-1">
+          GARDEN BLOOMED!
+        </h2>
+        <p class="text-[#5a3d22] font-bold text-sm sm:text-base mb-2">
+          Duang filled the bucket to <span id="finalFillScore" class="text-[#0284c7] font-extrabold">94%</span> without spilling a single drop!
+        </p>
+        <p class="text-[#6b4c30] text-xs sm:text-sm font-semibold mb-5">
+          Duang and Qin watered every flower and sprout in their backyard garden together.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btnPlayAgain" class="cozy-btn flex-1 bg-gradient-to-b from-[#6ecb5a] to-[#469d38] border-[3px] border-[#275e1e] text-white font-display font-bold text-lg py-3 rounded-full shadow-[0_5px_0_#275e1e]">
+            🪣 Fill Again
+          </button>
+          <button id="btnReplayStory" class="cozy-btn flex-1 bg-gradient-to-b from-[#60a5fa] to-[#2563eb] border-[3px] border-[#1e40af] text-white font-display font-bold text-lg py-3 rounded-full shadow-[0_5px_0_#1e40af]">
+            📖 Replay Story
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DON'T SPILL — Cozy 2D Garden Game
+     * Starring Duang and Qin (two boys tending their garden).
+     * Single-file HTML5 Canvas + Web Audio API implementation.
+     */
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO SOUND ENGINE (No external files required)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.pourNode = null;
+        this.pourGain = null;
+        this.pourFilter = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          this.stopPour();
+        }
+        return this.muted;
+      }
+
+      playClick(pitch = 520) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.35, now + 0.08);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playSqueak(open = true) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        if (open) {
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.linearRampToValueAtTime(620, now + 0.07);
+        } else {
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.linearRampToValueAtTime(290, now + 0.08);
+        }
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      startPour() {
+        if (this.muted || this.pourNode) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // Create filtered pink/white noise for running faucet water
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.22;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 650;
+        filter.Q.value = 1.4;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.24, this.ctx.currentTime + 0.08);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+
+        this.pourNode = noise;
+        this.pourFilter = filter;
+        this.pourGain = gain;
+      }
+
+      updatePourPitch(fillRatio, surgeActive) {
+        if (!this.pourFilter || !this.ctx || this.muted) return;
+        // As the bucket fills up, resonant pitch rises just like a real bucket!
+        const targetFreq = 420 + fillRatio * 780 + (surgeActive ? 220 : 0);
+        this.pourFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.06);
+        if (this.pourGain) {
+          const targetVol = surgeActive ? 0.34 : 0.22;
+          this.pourGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.06);
+        }
+      }
+
+      stopPour() {
+        if (this.pourNode) {
+          try {
+            if (this.pourGain && this.ctx) {
+              this.pourGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+            }
+            const nodeToStop = this.pourNode;
+            setTimeout(() => {
+              try { nodeToStop.stop(); nodeToStop.disconnect(); } catch (e) {}
+            }, 60);
+          } catch (e) {}
+          this.pourNode = null;
+          this.pourFilter = null;
+          this.pourGain = null;
+        }
+      }
+
+      playSplash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Big splash noise burst + descending comedic tone
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.45);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+
+      playWinChime() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        });
+      }
+
+      playSparkle() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880 + Math.random() * 440, now);
+        osc.frequency.exponentialRampToValueAtTime(1600, now + 0.15);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 2. GAME STATE & NARRATIVE SCRIPT
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const titleOverlay = document.getElementById('titleOverlay');
+    const dialogueOverlay = document.getElementById('dialogueOverlay');
+    const speakerBadge = document.getElementById('speakerBadge');
+    const speakerIcon = document.getElementById('speakerIcon');
+    const speakerName = document.getElementById('speakerName');
+    const dialogueText = document.getElementById('dialogueText');
+    const btnSkipCutscene = document.getElementById('btnSkipCutscene');
+    const btnNextDialogue = document.getElementById('btnNextDialogue');
+
+    const gameplayOverlay = document.getElementById('gameplayOverlay');
+    const hudPercent = document.getElementById('hudPercent');
+    const hudHintPill = document.getElementById('hudHintPill');
+    const btnPour = document.getElementById('btnPour');
+    const btnPourLabel = document.getElementById('btnPourLabel');
+
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const spillReasonText = document.getElementById('spillReasonText');
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    const finalFillScore = document.getElementById('finalFillScore');
+
+    // Narrative Dialogue Scripts
+    const OPENING_SCRIPT = [
+      {
+        speaker: 'Qin',
+        icon: '🧑🏻',
+        color: '#2563eb',
+        border: '#1d4ed8',
+        text: "Our garden looks really thirsty today, Duang! Can you fill the bucket under the faucet?",
+        duangMood: 'happy',
+        qinMood: 'concerned'
+      },
+      {
+        speaker: 'Qin',
+        icon: '🧑🏻',
+        color: '#2563eb',
+        border: '#1d4ed8',
+        text: "Remember—fill it up to the target line without spilling a single drop! We don't want to waste any water.",
+        duangMood: 'focused',
+        qinMood: 'serious'
+      },
+      {
+        speaker: 'Duang',
+        icon: '👦🏽',
+        color: '#16a34a',
+        border: '#15803d',
+        text: "Got it, Qin! Steady hands... I'll fill it right to the line and won't spill a drop!",
+        duangMood: 'determined',
+        qinMood: 'happy'
+      }
+    ];
+
+    const ENDING_SCRIPT = [
+      {
+        speaker: 'Duang',
+        icon: '👦🏽',
+        color: '#16a34a',
+        border: '#15803d',
+        text: "Made it! Full to the brim and not a single drop wasted!",
+        bloomProgress: 0.45
+      },
+      {
+        speaker: 'Qin',
+        icon: '🧑🏻',
+        color: '#2563eb',
+        border: '#1d4ed8',
+        text: "Amazing job, Duang! Look how happy and vibrant our plants are now!",
+        bloomProgress: 1.0
+      }
+    ];
+
+    // Core State Object
+    const state = {
+      screen: 'TITLE', // 'TITLE' | 'OPENING' | 'GAMEPLAY' | 'GAMEOVER' | 'ENDING' | 'VICTORY'
+      time: 0,
+      dialogueIndex: 0,
+
+      // Faucet Minigame Physics
+      isPouring: false,
+      valveOpenAmount: 0, // 0 to 1 smooth animation
+      waterLevel: 0,      // 0 to 100+ (Target: 90 - 99.5, Spill >= 100)
+      targetMin: 90,
+      targetMax: 99.5,
+
+      // Dynamic water surface wave physics
+      wavePhase: 0,
+      waveAmp: 0,
+      bucketTilt: 0,
+      bucketTiltVel: 0,
+
+      // Pressure Surge & Drips
+      pressureTimer: 0,
+      surgeWarning: false,
+      surgeActive: false,
+      residualDrips: [],
+      streamParticles: [],
+      splashParticles: [],
+      bubbles: [],
+
+      // Stability / Win check
+      settleTimer: 0,
+      underfillPromptTimer: 0,
+      hasPouredAtLeastOnce: false,
+      spillAnimationTimer: 0,
+
+      // Ending Scene Animation
+      bloomLevel: 0,
+      targetBloomLevel: 0,
+      butterflies: [],
+      sparkles: [],
+      waterDropsEnding: []
+    };
+
+    // =========================================================================
+    // 3. CANVAS RESIZING & HELPERS
+    // =========================================================================
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function roundRectPath(c, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.arcTo(x + w, y, x + w, y + h, radius);
+      c.arcTo(x + w, y + h, x, y + h, radius);
+      c.arcTo(x, y + h, x, y, radius);
+      c.arcTo(x, y, x + w, y, radius);
+      c.closePath();
+    }
+
+    // =========================================================================
+    // 4. SCREEN TRANSITIONS & UI CONTROLLERS
+    // =========================================================================
+    function hideAllOverlays() {
+      titleOverlay.classList.add('hidden');
+      dialogueOverlay.classList.add('hidden');
+      gameplayOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+    }
+
+    function showTitleScreen() {
+      sound.stopPour();
+      state.screen = 'TITLE';
+      hideAllOverlays();
+      titleOverlay.classList.remove('hidden');
+    }
+
+    function startOpeningCutscene() {
+      sound.playClick(540);
+      sound.stopPour();
+      state.screen = 'OPENING';
+      state.dialogueIndex = 0;
+      hideAllOverlays();
+      dialogueOverlay.classList.remove('hidden');
+      btnSkipCutscene.classList.remove('hidden');
+      updateDialogueUI(OPENING_SCRIPT);
+    }
+
+    function updateDialogueUI(script) {
+      const line = script[state.dialogueIndex];
+      speakerBadge.style.backgroundColor = line.color;
+      speakerBadge.style.borderColor = line.border;
+      speakerIcon.textContent = line.icon;
+      speakerName.textContent = line.speaker;
+      dialogueText.textContent = line.text;
+
+      if (state.screen === 'OPENING' && state.dialogueIndex === script.length - 1) {
+        btnNextDialogue.textContent = 'Start Filling! 🪣';
+      } else if (state.screen === 'ENDING' && state.dialogueIndex === script.length - 1) {
+        btnNextDialogue.textContent = 'Celebrate! 🎉';
+      } else {
+        btnNextDialogue.textContent = 'Next ➜';
+      }
+
+      if (state.screen === 'ENDING' && line.bloomProgress !== undefined) {
+        state.targetBloomLevel = line.bloomProgress;
+      }
+    }
+
+    function advanceDialogue() {
+      sound.playClick(600);
+      if (state.screen === 'OPENING') {
+        if (state.dialogueIndex < OPENING_SCRIPT.length - 1) {
+          state.dialogueIndex++;
+          updateDialogueUI(OPENING_SCRIPT);
+        } else {
+          startGameplay();
+        }
+      } else if (state.screen === 'ENDING') {
+        if (state.dialogueIndex < ENDING_SCRIPT.length - 1) {
+          state.dialogueIndex++;
+          updateDialogueUI(ENDING_SCRIPT);
+        } else {
+          showVictoryModal();
+        }
+      }
+    }
+
+    function startGameplay() {
+      sound.stopPour();
+      state.screen = 'GAMEPLAY';
+      state.isPouring = false;
+      state.valveOpenAmount = 0;
+      state.waterLevel = 0;
+      state.wavePhase = 0;
+      state.waveAmp = 0.5;
+      state.bucketTilt = 0;
+      state.bucketTiltVel = 0;
+      state.pressureTimer = 1.4;
+      state.surgeWarning = false;
+      state.surgeActive = false;
+      state.residualDrips = [];
+      state.streamParticles = [];
+      state.splashParticles = [];
+      state.bubbles = [];
+      state.settleTimer = 0;
+      state.underfillPromptTimer = 0;
+      state.hasPouredAtLeastOnce = false;
+      state.spillAnimationTimer = 0;
+
+      btnPour.classList.remove('active');
+      btnPourLabel.textContent = 'HOLD TO POUR';
+      hudPercent.textContent = '0%';
+      hudHintPill.textContent = '💧 Hold button or SPACE to fill!';
+      hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#5a3d22] bg-[#fef9c3]';
+
+      hideAllOverlays();
+      gameplayOverlay.classList.remove('hidden');
+    }
+
+    function triggerGameOver(reason = "Water overflowed over the bucket rim onto Duang's shoes!") {
+      if (state.screen === 'GAMEOVER') return;
+      state.screen = 'GAMEOVER';
+      state.isPouring = false;
+      btnPour.classList.remove('active');
+      sound.stopPour();
+      sound.playSplash();
+
+      // Spawn burst of overflow splash droplets
+      for (let i = 0; i < 48; i++) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        state.splashParticles.push({
+          x: width * 0.5 + side * (55 + Math.random() * 25),
+          y: height * 0.54,
+          vx: side * (1.8 + Math.random() * 4.5),
+          vy: -2.5 - Math.random() * 4.5,
+          size: 4 + Math.random() * 6,
+          alpha: 1
+        });
+      }
+
+      spillReasonText.textContent = reason;
+      setTimeout(() => {
+        if (state.screen === 'GAMEOVER') {
+          gameplayOverlay.classList.add('hidden');
+          gameOverOverlay.classList.remove('hidden');
+        }
+      }, 650);
+    }
+
+    function triggerEndingCutscene() {
+      state.screen = 'ENDING';
+      state.isPouring = false;
+      btnPour.classList.remove('active');
+      sound.stopPour();
+      sound.playWinChime();
+
+      state.dialogueIndex = 0;
+      state.bloomLevel = 0.15;
+      state.targetBloomLevel = OPENING_SCRIPT ? ENDING_SCRIPT[0].bloomProgress : 0.5;
+      state.butterflies = [
+        { x: width * 0.25, y: height * 0.38, phase: 0, color: '#facc15' },
+        { x: width * 0.72, y: height * 0.34, phase: 2.1, color: '#f472b6' },
+        { x: width * 0.55, y: height * 0.28, phase: 4.2, color: '#38bdf8' }
+      ];
+      state.sparkles = [];
+      state.waterDropsEnding = [];
+
+      hideAllOverlays();
+      dialogueOverlay.classList.remove('hidden');
+      btnSkipCutscene.classList.add('hidden');
+      updateDialogueUI(ENDING_SCRIPT);
+    }
+
+    function showVictoryModal() {
+      sound.playWinChime();
+      finalFillScore.textContent = `${Math.min(99, Math.round(state.waterLevel))}%`;
+      dialogueOverlay.classList.add('hidden');
+      victoryOverlay.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 5. INPUT HANDLING (Mouse, Touch, Keyboard Spacebar)
+    // =========================================================================
+    function setPouring(active) {
+      if (state.screen !== 'GAMEPLAY') return;
+      if (active && !state.isPouring) {
+        state.isPouring = true;
+        state.hasPouredAtLeastOnce = true;
+        state.settleTimer = 0;
+        btnPour.classList.add('active');
+        btnPourLabel.textContent = 'POURING...';
+        sound.playSqueak(true);
+        sound.startPour();
+        // Initial ripple impulse when turning on faucet
+        state.waveAmp = Math.min(8, state.waveAmp + 2.2);
+      } else if (!active && state.isPouring) {
+        state.isPouring = false;
+        btnPour.classList.remove('active');
+        btnPourLabel.textContent = 'HOLD TO POUR';
+        sound.playSqueak(false);
+        sound.stopPour();
+
+        // Spawn 2 residual drips from faucet spout when closed!
+        const spoutPos = getFaucetSpoutPos();
+        state.residualDrips.push(
+          { x: spoutPos.x, y: spoutPos.y, vy: 1.5, delay: 0.08, size: 5.5 },
+          { x: spoutPos.x, y: spoutPos.y, vy: 1.2, delay: 0.34, size: 4.2 }
+        );
+      }
+    }
+
+    // Button & Canvas Pointer Events
+    btnPour.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setPouring(true);
+    });
+    window.addEventListener('pointerup', () => setPouring(false));
+    window.addEventListener('pointercancel', () => setPouring(false));
+
+    // Allow holding directly on canvas during gameplay too (except top buttons)
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.screen === 'GAMEPLAY') {
+        setPouring(true);
+      }
+    });
+
+    // Keyboard Controls
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        if (state.screen === 'GAMEPLAY') {
+          e.preventDefault();
+          if (!e.repeat) setPouring(true);
+        } else if (state.screen === 'OPENING' || state.screen === 'ENDING') {
+          e.preventDefault();
+          advanceDialogue();
+        }
+      } else if (e.code === 'Enter') {
+        if (state.screen === 'OPENING' || state.screen === 'ENDING') {
+          e.preventDefault();
+          advanceDialogue();
+        } else if (state.screen === 'GAMEOVER') {
+          startGameplay();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && state.screen === 'GAMEPLAY') {
+        e.preventDefault();
+        setPouring(false);
+      }
+    });
+
+    // UI Button Listeners
+    document.getElementById('btnAudio').addEventListener('click', (e) => {
+      const muted = sound.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+    document.getElementById('btnPlayTitle').addEventListener('click', startOpeningCutscene);
+    btnNextDialogue.addEventListener('click', advanceDialogue);
+    btnSkipCutscene.addEventListener('click', startGameplay);
+    document.getElementById('btnRetry').addEventListener('click', () => {
+      sound.playClick(500);
+      startGameplay();
+    });
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      sound.playClick(550);
+      startGameplay();
+    });
+    document.getElementById('btnReplayStory').addEventListener('click', startOpeningCutscene);
+
+    // =========================================================================
+    // 6. SIMULATION UPDATE LOOP
+    // =========================================================================
+    function getFaucetSpoutPos() {
+      const cx = width * 0.5;
+      const topY = Math.max(82, height * 0.14);
+      return { x: cx, y: topY + 78 };
+    }
+
+    function update(dt) {
+      state.time += dt;
+
+      if (state.screen === 'GAMEPLAY' || state.screen === 'GAMEOVER') {
+        updateGameplayPhysics(dt);
+      } else if (state.screen === 'ENDING' || state.screen === 'VICTORY') {
+        updateEndingScene(dt);
+      }
+    }
+
+    function updateGameplayPhysics(dt) {
+      // Smooth valve opening/closing
+      const targetValve = state.isPouring ? 1 : 0;
+      state.valveOpenAmount += (targetValve - state.valveOpenAmount) * Math.min(1, dt * 18);
+
+      // Dynamic Water Pressure Cycle (Steady -> Warning -> Gush Surge)
+      if (state.screen === 'GAMEPLAY') {
+        state.pressureTimer -= dt;
+        if (state.pressureTimer <= 0) {
+          if (!state.surgeWarning && !state.surgeActive) {
+            state.surgeWarning = true;
+            state.pressureTimer = 0.85; // 0.85s rattle warning before surge
+          } else if (state.surgeWarning) {
+            state.surgeWarning = false;
+            state.surgeActive = true;
+            state.pressureTimer = 1.15; // 1.15s higher pressure gush
+          } else {
+            state.surgeActive = false;
+            state.pressureTimer = 1.9 + Math.random() * 1.1;
+          }
+        }
+      }
+
+      // Fill water when valve is open
+      const spout = getFaucetSpoutPos();
+      const bucketTopY = height * 0.44;
+      const bucketBottomY = height * 0.78;
+      const bucketHeight = bucketBottomY - bucketTopY;
+      const currentSurfaceY = bucketBottomY - (Math.min(104, state.waterLevel) / 100) * bucketHeight;
+
+      if (state.isPouring && state.screen === 'GAMEPLAY') {
+        // Base fill speed ~24% per second, faster during pressure surge
+        const surgeMultiplier = state.surgeActive ? 1.52 : 1.0;
+        const fillRate = 24.5 * surgeMultiplier;
+        state.waterLevel += fillRate * dt;
+
+        // Agitate water waves & bucket tilt
+        state.waveAmp = Math.min(11, state.waveAmp + dt * (state.surgeActive ? 14 : 7));
+        state.bucketTiltVel += (Math.sin(state.time * 9) * 0.04) * dt;
+
+        sound.updatePourPitch(state.waterLevel / 100, state.surgeActive);
+
+        // Spawn falling stream droplets & surface splashes
+        if (Math.random() < 0.75) {
+          state.bubbles.push({
+            x: spout.x + (Math.random() - 0.5) * 44,
+            y: currentSurfaceY + 6 + Math.random() * 18,
+            vy: -18 - Math.random() * 24,
+            r: 2 + Math.random() * 3.5,
+            alpha: 0.75
+          });
+        }
+        if (Math.random() < (state.surgeActive ? 0.85 : 0.45)) {
+          state.splashParticles.push({
+            x: spout.x + (Math.random() - 0.5) * 20,
+            y: currentSurfaceY,
+            vx: (Math.random() - 0.5) * (state.surgeActive ? 4.2 : 2.5),
+            vy: -1.8 - Math.random() * (state.surgeActive ? 3.2 : 2.0),
+            size: 2.5 + Math.random() * 3,
+            alpha: 0.9
+          });
+        }
+      } else {
+        // Calm down waves gradually when stopped
+        state.waveAmp = Math.max(0.6, state.waveAmp - dt * 5.2);
+      }
+
+      // Residual drips falling after valve closes
+      for (let i = state.residualDrips.length - 1; i >= 0; i--) {
+        const d = state.residualDrips[i];
+        if (d.delay > 0) {
+          d.delay -= dt;
+          continue;
+        }
+        d.vy += 520 * dt;
+        d.y += d.vy * dt;
+        if (d.y >= currentSurfaceY) {
+          // Drip hits water surface! Adds +0.65% water and a little ripple
+          if (state.screen === 'GAMEPLAY') {
+            state.waterLevel += 0.65;
+            state.waveAmp = Math.min(9, state.waveAmp + 1.6);
+            sound.playClick(760);
+          }
+          state.residualDrips.splice(i, 1);
+        }
+      }
+
+      // Wave oscillation & bucket spring tilt
+      state.wavePhase += dt * (5.5 + state.waveAmp * 0.6);
+      state.bucketTiltVel += -state.bucketTilt * 18 * dt;
+      state.bucketTiltVel *= Math.pow(0.15, dt);
+      state.bucketTilt += state.bucketTiltVel * dt;
+
+      // Update bubbles inside bucket
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.y += b.vy * dt;
+        b.alpha -= dt * 0.9;
+        if (b.y <= currentSurfaceY || b.alpha <= 0) {
+          state.bubbles.splice(i, 1);
+        }
+      }
+
+      // Update splash droplets
+      for (let i = state.splashParticles.length - 1; i >= 0; i--) {
+        const p = state.splashParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 12 * dt;
+        p.alpha -= dt * 1.25;
+        if (p.alpha <= 0 || p.y > height) {
+          state.splashParticles.splice(i, 1);
+        }
+      }
+
+      // Check Overflow / Win / Underfill Conditions
+      if (state.screen === 'GAMEPLAY') {
+        // Peak wave crest height check
+        const sloshCrestBonus = Math.max(0, (state.waveAmp - 2.5) * 0.35);
+        const effectivePeak = state.waterLevel + sloshCrestBonus;
+
+        const displayPct = Math.min(100, Math.floor(state.waterLevel));
+        hudPercent.textContent = `${displayPct}%`;
+
+        if (effectivePeak >= 100) {
+          state.waterLevel = 101;
+          hudPercent.textContent = '100%!';
+          triggerGameOver(
+            state.waterLevel >= 100.5
+              ? "Too much water! It overflowed right over the bucket rim!"
+              : "The water sloshed too wildly near the top and spilled over!"
+          );
+          return;
+        }
+
+        // Check if settled in target zone (90% - 99.5%)
+        if (!state.isPouring && state.residualDrips.length === 0) {
+          if (state.waterLevel >= state.targetMin && state.waterLevel < 100) {
+            state.settleTimer += dt;
+            const remaining = Math.max(0, 1.0 - state.settleTimer).toFixed(1);
+            hudHintPill.textContent = `✨ Steady... Locking in (${remaining}s)`;
+            hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#15803d] bg-[#dcfce7]';
+            if (state.settleTimer >= 1.0) {
+              triggerEndingCutscene();
+            }
+          } else if (state.hasPouredAtLeastOnce && state.waterLevel < state.targetMin) {
+            state.underfillPromptTimer += dt;
+            if (state.underfillPromptTimer > 0.7) {
+              hudHintPill.textContent = `⬆️ Keep filling up to the dashed 90% Target Line!`;
+              hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#b45309] bg-[#fef3c7]';
+            }
+          }
+        } else {
+          state.underfillPromptTimer = 0;
+          if (state.surgeWarning) {
+            hudHintPill.textContent = '⚠️ Faucet rattling—water surge incoming!';
+            hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#b91c1c] bg-[#fee2e2]';
+          } else if (state.waterLevel >= 82) {
+            hudHintPill.textContent = '🎯 Almost at the target line—get ready to release!';
+            hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#0369a1] bg-[#e0f2fe]';
+          } else {
+            hudHintPill.textContent = '💧 Fill up to the green dashed Target Line!';
+            hudHintPill.className = 'cozy-panel px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-[#5a3d22] bg-[#fef9c3]';
+          }
+        }
+      }
+    }
+
+    function updateEndingScene(dt) {
+      // Smoothly bloom garden plants
+      state.bloomLevel += (state.targetBloomLevel - state.bloomLevel) * Math.min(1, dt * 2.2);
+
+      // Update butterflies
+      state.butterflies.forEach((b) => {
+        b.phase += dt * 3.2;
+        b.x += Math.cos(b.phase * 0.4) * 24 * dt;
+        b.y += Math.sin(b.phase * 0.8) * 16 * dt;
+      });
+
+      // Spawn watering droplets from Qin's watering scoop/can & Duang's bucket
+      if (Math.random() < 0.45) {
+        state.waterDropsEnding.push({
+          x: width * 0.48 + (Math.random() - 0.5) * 90,
+          y: height * 0.62,
+          vx: (Math.random() - 0.5) * 35,
+          vy: 75 + Math.random() * 55,
+          alpha: 0.9
+        });
+      }
+      for (let i = state.waterDropsEnding.length - 1; i >= 0; i--) {
+        const d = state.waterDropsEnding[i];
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.alpha -= dt * 1.4;
+        if (d.alpha <= 0 || d.y > height * 0.84) {
+          state.waterDropsEnding.splice(i, 1);
+        }
+      }
+
+      // Sparkles around blooming flowers
+      if (Math.random() < 0.25) {
+        state.sparkles.push({
+          x: width * (0.15 + Math.random() * 0.7),
+          y: height * (0.62 + Math.random() * 0.18),
+          size: 3 + Math.random() * 5,
+          alpha: 1,
+          vy: -18 - Math.random() * 15
+        });
+      }
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        const s = state.sparkles[i];
+        s.y += s.vy * dt;
+        s.alpha -= dt * 1.1;
+        if (s.alpha <= 0) state.sparkles.splice(i, 1);
+      }
+    }
+
+    // =========================================================================
+    // 7. COZY 2D ART RENDERING (Characters, Garden, Faucet, Water Physics)
+    // =========================================================================
+    function drawGardenBackdrop(bloom = 0.25) {
+      // Warm sunny sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.72);
+      skyGrad.addColorStop(0, '#7dd3fc');
+      skyGrad.addColorStop(0.55, '#bae6fd');
+      skyGrad.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Soft Sunbeams
+      ctx.save();
+      ctx.translate(width * 0.15, height * 0.14);
+      const sunGlow = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(0.4, 'rgba(253, 224, 71, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 140, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Fluffy Clouds
+      drawCloud(width * 0.28 + Math.sin(state.time * 0.15) * 14, height * 0.13, 0.95);
+      drawCloud(width * 0.75 + Math.cos(state.time * 0.12) * 18, height * 0.17, 1.15);
+
+      // Rolling Distant Hills
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.62);
+      ctx.quadraticCurveTo(width * 0.3, height * 0.50, width * 0.65, height * 0.60);
+      ctx.quadraticCurveTo(width * 0.85, height * 0.65, width, height * 0.56);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wooden Garden Fence
+      const fenceY = height * 0.56;
+      const postSpacing = 62;
+      ctx.fillStyle = '#c08552';
+      ctx.fillRect(0, fenceY + 14, width, 12);
+      ctx.fillRect(0, fenceY + 42, width, 12);
+      for (let x = -10; x < width + postSpacing; x += postSpacing) {
+        ctx.fillStyle = '#d4a373';
+        roundRectPath(ctx, x, fenceY, 34, 78, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#8c5a2b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Lush Grass Lawn
+      const grassGrad = ctx.createLinearGradient(0, height * 0.64, 0, height);
+      grassGrad.addColorStop(0, '#65a30d');
+      grassGrad.addColorStop(0.5, '#4d7c0f');
+      grassGrad.addColorStop(1, '#365314');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, height * 0.64, width, height * 0.36);
+
+      // Garden Flower Beds & Potted Plants
+      const plantPositions = [0.12, 0.24, 0.76, 0.88];
+      plantPositions.forEach((px, idx) => {
+        drawGardenPlant(width * px, height * 0.73 + (idx % 2) * 18, bloom, idx);
+      });
+    }
+
+    function drawCloud(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.arc(24, -6, 32, 0, Math.PI * 2);
+      ctx.arc(54, 0, 25, 0, Math.PI * 2);
+      ctx.arc(28, 10, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGardenPlant(x, y, bloom, variant) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Terracotta Pot
+      ctx.fillStyle = '#c2410c';
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(18, 34);
+      ctx.lineTo(-18, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Pot Rim
+      ctx.fillStyle = '#ea580c';
+      roundRectPath(ctx, -27, -7, 54, 10, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Plant Stems (droopy when bloom is low, perky & tall when bloom is high!)
+      const perkiness = 0.45 + bloom * 0.55;
+      const stemHeight = 42 * perkiness;
+      const droopX = (1 - bloom) * 16;
+
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.quadraticCurveTo(droopX * 0.5, -stemHeight * 0.5, droopX, -stemHeight);
+      ctx.stroke();
+
+      // Leaves
+      ctx.fillStyle = bloom > 0.5 ? '#22c55e' : '#84cc16';
+      ctx.beginPath();
+      ctx.ellipse(-10 + droopX * 0.4, -stemHeight * 0.45, 11, 5.5, -0.4 + (1 - bloom) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(11 + droopX * 0.5, -stemHeight * 0.6, 11, 5.5, 0.4 + (1 - bloom) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flower Blossom (opens up as bloom increases!)
+      if (bloom > 0.2) {
+        const flowerScale = Math.min(1.15, (bloom - 0.15) * 1.3);
+        const colors = ['#f43f5e', '#facc15', '#a855f7', '#fb923c'];
+        const petalColor = colors[variant % colors.length];
+        ctx.save();
+        ctx.translate(droopX, -stemHeight);
+        ctx.scale(flowerScale, flowerScale);
+        ctx.fillStyle = petalColor;
+        for (let a = 0; a < 5; a++) {
+          const ang = (a * Math.PI * 2) / 5 + state.time * 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * 9, Math.sin(ang) * 9, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Draw Boy Character 1: DUANG
+     * Friendly boy with warm skin, messy dark-brown hair, straw sun-hat on back,
+     * green tee & denim gardening overalls.
+     */
+    function drawDuang(x, y, scale = 1, mood = 'happy', holdingBucket = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const bob = Math.sin(state.time * 3.2) * 3;
+      ctx.translate(0, bob);
+
+      // Straw Sun Hat hanging behind shoulders
+      ctx.fillStyle = '#fcd34d';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -48, 36, 14, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Legs & Garden Boots
+      ctx.fillStyle = '#1e3a8a';
+      roundRectPath(ctx, -22, 36, 16, 36, 6);
+      ctx.fill();
+      roundRectPath(ctx, 6, 36, 16, 36, 6);
+      ctx.fill();
+
+      // Boots
+      ctx.fillStyle = '#92400e';
+      roundRectPath(ctx, -25, 66, 21, 13, 6);
+      ctx.fill();
+      roundRectPath(ctx, 4, 66, 21, 13, 6);
+      ctx.fill();
+
+      // Torso (Green T-Shirt + Denim Overalls)
+      ctx.fillStyle = '#4ade80';
+      roundRectPath(ctx, -26, -16, 52, 56, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Denim Overalls Bib
+      ctx.fillStyle = '#2563eb';
+      roundRectPath(ctx, -21, -2, 42, 44, 8);
+      ctx.fill();
+      // Overall Straps
+      ctx.fillRect(-19, -15, 7, 16);
+      ctx.fillRect(12, -15, 7, 16);
+      // Brass Buttons
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(-15.5, 1, 2.8, 0, Math.PI * 2);
+      ctx.arc(15.5, 1, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Arms
+      ctx.strokeStyle = '#eab38a';
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      if (holdingBucket) {
+        // Arms reaching forward to hold bucket handle
+        ctx.beginPath();
+        ctx.moveTo(-24, -6);
+        ctx.quadraticCurveTo(-32, 16, -14, 24);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(24, -6);
+        ctx.quadraticCurveTo(32, 16, 14, 24);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-25, -8);
+        ctx.lineTo(-34, 22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(25, -8);
+        ctx.lineTo(35, 18);
+        ctx.stroke();
+      }
+
+      // Head
+      ctx.fillStyle = '#f3c19d';
+      ctx.strokeStyle = '#8c583a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -44, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Boyish Messy Hair
+      ctx.fillStyle = '#3b2314';
+      ctx.beginPath();
+      ctx.arc(0, -50, 27, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.lineTo(24, -42);
+      ctx.lineTo(14, -49);
+      ctx.lineTo(4, -40);
+      ctx.lineTo(-7, -49);
+      ctx.lineTo(-18, -41);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rosy Cheeks
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-14, -38, 5, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(14, -38, 5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes & Expressions
+      ctx.fillStyle = '#1e1b18';
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 2.5;
+      if (mood === 'panicked') {
+        // Wide worried eyes
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-10, -44, 5.5, 0, Math.PI * 2);
+        ctx.arc(10, -44, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e1b18';
+        ctx.beginPath();
+        ctx.arc(-10, -44, 2.2, 0, Math.PI * 2);
+        ctx.arc(10, -44, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Wavy mouth
+        ctx.beginPath();
+        ctx.arc(0, -30, 5, Math.PI, 0);
+        ctx.stroke();
+      } else if (mood === 'focused' || mood === 'determined') {
+        // Focused eyes + sweat drop
+        ctx.beginPath();
+        ctx.arc(-10, -44, 3.2, 0, Math.PI * 2);
+        ctx.arc(10, -44, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Determined eyebrows
+        ctx.beginPath();
+        ctx.moveTo(-15, -50);
+        ctx.lineTo(-6, -48);
+        ctx.moveTo(15, -50);
+        ctx.lineTo(6, -48);
+        ctx.stroke();
+        // Confident grin
+        ctx.beginPath();
+        ctx.arc(0, -35, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+        // Sweat drop
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(22, -52, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Cheerful smile
+        ctx.beginPath();
+        ctx.arc(-10, -44, 3.2, 0, Math.PI * 2);
+        ctx.arc(10, -44, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -36, 7.5, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Draw Boy Character 2: QIN
+     * Calm, caring boy with neat black hair, round glasses, sky-blue collared shirt & beige shorts.
+     */
+    function drawQin(x, y, scale = 1, mood = 'happy') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const bob = Math.cos(state.time * 2.8) * 2.5;
+      ctx.translate(0, bob);
+
+      // Legs & Sneakers
+      ctx.fillStyle = '#eab38a';
+      roundRectPath(ctx, -19, 36, 13, 34, 5);
+      ctx.fill();
+      roundRectPath(ctx, 6, 36, 13, 34, 5);
+      ctx.fill();
+
+      // Sneakers
+      ctx.fillStyle = '#0284c7';
+      roundRectPath(ctx, -22, 65, 19, 12, 5);
+      ctx.fill();
+      roundRectPath(ctx, 4, 65, 19, 12, 5);
+      ctx.fill();
+
+      // Beige Garden Shorts
+      ctx.fillStyle = '#d6c7b2';
+      roundRectPath(ctx, -22, 20, 44, 24, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Sky-Blue Polo / Garden Shirt
+      ctx.fillStyle = '#38bdf8';
+      roundRectPath(ctx, -25, -18, 50, 42, 13);
+      ctx.fill();
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Arms
+      ctx.strokeStyle = '#f3c19d';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-24, -8);
+      ctx.lineTo(-33, 18);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(24, -8);
+      ctx.lineTo(34, 14);
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#f7cbb0';
+      ctx.strokeStyle = '#8c583a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -45, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Neat Black Boy Hair
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(0, -51, 26.5, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.quadraticCurveTo(10, -46, 0, -52);
+      ctx.quadraticCurveTo(-12, -46, -25, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cute Round Glasses
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-10, -44, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(10, -44, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-2.5, -44);
+      ctx.lineTo(2.5, -44);
+      ctx.stroke();
+
+      // Eyes
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(-10, -44, 2.8, 0, Math.PI * 2);
+      ctx.arc(10, -44, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (mood === 'concerned') {
+        ctx.arc(0, -31, 5, Math.PI * 1.1, Math.PI * 1.9);
+      } else {
+        ctx.arc(0, -36, 6.5, 0.12 * Math.PI, 0.88 * Math.PI);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. SCENE RENDERERS (Title/Opening, Core Gameplay, Ending)
+    // =========================================================================
+    function renderTitleOrOpening() {
+      drawGardenBackdrop(0.22);
+
+      // Outdoor Brass Faucet Stand on right-center
+      const faucetX = width * 0.72;
+      const groundY = height * 0.72;
+      ctx.fillStyle = '#64748b';
+      roundRectPath(ctx, faucetX - 8, groundY - 75, 16, 78, 5);
+      ctx.fill();
+      ctx.fillStyle = '#eab308';
+      roundRectPath(ctx, faucetX - 24, groundY - 78, 32, 12, 5);
+      ctx.fill();
+
+      // Empty wooden bucket waiting near Duang
+      drawMiniBucket(width * 0.56, groundY - 12, 0.05);
+
+      const line = OPENING_SCRIPT[state.dialogueIndex] || OPENING_SCRIPT[0];
+      const duangMood = state.screen === 'OPENING' ? line.duangMood : 'happy';
+      const qinMood = state.screen === 'OPENING' ? line.qinMood : 'happy';
+
+      const charScale = Math.min(1.25, Math.max(0.85, width / 900));
+      drawDuang(width * 0.43, groundY - 48, charScale, duangMood, false);
+      drawQin(width * 0.27, groundY - 48, charScale, qinMood);
+    }
+
+    function drawMiniBucket(x, y, fillRatio) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-22, -26);
+      ctx.lineTo(22, -26);
+      ctx.lineTo(17, 14);
+      ctx.lineTo(-17, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Metal bands
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-20, -16);
+      ctx.lineTo(20, -16);
+      ctx.moveTo(-18, 4);
+      ctx.lineTo(18, 4);
+      ctx.stroke();
+
+      if (fillRatio > 0.1) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(0, -24, 20, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderGameplay() {
+      // Cozy blurred-feel close-up garden patio background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#a7f3d0');
+      bgGrad.addColorStop(0.55, '#6ee7b7');
+      bgGrad.addColorStop(0.56, '#9ca3af'); // Stone patio floor
+      bgGrad.addColorStop(1, '#6b7280');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Soft sunbeams & brick garden wall backdrop
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(0, 0, width, height * 0.56);
+      // Brick pattern lines
+      ctx.strokeStyle = 'rgba(120, 113, 108, 0.22)';
+      ctx.lineWidth = 2;
+      for (let row = 0; row < 10; row++) {
+        const by = row * 38;
+        ctx.beginPath();
+        ctx.moveTo(0, by);
+        ctx.lineTo(width, by);
+        ctx.stroke();
+      }
+
+      const cx = width * 0.5;
+      const spout = getFaucetSpoutPos();
+
+      // Duang standing behind/holding the bucket (dynamic mood based on fill!)
+      let duangMood = 'happy';
+      if (state.screen === 'GAMEOVER') duangMood = 'panicked';
+      else if (state.waterLevel >= 86) duangMood = 'panicked';
+      else if (state.waterLevel >= 55 || state.isPouring) duangMood = 'focused';
+
+      const duangX = Math.max(95, cx - Math.min(220, width * 0.27));
+      drawDuang(duangX, height * 0.55, Math.min(1.35, Math.max(0.95, width / 760)), duangMood, true);
+
+      // -----------------------------------------------------------------------
+      // OUTDOOR BRASS GARDEN FAUCET (Top Center)
+      // -----------------------------------------------------------------------
+      ctx.save();
+      const rattleX = state.surgeWarning ? (Math.random() - 0.5) * 6 : 0;
+      const rattleY = state.surgeWarning ? (Math.random() - 0.5) * 4 : 0;
+      ctx.translate(cx + rattleX, spout.y - 78 + rattleY);
+
+      // Wall Pipe Mount
+      ctx.fillStyle = '#475569';
+      roundRectPath(ctx, -18, -35, 36, 48, 8);
+      ctx.fill();
+
+      // Brass Faucet Body
+      const brassGrad = ctx.createLinearGradient(-35, 0, 35, 0);
+      brassGrad.addColorStop(0, '#ca8a04');
+      brassGrad.addColorStop(0.5, '#facc15');
+      brassGrad.addColorStop(1, '#a16207');
+      ctx.fillStyle = brassGrad;
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 3;
+
+      roundRectPath(ctx, -22, 10, 44, 34, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Spout Nozzle
+      roundRectPath(ctx, -14, 40, 28, 38, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Red Valve Wheel on Top (rotates when open!)
+      ctx.save();
+      ctx.translate(0, 4);
+      const wheelScaleX = Math.cos(state.valveOpenAmount * Math.PI * 1.5);
+      ctx.scale(Math.max(0.35, Math.abs(wheelScaleX)), 1);
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, -34, -10, 68, 14, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Surge Warning Exclamation Badge near faucet
+      if (state.surgeWarning) {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(46, 36, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 20px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', 46, 37);
+      }
+      ctx.restore();
+
+      // -----------------------------------------------------------------------
+      // BUCKET GEOMETRY & WATER PHYSICS RENDERING
+      // -----------------------------------------------------------------------
+      const bucketTopY = height * 0.44;
+      const bucketBottomY = height * 0.78;
+      const bucketHeight = bucketBottomY - bucketTopY;
+      const topHalfW = Math.min(130, width * 0.25);
+      const botHalfW = topHalfW * 0.78;
+
+      const clampedFill = Math.min(102, Math.max(0, state.waterLevel));
+      const waterSurfaceY = bucketBottomY - (clampedFill / 100) * bucketHeight;
+
+      // Water Stream from Faucet into Bucket
+      if (state.valveOpenAmount > 0.05) {
+        const baseStreamW = (state.surgeActive ? 22 : 13) * state.valveOpenAmount;
+        const streamGrad = ctx.createLinearGradient(cx - baseStreamW, 0, cx + baseStreamW, 0);
+        streamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+        streamGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.95)');
+        streamGrad.addColorStop(1, 'rgba(2, 132, 199, 0.85)');
+
+        ctx.fillStyle = streamGrad;
+        ctx.beginPath();
+        const wobble = Math.sin(state.time * 24) * 2.5;
+        ctx.moveTo(cx - baseStreamW * 0.5, spout.y);
+        ctx.lineTo(cx + baseStreamW * 0.5, spout.y);
+        ctx.lineTo(cx + baseStreamW * 0.75 + wobble, waterSurfaceY + 6);
+        ctx.lineTo(cx - baseStreamW * 0.75 + wobble, waterSurfaceY + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Residual Drips falling after valve closes
+      state.residualDrips.forEach((d) => {
+        if (d.delay > 0) return;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+        ctx.moveTo(d.x - d.size, d.y);
+        ctx.lineTo(d.x, d.y - d.size * 2.2);
+        ctx.lineTo(d.x + d.size, d.y);
+        ctx.fill();
+      });
+
+      // Draw Bucket Container (with subtle spring tilt)
+      ctx.save();
+      ctx.translate(cx, bucketBottomY);
+      ctx.rotate(state.bucketTilt);
+      ctx.translate(-cx, -bucketBottomY);
+
+      // Bucket Back Interior
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW, bucketTopY);
+      ctx.lineTo(cx + topHalfW, bucketTopY);
+      ctx.lineTo(cx + botHalfW, bucketBottomY);
+      ctx.lineTo(cx - botHalfW, bucketBottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Clip inside bucket for animated water waves
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW + 3, bucketTopY);
+      ctx.lineTo(cx + topHalfW - 3, bucketTopY);
+      ctx.lineTo(cx + botHalfW - 3, bucketBottomY - 3);
+      ctx.lineTo(cx - botHalfW + 3, bucketBottomY - 3);
+      ctx.closePath();
+      ctx.clip();
+
+      if (state.waterLevel > 0.2) {
+        const waterGrad = ctx.createLinearGradient(0, waterSurfaceY, 0, bucketBottomY);
+        waterGrad.addColorStop(0, '#38bdf8');
+        waterGrad.addColorStop(0.45, '#0284c7');
+        waterGrad.addColorStop(1, '#0369a1');
+        ctx.fillStyle = waterGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - topHalfW - 10, bucketBottomY + 10);
+        const steps = 28;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const wx = cx - topHalfW + t * (topHalfW * 2);
+          const waveOffset =
+            Math.sin(t * Math.PI * 3 + state.wavePhase) * state.waveAmp +
+            Math.cos(t * Math.PI * 5 - state.wavePhase * 1.3) * (state.waveAmp * 0.45);
+          ctx.lineTo(wx, waterSurfaceY + waveOffset);
+        }
+        ctx.lineTo(cx + topHalfW + 10, bucketBottomY + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bright Surface Foam / Highlight Line
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const wx = cx - topHalfW + t * (topHalfW * 2);
+          const waveOffset =
+            Math.sin(t * Math.PI * 3 + state.wavePhase) * state.waveAmp +
+            Math.cos(t * Math.PI * 5 - state.wavePhase * 1.3) * (state.waveAmp * 0.45);
+          if (i === 0) ctx.moveTo(wx, waterSurfaceY + waveOffset);
+          else ctx.lineTo(wx, waterSurfaceY + waveOffset);
+        }
+        ctx.stroke();
+
+        // Rising Bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        state.bubbles.forEach((b) => {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.restore(); // End bucket interior clip
+
+      // Wooden Planks & Steel Hoops on Bucket Exterior
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW, bucketTopY);
+      ctx.lineTo(cx - botHalfW, bucketBottomY);
+      ctx.lineTo(cx + botHalfW, bucketBottomY);
+      ctx.lineTo(cx + topHalfW, bucketTopY);
+      ctx.stroke();
+
+      // Metal Hoops
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 6;
+      const hoop1Y = bucketTopY + bucketHeight * 0.28;
+      const hoop1W = topHalfW - (topHalfW - botHalfW) * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(cx - hoop1W, hoop1Y);
+      ctx.lineTo(cx + hoop1W, hoop1Y);
+      ctx.stroke();
+
+      const hoop2Y = bucketTopY + bucketHeight * 0.74;
+      const hoop2W = topHalfW - (topHalfW - botHalfW) * 0.74;
+      ctx.beginPath();
+      ctx.moveTo(cx - hoop2W, hoop2Y);
+      ctx.lineTo(cx + hoop2W, hoop2Y);
+      ctx.stroke();
+
+      // TARGET FILL LINE (90%) & DANGER RIM LINE (100%)
+      const targetY = bucketBottomY - (state.targetMin / 100) * bucketHeight;
+      const targetHalfW = topHalfW - (topHalfW - botHalfW) * (1 - state.targetMin / 100);
+
+      // Green Safe Zone Band (90% - 100%)
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+      ctx.fillRect(cx - targetHalfW, bucketTopY, targetHalfW * 2, targetY - bucketTopY);
+
+      // Dashed Target Line
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - targetHalfW - 8, targetY);
+      ctx.lineTo(cx + targetHalfW + 8, targetY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Target Label Tag on Right Side
+      ctx.fillStyle = '#16a34a';
+      roundRectPath(ctx, cx + targetHalfW + 12, targetY - 13, 74, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GOAL 90%', cx + targetHalfW + 49, targetY);
+
+      // Top Danger Rim Line (100%)
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW - 6, bucketTopY);
+      ctx.lineTo(cx + topHalfW + 6, bucketTopY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      roundRectPath(ctx, cx + topHalfW + 12, bucketTopY - 13, 74, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('MAX 100%', cx + topHalfW + 49, bucketTopY);
+
+      ctx.restore(); // End bucket tilt transform
+
+      // Splash Droplets (on pouring & Game Over overflow)
+      state.splashParticles.forEach((p) => {
+        ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function renderEnding() {
+      drawGardenBackdrop(state.bloomLevel);
+
+      const groundY = height * 0.72;
+      const charScale = Math.min(1.25, Math.max(0.85, width / 900));
+
+      // Duang and Qin happily watering the blooming garden together!
+      drawDuang(width * 0.41, groundY - 48, charScale, 'happy', true);
+      drawMiniBucket(width * 0.48, groundY - 24, 0.75);
+      drawQin(width * 0.58, groundY - 48, charScale, 'happy');
+
+      // Gentle watering droplets nourishing the plants
+      state.waterDropsEnding.forEach((d) => {
+        ctx.fillStyle = `rgba(56, 189, 248, ${d.alpha})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Golden sparkles around blooming flowers
+      state.sparkles.forEach((s) => {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = `rgba(254, 240, 138, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -s.size);
+        ctx.lineTo(s.size * 0.3, -s.size * 0.3);
+        ctx.lineTo(s.size, 0);
+        ctx.lineTo(s.size * 0.3, s.size * 0.3);
+        ctx.lineTo(0, s.size);
+        ctx.lineTo(-s.size * 0.3, s.size * 0.3);
+        ctx.lineTo(-s.size, 0);
+        ctx.lineTo(-s.size * 0.3, -s.size * 0.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Fluttering Butterflies
+      state.butterflies.forEach((b) => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        const wingFlap = Math.abs(Math.sin(b.phase * 3));
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.ellipse(-5 * wingFlap, 0, 7 * wingFlap + 2, 5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(5 * wingFlap, 0, 7 * wingFlap + 2, 5, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+      if (state.screen === 'TITLE' || state.screen === 'OPENING') {
+        renderTitleOrOpening();
+      } else if (state.screen === 'GAMEPLAY' || state.screen === 'GAMEOVER') {
+        renderGameplay();
+      } else if (state.screen === 'ENDING' || state.screen === 'VICTORY') {
+        renderEnding();
+      }
+    }
+
+    // =========================================================================
+    // 9. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      showTitleScreen();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

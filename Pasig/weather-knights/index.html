@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Weather Knights - Mga Kabalyero ng Panahon</title>
+    <!-- Tailwind CSS for responsive UI overlays and styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for synthesized sound effects (no external audio URLs needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Font: Fredoka & Inter for crisp, playful arcade typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Game Theme & Arcade Styling */
+        :root {
+            --sky-dark: #0f172a;
+            --storm-blue: #1e293b;
+            --accent-gold: #fbbf24;
+            --accent-cyan: #38bdf8;
+            --danger-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Game Viewport Wrapper */
+        .game-shell {
+            width: 100%;
+            max-width: 1000px;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* Canvas Container */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 300px;
+            max-height: 68vh;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            border: 3px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(56, 189, 248, 0.15);
+            background-color: #0f172a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Arcade Styled Buttons */
+        .arcade-btn {
+            position: relative;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 2px solid #7dd3fc;
+            border-bottom: 5px solid #0369a1;
+            color: #ffffff;
+            font-weight: 700;
+            border-radius: 1rem;
+            transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+            box-shadow: 0 6px 15px rgba(2, 132, 199, 0.4);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .arcade-btn:active, .arcade-btn.pressed {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+        }
+
+        .arcade-btn-fire {
+            background: linear-gradient(180deg, #f97316 0%, #dc2626 100%);
+            border-color: #fdba74;
+            border-bottom-color: #991b1b;
+            box-shadow: 0 6px 15px rgba(220, 38, 38, 0.45);
+        }
+
+        .arcade-btn-reload {
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            border-color: #fef08a;
+            border-bottom-color: #854d0e;
+            color: #1e293b;
+            box-shadow: 0 6px 15px rgba(202, 138, 4, 0.45);
+        }
+
+        .arcade-btn-green {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            border-color: #86efac;
+            border-bottom-color: #14532d;
+            box-shadow: 0 6px 15px rgba(21, 128, 61, 0.45);
+        }
+
+        /* Boss Bar Shake Animation */
+        @keyframes bossShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        .shake-hit {
+            animation: bossShake 0.18s ease-in-out;
+        }
+
+        /* Floating Modal Entrance */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-pop {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Glassmorphic HUD Pills */
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(148, 163, 184, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-shell">
+        <!-- Top Header Bar (Title & Sound Toggle) -->
+        <header class="flex items-center justify-between px-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-lg border border-sky-300 text-xl">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300 leading-tight">
+                        WEATHER KNIGHTS
+                    </h1>
+                    <p class="text-xs text-sky-300/90 font-medium -mt-0.5">Mga Kabalyero ng Panahon</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" class="hud-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-200 hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer" title="I-on o I-off ang Tunog">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline" id="soundLabel">Tunog: ON</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Game Canvas Container with In-Game HUD & Overlays -->
+        <main class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- IN-GAME HUD OVERLAY (Hidden on Start Screen) -->
+            <div id="hudOverlay" class="hidden absolute inset-x-0 top-0 p-2.5 sm:p-4 pointer-events-none flex flex-col gap-2">
+                <div class="flex items-start justify-between gap-2">
+                    <!-- Left: Level & Score -->
+                    <div class="flex flex-col sm:flex-row gap-1.5 sm:gap-2">
+                        <div class="hud-pill px-3 py-1 rounded-xl flex items-center gap-1.5">
+                            <span class="text-amber-400 text-sm">🛡️</span>
+                            <span class="text-xs sm:text-sm font-bold text-amber-300">ANTAS <span id="hudLevel">1</span></span>
+                        </div>
+                        <div class="hud-pill px-3 py-1 rounded-xl flex items-center gap-1.5">
+                            <span class="text-sky-400 text-sm">⭐</span>
+                            <span class="text-xs sm:text-sm font-bold text-white">PUNTOS: <span id="hudScore" class="text-sky-300">0</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Center: BOSS BAR (100 HP) -->
+                    <div id="bossBarContainer" class="flex-1 max-w-xs sm:max-w-md mx-auto hud-pill px-3 py-1.5 rounded-2xl border-red-400/50">
+                        <div class="flex justify-between items-center text-[11px] sm:text-xs font-bold mb-1">
+                            <span class="text-red-300 flex items-center gap-1">
+                                <span>🌪️</span>
+                                <span id="bossName">BUHAWI BOSS #1</span>
+                            </span>
+                            <span class="text-white"><span id="bossHpText">100</span> / 100 HP</span>
+                        </div>
+                        <div class="w-full h-3 sm:h-4 bg-slate-900/90 rounded-full overflow-hidden border border-slate-600/80 p-0.5">
+                            <div id="bossHpFill" class="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 transition-all duration-150" style="width: 100%;"></div>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] sm:text-[11px] text-slate-300 mt-1 font-semibold">
+                            <span>Tinalong Buhawi: <strong id="hudDefeated" class="text-emerald-400">0</strong> / 5</span>
+                            <span class="text-amber-300">Bawat Tama: -15 HP</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Ammo & Reload Status -->
+                    <div class="hud-pill px-3 py-1.5 rounded-xl flex flex-col items-end min-w-[92px] sm:min-w-[125px]">
+                        <div class="flex items-center gap-1 text-xs sm:text-sm font-bold">
+                            <span>🔫</span>
+                            <span class="text-slate-200">BALA:</span>
+                            <span id="hudAmmo" class="text-amber-300">6/6</span>
+                        </div>
+                        <div id="reloadBarWrap" class="hidden w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                            <div id="reloadBarFill" class="h-full bg-amber-400 transition-all duration-75" style="width: 0%;"></div>
+                        </div>
+                        <div id="reloadHint" class="text-[10px] text-amber-300 font-bold animate-pulse hidden mt-0.5">
+                            Pindutin ang [R]!
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAPTURE WARNING BANNER (Shown when tornado grabs the player) -->
+            <div id="captureBanner" class="hidden absolute inset-x-0 bottom-6 flex justify-center pointer-events-none px-4">
+                <div class="bg-red-600/90 border-2 border-red-300 text-white px-5 py-2.5 rounded-2xl shadow-2xl text-center animate-bounce">
+                    <p class="text-sm sm:text-lg font-bold">🌪️ NAHULI KA NG BUHAWI! Dinadala ka sa Isla ng Bagyo...</p>
+                </div>
+            </div>
+
+            <!-- START SCREEN MODAL -->
+            <div id="startScreen" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+                <div class="modal-pop bg-gradient-to-b from-slate-800/95 to-slate-900/95 border-2 border-sky-400/60 rounded-3xl p-5 sm:p-7 max-w-lg w-full text-center shadow-2xl">
+                    <div class="inline-flex items-center gap-2 bg-sky-500/20 border border-sky-400/40 px-3 py-1 rounded-full text-sky-300 text-xs font-bold mb-2">
+                        <span>⚡</span> LARONG AKSYON AT KATAPANGAN
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300 mb-1">
+                        WEATHER KNIGHTS
+                    </h2>
+                    <p class="text-slate-300 text-xs sm:text-sm mb-4">
+                        Ikaw ay isang matapang na bata! Barilin ang <strong class="text-amber-300">5 Buhawi</strong> (100 HP bawat isa, 15 damage kada tama). Huwag magpahuli kundi dadalhin ka nila sa <strong class="text-red-400">Isla ng Bagyo!</strong>
+                    </p>
+
+                    <!-- Controls Guide -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 text-xs">
+                        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2">
+                            <div class="text-sky-400 font-extrabold text-base">[W]</div>
+                            <div class="text-slate-200 font-semibold">Lakad</div>
+                            <div class="text-slate-400 text-[10px]">Walk</div>
+                        </div>
+                        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2">
+                            <div class="text-sky-400 font-extrabold text-base">[A]</div>
+                            <div class="text-slate-200 font-semibold">Atras</div>
+                            <div class="text-slate-400 text-[10px]">Walk Back</div>
+                        </div>
+                        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2">
+                            <div class="text-orange-400 font-extrabold text-base">[E]</div>
+                            <div class="text-slate-200 font-semibold">Baril</div>
+                            <div class="text-slate-400 text-[10px]">Shoot (-15)</div>
+                        </div>
+                        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2">
+                            <div class="text-amber-400 font-extrabold text-base">[R]</div>
+                            <div class="text-slate-200 font-semibold">Mag-reload</div>
+                            <div class="text-slate-400 text-[10px]">Reload</div>
+                        </div>
+                    </div>
+
+                    <button id="startBtn" class="arcade-btn arcade-btn-green w-full py-3.5 text-lg sm:text-xl tracking-wide">
+                        🚀 MAGSIMULA (START GAME)
+                    </button>
+                </div>
+            </div>
+
+            <!-- END SCREEN MODAL (Victory OR Game Over + Lesson Popup) -->
+            <div id="endScreen" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+                <div class="modal-pop bg-gradient-to-b from-slate-800/95 to-slate-900/95 border-2 border-amber-400/70 rounded-3xl p-5 sm:p-7 max-w-md w-full text-center shadow-2xl">
+                    <div id="endEmoji" class="text-5xl mb-2">🏆</div>
+                    <h2 id="endTitle" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1">
+                        PANALO KA!
+                    </h2>
+                    <p id="endSubtitle" class="text-slate-300 text-xs sm:text-sm mb-3">
+                        Natalo mo ang 5 Buhawi at nailigtas ang bayan!
+                    </p>
+
+                    <!-- Score Summary -->
+                    <div class="flex justify-center gap-3 mb-4">
+                        <div class="bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold">Puntos (Score)</div>
+                            <div id="endScore" class="text-xl font-extrabold text-sky-300">0</div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold">Antas (Level)</div>
+                            <div id="endLevel" class="text-xl font-extrabold text-amber-300">1</div>
+                        </div>
+                    </div>
+
+                    <!-- LESSON POPUP BOX -->
+                    <div class="bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 border-2 border-amber-400/70 rounded-2xl p-3.5 mb-5 shadow-inner">
+                        <div class="text-xs uppercase tracking-wider text-amber-300 font-bold mb-1">
+                            💡 ARAL NG LARO (LESSON)
+                        </div>
+                        <p class="text-base sm:text-lg font-extrabold text-white leading-snug">
+                            "Maging matapang at matalino!"
+                        </p>
+                        <p class="text-xs sm:text-sm font-semibold text-amber-200 mt-0.5">
+                            Be brave and smart!
+                        </p>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button id="nextLevelBtn" class="hidden arcade-btn arcade-btn-green flex-1 py-3 text-base">
+                            ⚡ SUSUNOD NA ANTAS
+                        </button>
+                        <button id="playAgainBtn" class="arcade-btn flex-1 py-3 text-base">
+                            🔄 MAGLARO MULI (PLAY AGAIN)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- CONTROLS ROW (Outside the Game Canvas for Desktop Hints & Mobile Touch Play) -->
+        <section class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 py-1 px-2">
+            <button id="btnWalkBack" class="arcade-btn px-4 sm:px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+                <span>⬅️</span>
+                <span>[A] ATRAS</span>
+            </button>
+            <button id="btnWalkForward" class="arcade-btn px-4 sm:px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+                <span>[W] LAKAD</span>
+                <span>➡️</span>
+            </button>
+            <button id="btnShoot" class="arcade-btn arcade-btn-fire px-5 sm:px-7 py-3 text-sm sm:text-base flex items-center gap-2">
+                <span>💥</span>
+                <span>[E] BARIL</span>
+            </button>
+            <button id="btnReload" class="arcade-btn arcade-btn-reload px-4 sm:px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+                <span>🔄</span>
+                <span>[R] RELOAD</span>
+            </button>
+        </section>
+    </div>
+
+    <script>
+        /**
+         * WEATHER KNIGHTS (Mga Kabalyero ng Panahon)
+         * Complete single-file HTML5 Canvas game with Tone.js synthesized audio,
+         * 100 HP Boss Bar, 15 damage per shot, 5 tornadoes to win, island capture animation,
+         * levels, score, Filipino text, and end lesson popup.
+         */
+
+        // ==========================================
+        // 1. AUDIO ENGINE (Tone.js with safe fallback)
+        // ==========================================
+        const SoundFX = {
+            enabled: true,
+            initialized: false,
+            shootSynth: null,
+            hitSynth: null,
+            reloadSynth: null,
+            explosionSynth: null,
+            captureSynth: null,
+            fanfareSynth: null,
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    if (typeof Tone !== 'undefined') {
+                        Tone.start();
+                        this.shootSynth = new Tone.MembraneSynth({
+                            pitchDecay: 0.04,
+                            octaves: 4,
+                            envelope: { attack: 0.002, decay: 0.12, sustain: 0 }
+                        }).toDestination();
+                        this.shootSynth.volume.value = -8;
+
+                        this.hitSynth = new Tone.Synth({
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.005, decay: 0.09, sustain: 0 }
+                        }).toDestination();
+                        this.hitSynth.volume.value = -10;
+
+                        this.reloadSynth = new Tone.MetalSynth({
+                            frequency: 280,
+                            envelope: { attack: 0.005, decay: 0.1, release: 0.05 },
+                            harmonicity: 3.1,
+                            modulationIndex: 12
+                        }).toDestination();
+                        this.reloadSynth.volume.value = -14;
+
+                        this.explosionSynth = new Tone.NoiseSynth({
+                            noise: { type: 'brown' },
+                            envelope: { attack: 0.01, decay: 0.35, sustain: 0 }
+                        }).toDestination();
+                        this.explosionSynth.volume.value = -8;
+
+                        this.captureSynth = new Tone.Synth({
+                            oscillator: { type: 'sawtooth' },
+                            envelope: { attack: 0.05, decay: 0.8, sustain: 0.1, release: 0.3 }
+                        }).toDestination();
+                        this.captureSynth.volume.value = -12;
+
+                        this.fanfareSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                        this.fanfareSynth.volume.value = -10;
+
+                        this.initialized = true;
+                    }
+                } catch (err) {
+                    console.warn('Audio init skipped:', err);
+                }
+            },
+
+            playShoot() {
+                if (!this.enabled || !this.initialized) return;
+                try { this.shootSynth.triggerAttackRelease('C4', '16n'); } catch (e) {}
+            },
+
+            playEmpty() {
+                if (!this.enabled || !this.initialized) return;
+                try { this.reloadSynth.triggerAttackRelease('32n'); } catch (e) {}
+            },
+
+            playHit() {
+                if (!this.enabled || !this.initialized) return;
+                try { this.hitSynth.triggerAttackRelease('G5', '32n'); } catch (e) {}
+            },
+
+            playReload() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.reloadSynth.triggerAttackRelease('32n', now);
+                    this.reloadSynth.triggerAttackRelease('32n', now + 0.18);
+                } catch (e) {}
+            },
+
+            playTornadoDefeat() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    this.explosionSynth.triggerAttackRelease('8n');
+                    this.fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n');
+                } catch (e) {}
+            },
+
+            playCaptured() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    this.captureSynth.triggerAttackRelease('A3', '2n');
+                    this.captureSynth.frequency.rampTo('E2', 0.8);
+                } catch (e) {}
+            },
+
+            playWin() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    this.fanfareSynth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.18);
+                    this.fanfareSynth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.36);
+                } catch (e) {}
+            },
+
+            playGameOver() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.fanfareSynth.triggerAttackRelease(['E4', 'G4'], '8n', now);
+                    this.fanfareSynth.triggerAttackRelease(['D4', 'F4'], '8n', now + 0.25);
+                    this.fanfareSynth.triggerAttackRelease(['C4', 'Eb4'], '2n', now + 0.5);
+                } catch (e) {}
+            }
+        };
+
+        // ==========================================
+        // 2. DOM ELEMENTS & CANVAS SETUP
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+
+        // Overlays & HUD
+        const startScreen = document.getElementById('startScreen');
+        const endScreen = document.getElementById('endScreen');
+        const hudOverlay = document.getElementById('hudOverlay');
+        const captureBanner = document.getElementById('captureBanner');
+        const bossBarContainer = document.getElementById('bossBarContainer');
+
+        // HUD Text Elements
+        const hudLevel = document.getElementById('hudLevel');
+        const hudScore = document.getElementById('hudScore');
+        const hudDefeated = document.getElementById('hudDefeated');
+        const bossNameEl = document.getElementById('bossName');
+        const bossHpText = document.getElementById('bossHpText');
+        const bossHpFill = document.getElementById('bossHpFill');
+        const hudAmmo = document.getElementById('hudAmmo');
+        const reloadBarWrap = document.getElementById('reloadBarWrap');
+        const reloadBarFill = document.getElementById('reloadBarFill');
+        const reloadHint = document.getElementById('reloadHint');
+
+        // End Screen Elements
+        const endEmoji = document.getElementById('endEmoji');
+        const endTitle = document.getElementById('endTitle');
+        const endSubtitle = document.getElementById('endSubtitle');
+        const endScore = document.getElementById('endScore');
+        const endLevel = document.getElementById('endLevel');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        // Buttons
+        const startBtn = document.getElementById('startBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+
+        // Touch/Click Arcade Controls
+        const btnWalkBack = document.getElementById('btnWalkBack');
+        const btnWalkForward = document.getElementById('btnWalkForward');
+        const btnShoot = document.getElementById('btnShoot');
+        const btnReload = document.getElementById('btnReload');
+
+        // ==========================================
+        // 3. GAME CONFIGURATION & STATE
+        // ==========================================
+        const LEVEL_CONFIG = [
+            { level: 1, name: 'Simula ng Bagyo', tornadoSpeed: 72, windPush: 0, bgTint: '#0f172a' },
+            { level: 2, name: 'Malakas na Hangin', tornadoSpeed: 98, windPush: 16, bgTint: '#131b2e' },
+            { level: 3, name: 'Huling Super Buhawi', tornadoSpeed: 125, windPush: 28, bgTint: '#1c1026' }
+        ];
+
+        const TORNADOES_TO_WIN = 5;
+        const TORNADO_MAX_HP = 100;
+        const BULLET_DAMAGE = 15;
+        const MAX_AMMO = 6;
+        const RELOAD_DURATION = 0.9; // seconds
+
+        let state = {
+            mode: 'START', // 'START', 'PLAYING', 'CAPTURED', 'WIN', 'GAMEOVER'
+            level: 1,
+            score: 0,
+            tornadoesDefeated: 0,
+            time: 0,
+            lightningAlpha: 0,
+            screenShake: 0,
+            captureProgress: 0,
+            captureStartX: 0,
+            captureStartY: 0,
+            capturePhase: 'LIFT' // 'LIFT', 'CARRY', 'DROP'
+        };
+
+        // Player (Kid holding a gun in the middle of the screen)
+        const player = {
+            x: 0,
+            y: 0,
+            width: 44,
+            height: 68,
+            speed: 230,
+            ammo: MAX_AMMO,
+            isReloading: false,
+            reloadTimer: 0,
+            shootCooldown: 0,
+            recoil: 0,
+            walkCycle: 0,
+            isMoving: false,
+            muzzleFlash: 0
+        };
+
+        // Active Tornado Boss
+        let tornado = null;
+
+        // Projectiles, Particles, Floating Damage Text, Rain
+        let bullets = [];
+        let particles = [];
+        let floatingTexts = [];
+        let raindrops = [];
+        let clouds = [];
+
+        // Input tracking
+        const keys = {
+            walkForward: false, // W
+            walkBack: false     // A
+        };
+
+        // ==========================================
+        // 4. RESPONSIVE CANVAS & ENVIRONMENT INIT
+        // ==========================================
+        let W = 800;
+        let H = 450;
+        let groundY = 360;
+
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const prevW = W || rect.width;
+            W = Math.max(320, Math.floor(rect.width));
+            H = Math.max(240, Math.floor(rect.height));
+            canvas.width = W;
+            canvas.height = H;
+            groundY = H * 0.80;
+
+            // Keep player proportional on resize
+            if (state.mode === 'START') {
+                player.x = W * 0.48;
+            } else {
+                const ratio = player.x / prevW;
+                player.x = Math.max(40, Math.min(W - 60, ratio * W));
+            }
+            player.y = groundY;
+
+            initWeatherElements();
+        }
+
+        function initWeatherElements() {
+            raindrops = [];
+            for (let i = 0; i < 85; i++) {
+                raindrops.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    len: 10 + Math.random() * 14,
+                    speed: 380 + Math.random() * 240
+                });
+            }
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: (W / 5) * i,
+                    y: 35 + Math.random() * 55,
+                    scale: 0.7 + Math.random() * 0.7,
+                    speed: 12 + Math.random() * 18
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. GAME FLOW FUNCTIONS
+        // ==========================================
+        function getCurrentLevelCfg() {
+            return LEVEL_CONFIG[Math.min(state.level - 1, LEVEL_CONFIG.length - 1)];
+        }
+
+        function startGame(levelNum = 1, resetScore = true) {
+            SoundFX.init();
+            state.level = levelNum;
+            if (resetScore) state.score = 0;
+            state.tornadoesDefeated = 0;
+            state.mode = 'PLAYING';
+            state.captureProgress = 0;
+            state.screenShake = 0;
+
+            // Place kid right in the middle of the screen
+            player.x = W * 0.48;
+            player.y = groundY;
+            player.ammo = MAX_AMMO;
+            player.isReloading = false;
+            player.reloadTimer = 0;
+            player.shootCooldown = 0;
+            player.recoil = 0;
+            player.muzzleFlash = 0;
+
+            bullets = [];
+            particles = [];
+            floatingTexts = [];
+
+            spawnTornado();
+
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            captureBanner.classList.add('hidden');
+            hudOverlay.classList.remove('hidden');
+
+            updateHUD();
+        }
+
+        function spawnTornado() {
+            const cfg = getCurrentLevelCfg();
+            const num = state.tornadoesDefeated + 1;
+            tornado = {
+                id: num,
+                x: W + 65,
+                y: groundY,
+                hp: TORNADO_MAX_HP,
+                maxHp: TORNADO_MAX_HP,
+                speed: cfg.tornadoSpeed + (num - 1) * 8,
+                radius: 42,
+                height: Math.min(185, H * 0.44),
+                hitFlash: 0,
+                swirlAngle: 0,
+                bobOffset: Math.random() * Math.PI * 2
+            };
+            bossNameEl.textContent = `BUHAWI BOSS #${num}`;
+            updateHUD();
+        }
+
+        function shootBullet() {
+            if (state.mode !== 'PLAYING') return;
+            if (player.isReloading || player.shootCooldown > 0) return;
+
+            if (player.ammo <= 0) {
+                SoundFX.playEmpty();
+                addFloatingText(player.x, player.y - player.height - 12, 'UBOS NA! [R]', '#fbbf24');
+                reloadHint.classList.remove('hidden');
+                return;
+            }
+
+            player.ammo--;
+            player.shootCooldown = 0.22;
+            player.recoil = 7;
+            player.muzzleFlash = 0.08;
+            SoundFX.playShoot();
+
+            const gunTipX = player.x + 36;
+            const gunTipY = player.y - 36;
+
+            bullets.push({
+                x: gunTipX,
+                y: gunTipY,
+                vx: 620,
+                radius: 6
+            });
+
+            // Muzzle spark particles
+            for (let i = 0; i < 6; i++) {
+                particles.push({
+                    x: gunTipX,
+                    y: gunTipY,
+                    vx: 100 + Math.random() * 140,
+                    vy: (Math.random() - 0.5) * 90,
+                    life: 0.2,
+                    maxLife: 0.2,
+                    size: 3 + Math.random() * 3,
+                    color: '#fef08a'
+                });
+            }
+
+            if (player.ammo === 0) {
+                reloadHint.classList.remove('hidden');
+            }
+            updateHUD();
+        }
+
+        function startReload() {
+            if (state.mode !== 'PLAYING') return;
+            if (player.isReloading || player.ammo === MAX_AMMO) return;
+
+            player.isReloading = true;
+            player.reloadTimer = 0;
+            reloadBarWrap.classList.remove('hidden');
+            reloadHint.classList.add('hidden');
+            SoundFX.playReload();
+            addFloatingText(player.x, player.y - player.height - 10, 'NAGRE-RELOAD...', '#38bdf8');
+        }
+
+        function triggerCaptureSequence() {
+            state.mode = 'CAPTURED';
+            state.captureProgress = 0;
+            state.capturePhase = 'LIFT';
+            state.captureStartX = player.x;
+            state.captureStartY = player.y;
+            state.screenShake = 12;
+            bullets = [];
+            captureBanner.classList.remove('hidden');
+            SoundFX.playCaptured();
+        }
+
+        function showEndScreen(isWin) {
+            state.mode = isWin ? 'WIN' : 'GAMEOVER';
+            captureBanner.classList.add('hidden');
+
+            if (isWin) {
+                SoundFX.playWin();
+                endEmoji.textContent = '🏆';
+                endTitle.textContent = 'PANALO KA! (VICTORY!)';
+                endTitle.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-400 mb-1';
+                if (state.level < LEVEL_CONFIG.length) {
+                    endSubtitle.textContent = `Natalo mo ang 5 Buhawi sa Antas ${state.level}! Handa ka na ba sa susunod na bagyo?`;
+                    nextLevelBtn.classList.remove('hidden');
+                } else {
+                    endSubtitle.textContent = 'Ikaw ay tunay na Weather Knight! Natalo mo ang lahat ng antas!';
+                    nextLevelBtn.classList.add('hidden');
+                }
+            } else {
+                SoundFX.playGameOver();
+                endEmoji.textContent = '🏝️💀';
+                endTitle.textContent = 'GAME OVER!';
+                endTitle.className = 'text-2xl sm:text-3xl font-extrabold text-red-400 mb-1';
+                endSubtitle.textContent = 'Dinala ka ng buhawi sa Isla ng Bagyo. Subukan muli at mag-ingat!';
+                nextLevelBtn.classList.add('hidden');
+            }
+
+            endScore.textContent = state.score;
+            endLevel.textContent = state.level;
+            endScreen.classList.remove('hidden');
+        }
+
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x, y, text, color,
+                vy: -55,
+                life: 0.85,
+                maxLife: 0.85
+            });
+        }
+
+        function spawnBurst(x, y, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 180;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 0.35 + Math.random() * 0.35,
+                    maxLife: 0.7,
+                    size: 3 + Math.random() * 5,
+                    color
+                });
+            }
+        }
+
+        function updateHUD() {
+            hudLevel.textContent = state.level;
+            hudScore.textContent = state.score;
+            hudDefeated.textContent = state.tornadoesDefeated;
+            hudAmmo.textContent = `${player.ammo}/${MAX_AMMO}`;
+
+            if (tornado) {
+                const hp = Math.max(0, tornado.hp);
+                bossHpText.textContent = hp;
+                bossHpFill.style.width = `${(hp / tornado.maxHp) * 100}%`;
+            } else {
+                bossHpText.textContent = '0';
+                bossHpFill.style.width = '0%';
+            }
+        }
+
+        function pulseBossBar() {
+            bossBarContainer.classList.remove('shake-hit');
+            void bossBarContainer.offsetWidth; // trigger reflow
+            bossBarContainer.classList.add('shake-hit');
+        }
+
+        // ==========================================
+        // 6. MAIN UPDATE LOOP
+        // ==========================================
+        let lastTime = 0;
+
+        function update(dt) {
+            state.time += dt;
+
+            // Occasional storm lightning
+            if (Math.random() < 0.004 * state.level) {
+                state.lightningAlpha = 0.55;
+            }
+            if (state.lightningAlpha > 0) {
+                state.lightningAlpha = Math.max(0, state.lightningAlpha - dt * 2.2);
+            }
+
+            if (state.screenShake > 0) {
+                state.screenShake = Math.max(0, state.screenShake - dt * 28);
+            }
+
+            // Update rain & clouds in all modes for lively atmosphere
+            for (let r of raindrops) {
+                r.x -= r.speed * 0.35 * dt;
+                r.y += r.speed * dt;
+                if (r.y > H) {
+                    r.y = -15;
+                    r.x = Math.random() * (W + 140);
+                }
+            }
+            for (let c of clouds) {
+                c.x -= c.speed * dt;
+                if (c.x < -160) c.x = W + 120;
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update floating texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // MODE: PLAYING
+            if (state.mode === 'PLAYING') {
+                const cfg = getCurrentLevelCfg();
+
+                // Player movement: W = walk forward (right), A = walk back (left)
+                player.isMoving = false;
+                if (keys.walkForward) {
+                    player.x += player.speed * dt;
+                    player.isMoving = true;
+                }
+                if (keys.walkBack) {
+                    player.x -= player.speed * dt;
+                    player.isMoving = true;
+                }
+
+                // Subtle wind pushback in higher levels
+                if (cfg.windPush > 0) {
+                    player.x -= cfg.windPush * dt;
+                }
+
+                // Clamp player inside play area
+                player.x = Math.max(36, Math.min(W - 60, player.x));
+                player.y = groundY;
+
+                if (player.isMoving) {
+                    player.walkCycle += dt * 12;
+                }
+
+                // Cooldowns & recoil
+                if (player.shootCooldown > 0) player.shootCooldown -= dt;
+                if (player.recoil > 0) player.recoil = Math.max(0, player.recoil - dt * 35);
+                if (player.muzzleFlash > 0) player.muzzleFlash -= dt;
+
+                // Reloading logic
+                if (player.isReloading) {
+                    player.reloadTimer += dt;
+                    const pct = Math.min(100, (player.reloadTimer / RELOAD_DURATION) * 100);
+                    reloadBarFill.style.width = `${pct}%`;
+
+                    if (player.reloadTimer >= RELOAD_DURATION) {
+                        player.isReloading = false;
+                        player.ammo = MAX_AMMO;
+                        reloadBarWrap.classList.add('hidden');
+                        reloadHint.classList.add('hidden');
+                        addFloatingText(player.x, player.y - player.height - 12, 'PUNO NA!', '#4ade80');
+                        updateHUD();
+                    }
+                }
+
+                // Update bullets
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.x += b.vx * dt;
+
+                    // Remove if off-screen
+                    if (b.x > W + 30) {
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+
+                    // Collision with Tornado Boss
+                    if (tornado) {
+                        const tLeft = tornado.x - tornado.radius * 0.85;
+                        const tRight = tornado.x + tornado.radius * 0.85;
+                        const tTop = tornado.y - tornado.height;
+                        const tBottom = tornado.y;
+
+                        if (b.x + b.radius >= tLeft && b.x - b.radius <= tRight &&
+                            b.y + b.radius >= tTop && b.y - b.radius <= tBottom) {
+                            // Hit! Deal 15 damage
+                            bullets.splice(i, 1);
+                            tornado.hp = Math.max(0, tornado.hp - BULLET_DAMAGE);
+                            tornado.hitFlash = 0.14;
+                            tornado.x = Math.min(W + 20, tornado.x + 12); // slight knockback
+                            state.score += 15;
+                            SoundFX.playHit();
+                            pulseBossBar();
+                            spawnBurst(b.x, b.y, '#38bdf8', 9);
+                            addFloatingText(tornado.x, b.y - 16, `-${BULLET_DAMAGE}`, '#facc15');
+                            updateHUD();
+
+                            // Check if tornado defeated
+                            if (tornado.hp <= 0) {
+                                state.tornadoesDefeated++;
+                                state.score += 100;
+                                state.screenShake = 9;
+                                SoundFX.playTornadoDefeat();
+                                spawnBurst(tornado.x, tornado.y - tornado.height * 0.5, '#f8fafc', 28);
+                                spawnBurst(tornado.x, tornado.y - tornado.height * 0.5, '#38bdf8', 18);
+                                addFloatingText(tornado.x, tornado.y - tornado.height * 0.6, 'TALO ANG BUHAWI! +100', '#4ade80');
+                                tornado = null;
+                                updateHUD();
+
+                                if (state.tornadoesDefeated >= TORNADOES_TO_WIN) {
+                                    showEndScreen(true);
+                                } else {
+                                    setTimeout(() => {
+                                        if (state.mode === 'PLAYING') spawnTornado();
+                                    }, 650);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Update Tornado Boss movement
+                if (tornado) {
+                    tornado.swirlAngle += dt * 9;
+                    tornado.x -= tornado.speed * dt;
+                    if (tornado.hitFlash > 0) tornado.hitFlash -= dt;
+
+                    // Swirling debris particles around tornado
+                    if (Math.random() < 0.35) {
+                        particles.push({
+                            x: tornado.x + (Math.random() - 0.5) * 60,
+                            y: tornado.y - Math.random() * tornado.height * 0.8,
+                            vx: (Math.random() - 0.5) * 80,
+                            vy: -40 - Math.random() * 50,
+                            life: 0.4,
+                            maxLife: 0.4,
+                            size: 2.5 + Math.random() * 2.5,
+                            color: '#cbd5e1'
+                        });
+                    }
+
+                    // Check if Tornado touches Player -> Trigger Island Capture & Game Over!
+                    const distX = Math.abs(tornado.x - player.x);
+                    if (distX < 44) {
+                        triggerCaptureSequence();
+                    }
+                }
+            }
+
+            // MODE: CAPTURED (Tornado carries player to Storm Island and dies -> Game Over)
+            else if (state.mode === 'CAPTURED') {
+                state.captureProgress += dt;
+                const islandX = W * 0.14;
+                const islandY = H * 0.54;
+
+                if (tornado) tornado.swirlAngle += dt * 16;
+
+                if (state.captureProgress < 0.7) {
+                    // Phase 1: Lift kid into the swirling tornado
+                    const t = state.captureProgress / 0.7;
+                    player.x = state.captureStartX + Math.sin(state.captureProgress * 22) * 16;
+                    player.y = state.captureStartY - t * 85;
+                    if (tornado) tornado.x = player.x;
+                } else if (state.captureProgress < 2.1) {
+                    // Phase 2: Tornado carries kid across the stormy ocean to Storm Island
+                    const t = (state.captureProgress - 0.7) / 1.4;
+                    const ease = t * t * (3 - 2 * t);
+                    const startX = state.captureStartX;
+                    const startY = state.captureStartY - 85;
+                    const curX = startX + (islandX - startX) * ease;
+                    const curY = startY + (islandY - startY) * ease - Math.sin(t * Math.PI) * 55;
+
+                    player.x = curX + Math.sin(state.captureProgress * 25) * 12;
+                    player.y = curY;
+                    if (tornado) {
+                        tornado.x = curX;
+                        tornado.y = curY + 70;
+                    }
+                } else if (state.captureProgress < 2.8) {
+                    // Phase 3: Drop onto the island (knocked out / die)
+                    if (state.capturePhase !== 'DROP') {
+                        state.capturePhase = 'DROP';
+                        state.screenShake = 10;
+                        spawnBurst(islandX, islandY, '#ef4444', 22);
+                        spawnBurst(islandX, islandY, '#fbbf24', 14);
+                        addFloatingText(islandX, islandY - 25, '💀 NAHULOG SA ISLA!', '#f87171');
+                        SoundFX.playTornadoDefeat();
+                    }
+                    player.x = islandX;
+                    player.y = islandY;
+                    if (tornado) {
+                        tornado.x -= 180 * dt;
+                    }
+                } else {
+                    showEndScreen(false);
+                }
+            }
+        }
+
+        // ==========================================
+        // 7. RENDERING ENGINE
+        // ==========================================
+        function draw() {
+            ctx.save();
+
+            // Apply screen shake if active
+            if (state.screenShake > 0) {
+                const sx = (Math.random() - 0.5) * state.screenShake;
+                const sy = (Math.random() - 0.5) * state.screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            drawBackground();
+            drawStormIsland();
+            drawOceanAndGround();
+
+            // Draw Tornado (behind or around player)
+            if (tornado) {
+                drawTornado(tornado);
+            }
+
+            // Draw Player (Kid Weather Knight)
+            drawPlayer();
+
+            // Draw Bullets
+            drawBullets();
+
+            // Draw Particles
+            for (let p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Draw Rain Overlay
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            for (let r of raindrops) {
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x - r.len * 0.35, r.y + r.len);
+            }
+            ctx.stroke();
+
+            // Draw Floating Damage / Status Text
+            for (let ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.font = 'bold 18px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = '#0f172a';
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            // Lightning flash
+            if (state.lightningAlpha > 0) {
+                ctx.fillStyle = `rgba(224, 242, 254, ${state.lightningAlpha})`;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            ctx.restore();
+        }
+
+        function drawBackground() {
+            const cfg = getCurrentLevelCfg();
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+            skyGrad.addColorStop(0, cfg.bgTint);
+            skyGrad.addColorStop(0.55, '#1e3a5f');
+            skyGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Rolling storm clouds
+            for (let c of clouds) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 38 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 32 * c.scale, c.y - 10 * c.scale, 44 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 70 * c.scale, c.y, 36 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawStormIsland() {
+            // Distant Storm Island ("Isla ng Bagyo") on the far left horizon
+            const ix = W * 0.14;
+            const iy = H * 0.58;
+
+            // Sea horizon line behind island
+            ctx.fillStyle = '#0c4a6e';
+            ctx.fillRect(0, iy - 4, W, groundY - iy + 10);
+
+            // Island rock silhouette
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(ix - 58, iy + 8);
+            ctx.quadraticCurveTo(ix - 25, iy - 34, ix + 4, iy - 28);
+            ctx.quadraticCurveTo(ix + 32, iy - 22, ix + 56, iy + 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sandy shore on island
+            ctx.fillStyle = '#a16207';
+            ctx.beginPath();
+            ctx.ellipse(ix, iy + 6, 56, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tilted windy palm tree on the island
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ix - 8, iy - 12);
+            ctx.quadraticCurveTo(ix - 18, iy - 34, ix - 26, iy - 44);
+            ctx.stroke();
+
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath();
+            ctx.ellipse(ix - 34, iy - 46, 12, 4, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(ix - 18, iy - 48, 12, 4, 0.3, 0, Math.PI * 2);
+            ctx.ellipse(ix - 28, iy - 38, 10, 3.5, -0.9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tiny label for the island
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.65)';
+            ctx.textAlign = 'center';
+            ctx.fillText('ISLA NG BAGYO', ix, iy + 22);
+        }
+
+        function drawOceanAndGround() {
+            // Animated ocean waves
+            const waveY = H * 0.68;
+            ctx.fillStyle = '#075985';
+            ctx.fillRect(0, waveY, W, groundY - waveY);
+
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 24) {
+                const y = waveY + 6 + Math.sin(x * 0.04 + state.time * 4) * 3;
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Coastal cliff / grass ground where the kid stands
+            const groundGrad = ctx.createLinearGradient(0, groundY, 0, H);
+            groundGrad.addColorStop(0, '#166534');
+            groundGrad.addColorStop(0.22, '#14532d');
+            groundGrad.addColorStop(0.25, '#451a03');
+            groundGrad.addColorStop(1, '#1c1917');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, groundY, W, H - groundY);
+
+            // Grass highlight edge
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(0, groundY, W, 5);
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            // Spin and shrink slightly if being carried by tornado to the island
+            if (state.mode === 'CAPTURED') {
+                if (state.capturePhase === 'DROP') {
+                    ctx.scale(0.55, 0.55);
+                    ctx.rotate(Math.PI / 2); // knocked out on island
+                } else {
+                    const shrink = Math.max(0.55, 1 - state.captureProgress * 0.22);
+                    ctx.scale(shrink, shrink);
+                    ctx.rotate(state.captureProgress * 10);
+                }
+            }
+
+            // Ground shadow (only when standing on ground)
+            if (state.mode !== 'CAPTURED') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.beginPath();
+                ctx.ellipse(0, 2, 20, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const legSwing = player.isMoving ? Math.sin(player.walkCycle) * 7 : 0;
+
+            // Fluttering Knight Cape (Yellow/Gold)
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(-6, -42);
+            ctx.quadraticCurveTo(-26 - Math.sin(state.time * 12) * 5, -28, -22, -10);
+            ctx.lineTo(-4, -18);
+            ctx.closePath();
+            ctx.fill();
+
+            // Legs
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            // Back leg
+            ctx.beginPath();
+            ctx.moveTo(-4, -18);
+            ctx.lineTo(-6 - legSwing, -2);
+            ctx.stroke();
+            // Front leg
+            ctx.beginPath();
+            ctx.moveTo(4, -18);
+            ctx.lineTo(6 + legSwing, -2);
+            ctx.stroke();
+
+            // Boots
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-10 - legSwing, -5, 10, 6);
+            ctx.fillRect(2 + legSwing, -5, 10, 6);
+
+            // Body (Weather Knight Blue Jacket)
+            ctx.fillStyle = '#0284c7';
+            ctx.beginPath();
+            ctx.roundRect(-12, -45, 24, 30, 8);
+            ctx.fill();
+
+            // Lightning emblem on chest
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(2, -40);
+            ctx.lineTo(-4, -31);
+            ctx.lineTo(1, -31);
+            ctx.lineTo(-2, -23);
+            ctx.lineTo(6, -33);
+            ctx.lineTo(1, -33);
+            ctx.closePath();
+            ctx.fill();
+
+            // Head (Kid)
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -56, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Weather Knight Cap / Helmet
+            ctx.fillStyle = '#0369a1';
+            ctx.beginPath();
+            ctx.arc(0, -58, 13.5, Math.PI, Math.PI * 2);
+            ctx.fill();
+            // Cap visor
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(2, -61, 15, 4);
+
+            // Eyes (Brave expression, or X-eyes if captured/dropped)
+            if (state.mode === 'CAPTURED' && state.capturePhase === 'DROP') {
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(3, -58); ctx.lineTo(8, -53);
+                ctx.moveTo(8, -58); ctx.lineTo(3, -53);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(6, -55, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+                // Determined eyebrow
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(2, -60);
+                ctx.lineTo(9, -58);
+                ctx.stroke();
+            }
+
+            // Arm & Weather Blaster Gun
+            const rx = -player.recoil;
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(4 + rx, -40, 28, 10, 3);
+            ctx.fill();
+
+            // Glowing Cyan Energy Barrel
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(10 + rx, -38, 16, 4);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(30 + rx, -41, 6, 12);
+
+            // Hand holding gun
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(10 + rx, -33, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Muzzle Flash
+            if (player.muzzleFlash > 0) {
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(40, -35, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(39, -35, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawTornado(t) {
+            ctx.save();
+            ctx.translate(t.x, t.y);
+
+            const layers = 11;
+            const hitWhite = t.hitFlash > 0;
+
+            // Ground dust vortex
+            ctx.fillStyle = hitWhite ? 'rgba(255,255,255,0.6)' : 'rgba(148, 163, 184, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 34 + Math.sin(t.swirlAngle) * 6, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Layered funnel rings from bottom (narrow) to top (wide)
+            for (let i = 0; i < layers; i++) {
+                const progress = i / (layers - 1);
+                const y = -progress * t.height;
+                const width = 14 + progress * 46;
+                const sway = Math.sin(t.swirlAngle + i * 0.7) * (6 + progress * 10);
+
+                ctx.fillStyle = hitWhite
+                    ? '#e0f2fe'
+                    : (i % 2 === 0 ? 'rgba(100, 116, 139, 0.92)' : 'rgba(71, 85, 105, 0.92)');
+
+                ctx.beginPath();
+                ctx.ellipse(sway, y, width, 11 + progress * 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Swirling wind highlight line
+                ctx.strokeStyle = hitWhite ? '#ffffff' : 'rgba(203, 213, 225, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(sway, y, width * 0.75, 0.2, Math.PI - 0.2);
+                ctx.stroke();
+            }
+
+            // Fierce Boss Eyes near the upper funnel
+            const faceY = -t.height * 0.72;
+            const faceSway = Math.sin(t.swirlAngle + 4.5) * 10;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(faceSway - 11, faceY, 5, 0, Math.PI * 2);
+            ctx.arc(faceSway + 6, faceY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Angry eyebrows
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(faceSway - 18, faceY - 7);
+            ctx.lineTo(faceSway - 6, faceY - 3);
+            ctx.moveTo(faceSway + 13, faceY - 7);
+            ctx.lineTo(faceSway + 1, faceY - 3);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawBullets() {
+            for (let b of bullets) {
+                ctx.save();
+                // Outer glow
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(b.x, b.y, 13, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core energy bolt
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.ellipse(b.x + 2, b.y, 8, 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 8. ANIMATION LOOP
+        // ==========================================
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 9. INPUT LISTENERS (Keyboard + Touch/Click)
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w') {
+                keys.walkForward = true;
+                btnWalkForward.classList.add('pressed');
+            } else if (k === 'a') {
+                keys.walkBack = true;
+                btnWalkBack.classList.add('pressed');
+            } else if (k === 'e') {
+                btnShoot.classList.add('pressed');
+                shootBullet();
+            } else if (k === 'r') {
+                btnReload.classList.add('pressed');
+                startReload();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w') {
+                keys.walkForward = false;
+                btnWalkForward.classList.remove('pressed');
+            } else if (k === 'a') {
+                keys.walkBack = false;
+                btnWalkBack.classList.remove('pressed');
+            } else if (k === 'e') {
+                btnShoot.classList.remove('pressed');
+            } else if (k === 'r') {
+                btnReload.classList.remove('pressed');
+            }
+        });
+
+        // Helper for holding touch/mouse buttons
+        function bindHoldButton(btn, onDown, onUp) {
+            const start = (e) => {
+                e.preventDefault();
+                SoundFX.init();
+                btn.classList.add('pressed');
+                onDown();
+            };
+            const end = (e) => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+                onUp();
+            };
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
+        }
+
+        bindHoldButton(btnWalkForward, () => { keys.walkForward = true; }, () => { keys.walkForward = false; });
+        bindHoldButton(btnWalkBack, () => { keys.walkBack = true; }, () => { keys.walkBack = false; });
+        bindHoldButton(btnShoot, () => { shootBullet(); }, () => {});
+        bindHoldButton(btnReload, () => { startReload(); }, () => {});
+
+        // UI Buttons
+        startBtn.addEventListener('click', () => startGame(1, true));
+        playAgainBtn.addEventListener('click', () => startGame(1, true));
+        nextLevelBtn.addEventListener('click', () => startGame(state.level + 1, false));
+
+        soundToggleBtn.addEventListener('click', () => {
+            SoundFX.init();
+            SoundFX.enabled = !SoundFX.enabled;
+            soundIcon.textContent = SoundFX.enabled ? '🔊' : '🔇';
+            soundLabel.textContent = SoundFX.enabled ? 'Tunog: ON' : 'Tunog: OFF';
+        });
+
+        // Handle resize smoothly
+        window.addEventListener('resize', resizeCanvas);
+
+        // Start game loop on window load
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
