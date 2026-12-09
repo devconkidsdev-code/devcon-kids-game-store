@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fully Filled</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #d8eef5;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    /* HUD Elements */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .score-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #2b6cb0;
+      border-radius: 20px;
+      padding: 10px 22px;
+      box-shadow: 0 6px 0 rgba(43, 108, 176, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-card.pop {
+      transform: scale(1.15);
+    }
+
+    .score-drop {
+      width: 24px;
+      height: 24px;
+      fill: #00a8e8;
+    }
+
+    .score-label {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .score-value {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a365d;
+      line-height: 1;
+    }
+
+    #mute-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #2b6cb0;
+      border-radius: 18px;
+      width: 52px;
+      height: 52px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(43, 108, 176, 0.25);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    #mute-btn:hover {
+      background: #ebf8ff;
+      transform: translateY(-2px);
+    }
+
+    #mute-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(43, 108, 176, 0.25);
+    }
+
+    #mute-btn svg {
+      width: 26px;
+      height: 26px;
+      fill: #2b6cb0;
+    }
+
+    /* Floating Prompt Banner */
+    #status-toast {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #ffffff;
+      border: 3px solid #00a8e8;
+      color: #1a365d;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      padding: 8px 20px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0, 78, 124, 0.15);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    #status-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Overlays (Start Screen & Game Over Screen) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 42, 68, 0.55);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+      border: 4px solid #2b6cb0;
+      border-radius: 32px;
+      padding: 36px 32px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 0 rgba(26, 54, 93, 0.25), 0 24px 40px rgba(0, 0, 0, 0.2);
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e0f2fe;
+      border: 2px solid #7dd3fc;
+      color: #0369a1;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1.game-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 3.1rem;
+      font-weight: 700;
+      color: #0284c7;
+      margin: 0 0 12px 0;
+      line-height: 1.05;
+      text-shadow: 0 3px 0 #bae6fd;
+    }
+
+    h2.gameover-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #e11d48;
+      margin: 0 0 10px 0;
+      line-height: 1.05;
+      text-shadow: 0 3px 0 #fecdd3;
+    }
+
+    .modal-desc {
+      font-size: 1.1rem;
+      color: #334155;
+      font-weight: 700;
+      line-height: 1.5;
+      margin: 0 0 24px 0;
+    }
+
+    .how-to-box {
+      background: #ffffff;
+      border: 2px dashed #93c5fd;
+      border-radius: 20px;
+      padding: 14px 18px;
+      margin-bottom: 26px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .how-to-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .how-to-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: #e0f2fe;
+      color: #0284c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .primary-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      border: 3px solid #0369a1;
+      border-radius: 22px;
+      padding: 14px 40px;
+      width: 100%;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #0369a1, 0 12px 20px rgba(2, 132, 199, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 9px 0 #0369a1, 0 14px 24px rgba(2, 132, 199, 0.4);
+    }
+
+    .primary-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #0369a1;
+    }
+
+    .primary-btn.danger {
+      background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+      border-color: #9f1239;
+      box-shadow: 0 7px 0 #9f1239, 0 12px 20px rgba(225, 29, 72, 0.35);
+    }
+
+    .primary-btn.danger:hover {
+      box-shadow: 0 9px 0 #9f1239, 0 14px 24px rgba(225, 29, 72, 0.4);
+    }
+
+    .primary-btn.danger:active {
+      box-shadow: 0 2px 0 #9f1239;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-pill {
+      background: #fff1f2;
+      border: 2px solid #fda4af;
+      border-radius: 16px;
+      padding: 10px 18px;
+      flex: 1;
+    }
+
+    .stat-pill.blue {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+    }
+
+    .stat-pill-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #64748b;
+      display: block;
+    }
+
+    .stat-pill-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    @media (max-width: 480px) {
+      h1.game-title { font-size: 2.5rem; }
+      h2.gameover-title { font-size: 2.3rem; }
+      .modal-card { padding: 28px 22px; }
+      .score-card { padding: 8px 16px; }
+      .score-value { font-size: 1.65rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Main Interactive Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud">
+      <div class="score-card" id="score-card">
+        <svg class="score-drop" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+        <div>
+          <div class="score-label">Score</div>
+          <div class="score-value" id="score-display">0</div>
+        </div>
+      </div>
+
+      <button id="mute-btn" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" style="display: none;">
+          <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Helpful Feedback Toast -->
+    <div id="status-toast">Click the faucet to stop!</div>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="start-overlay">
+      <div class="modal-card">
+        <div class="title-badge">Save Every Drop</div>
+        <h1 class="game-title">Fully Filled</h1>
+        <p class="modal-desc">Click the faucet to stop the water before it spills!</p>
+
+        <div class="how-to-box">
+          <div class="how-to-item">
+            <div class="how-to-icon">1</div>
+            <span>Watch the cup fill up toward the green target zone.</span>
+          </div>
+          <div class="how-to-item">
+            <div class="how-to-icon">2</div>
+            <span>Click the faucet to shut off the water inside the zone (+1 point).</span>
+          </div>
+          <div class="how-to-item">
+            <div class="how-to-icon">!</div>
+            <span>If water spills over the rim, it's Game Over and your score resets to 0!</span>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="play-btn">Play</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="modal-card">
+        <div class="title-badge" style="background:#ffe4e6; border-color:#fda4af; color:#be123c;">Water Wasted!</div>
+        <h2 class="gameover-title">Game Over</h2>
+        <p class="modal-desc">You spilled the water! Your score has been reset to 0.</p>
+
+        <div class="stats-row">
+          <div class="stat-pill">
+            <span class="stat-pill-label">Cups Filled</span>
+            <span class="stat-pill-val" id="final-cups">0</span>
+          </div>
+          <div class="stat-pill blue">
+            <span class="stat-pill-label">Current Score</span>
+            <span class="stat-pill-val">0</span>
+          </div>
+        </div>
+
+        <button class="primary-btn danger" id="restart-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * FULLY FILLED - Complete Game Implementation
+     * Pure HTML5 Canvas + Web Audio API sound synthesis.
+     */
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // DOM References
+      const scoreDisplay = document.getElementById('score-display');
+      const scoreCard = document.getElementById('score-card');
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const finalCupsDisplay = document.getElementById('final-cups');
+      const playBtn = document.getElementById('play-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const muteBtn = document.getElementById('mute-btn');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const statusToast = document.getElementById('status-toast');
+
+      // ==========================================
+      // AUDIO ENGINE (Web Audio API)
+      // ==========================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.flowGain = null;
+          this.flowFilter = null;
+          this.isFlowingSound = false;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.setupWaterNoise();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        setupWaterNoise() {
+          const bufferSize = this.ctx.sampleRate * 2;
+          const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            output[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+            output[i] *= 0.04;
+            b6 = white * 0.115926;
+          }
+
+          const whiteNoise = this.ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          whiteNoise.loop = true;
+
+          this.flowFilter = this.ctx.createBiquadFilter();
+          this.flowFilter.type = 'bandpass';
+          this.flowFilter.frequency.value = 650;
+          this.flowFilter.Q.value = 1.2;
+
+          this.flowGain = this.ctx.createGain();
+          this.flowGain.gain.value = 0;
+
+          whiteNoise.connect(this.flowFilter);
+          this.flowFilter.connect(this.flowGain);
+          this.flowGain.connect(this.ctx.destination);
+          whiteNoise.start(0);
+        }
+
+        setWaterFlow(active, fillRatio = 0) {
+          if (!this.ctx || !this.flowGain) return;
+          const now = this.ctx.currentTime;
+          if (active && !this.muted) {
+            const targetFreq = 520 + fillRatio * 680;
+            this.flowFilter.frequency.setTargetAtTime(targetFreq, now, 0.08);
+            this.flowGain.gain.setTargetAtTime(0.28, now, 0.05);
+            this.isFlowingSound = true;
+          } else {
+            this.flowGain.gain.setTargetAtTime(0, now, 0.04);
+            this.isFlowingSound = false;
+          }
+        }
+
+        playValveClick(turningOn) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(turningOn ? 240 : 380, now);
+          osc.frequency.exponentialRampToValueAtTime(turningOn ? 420 : 160, now + 0.08);
+
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        playSuccess() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Rich ascending major chord arpeggio (C5, E5, G5, B5, C6, E6)
+          const notes = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+            const start = now + idx * 0.055;
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.24, start + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.46);
+          });
+
+          // Sparkling water-droplet bell shimmer at the peak
+          const dropOsc = this.ctx.createOscillator();
+          const dropGain = this.ctx.createGain();
+          dropOsc.type = 'sine';
+          const dropStart = now + 0.24;
+          dropOsc.frequency.setValueAtTime(880, dropStart);
+          dropOsc.frequency.exponentialRampToValueAtTime(1760, dropStart + 0.14);
+
+          dropGain.gain.setValueAtTime(0.001, dropStart);
+          dropGain.gain.linearRampToValueAtTime(0.2, dropStart + 0.02);
+          dropGain.gain.exponentialRampToValueAtTime(0.001, dropStart + 0.35);
+
+          dropOsc.connect(dropGain);
+          dropGain.connect(this.ctx.destination);
+          dropOsc.start(dropStart);
+          dropOsc.stop(dropStart + 0.36);
+        }
+
+        playKeepFilling() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.linearRampToValueAtTime(420, now + 0.12);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+
+        playSpill() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [330, 277.18, 220, 146.83];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            const start = now + idx * 0.11;
+            osc.frequency.setValueAtTime(freq, start);
+            osc.frequency.linearRampToValueAtTime(freq * 0.9, start + 0.14);
+
+            gain.gain.setValueAtTime(0.16, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.19);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // ==========================================
+      // GAME STATE & ENTITIES
+      // ==========================================
+      const STATE = {
+        START: 'START',
+        ENTERING: 'ENTERING',   // Hand brings fresh cup in
+        PLAYING: 'PLAYING',     // Faucet flowing, player can click faucet to stop
+        DRAINING: 'DRAINING',   // Faucet shut off, remaining falling stream finishes landing
+        SUCCESS: 'SUCCESS',     // Cup filled in zone, celebrating & swapping out
+        SPILLING: 'SPILLING',   // Water spilled over rim!
+        GAMEOVER: 'GAMEOVER'
+      };
+
+      let gameState = STATE.START;
+      let score = 0;
+      let lastRoundScore = 0;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let lastTime = 0;
+      let stateTimer = 0;
+      let toastTimeout = null;
+
+      // Faucet geometry & state
+      const faucet = {
+        x: 0,
+        y: 0,
+        spoutX: 0,
+        spoutY: 0,
+        handleX: 0,
+        handleY: 0,
+        handleAngle: 0,
+        isOn: false,
+        hover: false,
+        pulsePhase: 0,
+        hitBox: { x: 0, y: 0, w: 0, h: 0 }
+      };
+
+      // Cup & Hand geometry
+      const cup = {
+        x: 0,
+        y: 0,
+        offsetX: 0,
+        shakeX: 0,
+        widthTop: 176,
+        widthBottom: 140,
+        height: 242,
+        fill: 0,
+        targetMin: 0.78,
+        targetMax: 0.96,
+        fillRate: 0.34,
+        wavePhase: 0,
+        waveAmp: 0
+      };
+
+      // Water Stream & Particles
+      const stream = {
+        active: false,
+        topY: 0,
+        bottomY: 0,
+        width: 20
+      };
+
+      let droplets = [];
+      let spillStreams = [];
+      let floatingTexts = [];
+      let backgroundCups = [];
+
+      // ==========================================
+      // RESIZE & LAYOUT
+      // ==========================================
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        updateLayoutPositions();
+      }
+
+      function updateLayoutPositions() {
+        const isSmall = width < 600;
+        faucet.spoutX = width * 0.5;
+        faucet.spoutY = Math.max(185, height * 0.31);
+        faucet.x = faucet.spoutX - (isSmall ? 125 : 175);
+        faucet.y = faucet.spoutY - 96;
+        faucet.handleX = faucet.x + 14;
+        faucet.handleY = faucet.y - 42;
+
+        // Generous clickable area covering the entire faucet body, handle, and spout
+        faucet.hitBox = {
+          x: faucet.x - 95,
+          y: faucet.y - 105,
+          w: (faucet.spoutX - faucet.x) + 165,
+          h: 215
+        };
+
+        // Cup sits centered beneath the faucet spout
+        cup.x = faucet.spoutX;
+        cup.y = Math.min(height - 95, Math.max(faucet.spoutY + 295, height * 0.78));
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // GAMEPLAY FLOW & CONTROLS
+      // ==========================================
+      function showToast(msg, duration = 2000) {
+        statusToast.textContent = msg;
+        statusToast.classList.add('visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          statusToast.classList.remove('visible');
+        }, duration);
+      }
+
+      function updateScoreUI(animate = false) {
+        scoreDisplay.textContent = score;
+        if (animate) {
+          scoreCard.classList.remove('pop');
+          void scoreCard.offsetWidth;
+          scoreCard.classList.add('pop');
+          setTimeout(() => scoreCard.classList.remove('pop'), 220);
+        }
+      }
+
+      function configureNewCup(levelScore) {
+        cup.fill = 0;
+        cup.waveAmp = 0;
+
+        // Larger, bold cup sizes with slight variety per cup
+        const sizeVariation = (levelScore % 3) * 14;
+        cup.widthTop = 176 - sizeVariation * 0.4;
+        cup.widthBottom = 140 - sizeVariation * 0.4;
+        cup.height = 242 + sizeVariation;
+
+        // Slightly narrower target zone & faster flow every 10 points (10, 20, 30, ...)
+        const speedTier = Math.floor(levelScore / 10);
+        const zoneSize = Math.max(0.11, 0.19 - Math.min(speedTier, 4) * 0.02);
+        cup.targetMax = 0.96;
+        cup.targetMin = cup.targetMax - zoneSize;
+
+        // Base fill speed + noticeable speed boost each time score passes a multiple of 10
+        cup.fillRate = Math.min(1.15, 0.34 + speedTier * 0.14);
+
+        // Stream thickness scales slightly with speed tier
+        stream.width = Math.min(30, 20 + speedTier * 2.5);
+
+        cup.offsetX = width * 0.65;
+        cup.shakeX = 0;
+        spillStreams = [];
+      }
+
+      function addFilledCupToBackground() {
+        const index = backgroundCups.length;
+        const side = index % 2 === 0 ? -1 : 1;
+        const slotOnSide = Math.floor(index / 2);
+        const sinkHalfW = Math.min(width * 0.72, 460) * 0.5;
+        const spacing = 42;
+        const maxOffsetFromCenter = Math.max(sinkHalfW + 30, width * 0.5 - 32);
+
+        const rawOffset = sinkHalfW + 34 + (slotOnSide % 6) * spacing;
+        const clampedOffset = Math.min(rawOffset, maxOffsetFromCenter);
+        const rowLift = Math.floor(slotOnSide / 6) * 8;
+
+        backgroundCups.push({
+          xRatio: 0.5 + (side * clampedOffset) / Math.max(width, 1),
+          yOffset: rowLift,
+          fill: Math.min(cup.fill, 0.96),
+          scale: 0.36 + (index % 3) * 0.02,
+          popAnim: 0
+        });
+      }
+
+      function startNewGame() {
+        sound.init();
+        score = 0;
+        updateScoreUI(false);
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+
+        droplets = [];
+        floatingTexts = [];
+        backgroundCups = [];
+        faucet.isOn = false;
+        stream.active = false;
+
+        configureNewCup(0);
+        gameState = STATE.ENTERING;
+        stateTimer = 0;
+      }
+
+      function turnFaucetOn() {
+        faucet.isOn = true;
+        stream.active = true;
+        stream.topY = faucet.spoutY;
+        stream.bottomY = faucet.spoutY;
+        sound.playValveClick(true);
+        sound.setWaterFlow(true, cup.fill);
+      }
+
+      function turnFaucetOff() {
+        faucet.isOn = false;
+        sound.playValveClick(false);
+        sound.setWaterFlow(false);
+        gameState = STATE.DRAINING;
+      }
+
+      function handleFaucetClick() {
+        sound.init();
+        if (gameState === STATE.PLAYING) {
+          if (faucet.isOn) {
+            turnFaucetOff();
+          } else {
+            turnFaucetOn();
+          }
+        }
+      }
+
+      function evaluateCupFill() {
+        if (cup.fill > 1.0) {
+          triggerSpill();
+        } else if (cup.fill >= cup.targetMin && cup.fill <= cup.targetMax) {
+          score += 1;
+          updateScoreUI(true);
+          sound.playSuccess();
+          addFilledCupToBackground();
+          gameState = STATE.SUCCESS;
+          stateTimer = 0;
+
+          spawnCelebrationParticles(cup.x, cup.y - cup.height * 0.75);
+          floatingTexts.push({
+            x: cup.x,
+            y: cup.y - cup.height - 24,
+            text: '+1 Filled!',
+            color: '#16a34a',
+            alpha: 1,
+            vy: -55
+          });
+
+          if (score > 0 && score % 10 === 0) {
+            showToast(`Score ${score}! Faster water flow!`, 2400);
+            floatingTexts.push({
+              x: faucet.spoutX,
+              y: faucet.spoutY + 46,
+              text: 'FASTER FLOW!',
+              color: '#ea580c',
+              alpha: 1,
+              vy: -35
+            });
+          }
+        } else {
+          sound.playKeepFilling();
+          gameState = STATE.PLAYING;
+          showToast('Not full yet! Click faucet to resume', 1600);
+        }
+      }
+
+      function triggerSpill() {
+        if (gameState === STATE.SPILLING || gameState === STATE.GAMEOVER) return;
+        faucet.isOn = false;
+        sound.setWaterFlow(false);
+        sound.playSpill();
+        gameState = STATE.SPILLING;
+        stateTimer = 0;
+
+        lastRoundScore = score;
+        score = 0;
+        updateScoreUI(false);
+
+        const rimY = cup.y - cup.height;
+        const leftRimX = cup.x - cup.widthTop * 0.5;
+        const rightRimX = cup.x + cup.widthTop * 0.5;
+        for (let i = 0; i < 24; i++) {
+          const isLeft = i % 2 === 0;
+          droplets.push({
+            x: isLeft ? leftRimX - 2 : rightRimX + 2,
+            y: rimY + Math.random() * 6,
+            vx: (isLeft ? -1 : 1) * (40 + Math.random() * 110),
+            vy: -40 - Math.random() * 90,
+            r: 4 + Math.random() * 4,
+            color: '#0ea5e9',
+            alpha: 1
+          });
+        }
+      }
+
+      function spawnCelebrationParticles(x, y) {
+        const colors = ['#38bdf8', '#4ade80', '#facc15', '#ffffff'];
+        for (let i = 0; i < 28; i++) {
+          const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
+          const speed = 90 + Math.random() * 180;
+          droplets.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            r: 4 + Math.random() * 4,
+            color: colors[i % colors.length],
+            alpha: 1
+          });
+        }
+      }
+
+      // ==========================================
+      // INPUT LISTENERS (Mouse, Touch & Keyboard)
+      // ==========================================
+      function isPointInFaucet(px, py) {
+        const hb = faucet.hitBox;
+        return px >= hb.x && px <= hb.x + hb.w && py >= hb.y && py <= hb.y + hb.h;
+      }
+
+      function getCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const pos = getCanvasCoords(e.clientX, e.clientY);
+        faucet.hover = isPointInFaucet(pos.x, pos.y);
+        canvas.style.cursor = (faucet.hover && gameState === STATE.PLAYING) ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const pos = getCanvasCoords(e.clientX, e.clientY);
+        if (isPointInFaucet(pos.x, pos.y)) {
+          handleFaucetClick();
+        }
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          const touch = e.touches[0];
+          const pos = getCanvasCoords(touch.clientX, touch.clientY);
+          if (isPointInFaucet(pos.x, pos.y)) {
+            e.preventDefault();
+            handleFaucetClick();
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (gameState === STATE.START) {
+            e.preventDefault();
+            startNewGame();
+          } else if (gameState === STATE.GAMEOVER) {
+            e.preventDefault();
+            startNewGame();
+          } else if (gameState === STATE.PLAYING) {
+            e.preventDefault();
+            handleFaucetClick();
+          }
+        }
+      });
+
+      playBtn.addEventListener('click', startNewGame);
+      restartBtn.addEventListener('click', startNewGame);
+
+      muteBtn.addEventListener('click', () => {
+        sound.init();
+        sound.muted = !sound.muted;
+        iconSoundOn.style.display = sound.muted ? 'none' : 'block';
+        iconSoundOff.style.display = sound.muted ? 'block' : 'none';
+        if (sound.muted) {
+          sound.setWaterFlow(false);
+        } else if (faucet.isOn) {
+          sound.setWaterFlow(true, cup.fill);
+        }
+      });
+
+      // ==========================================
+      // UPDATE LOOP
+      // ==========================================
+      function update(dt) {
+        faucet.pulsePhase += dt * 4;
+        cup.wavePhase += dt * 7;
+
+        const targetHandle = faucet.isOn ? 1 : 0;
+        faucet.handleAngle += (targetHandle - faucet.handleAngle) * Math.min(1, dt * 16);
+
+        if (gameState === STATE.ENTERING) {
+          stateTimer += dt;
+          cup.offsetX += (0 - cup.offsetX) * Math.min(1, dt * 10);
+          if (Math.abs(cup.offsetX) < 1.5) {
+            cup.offsetX = 0;
+            gameState = STATE.PLAYING;
+            turnFaucetOn();
+            if (score === 0) {
+              showToast('Click the faucet to stop the water!', 2400);
+            }
+          }
+        } else if (gameState === STATE.PLAYING || gameState === STATE.DRAINING) {
+          const speedTier = Math.floor(score / 10);
+          const streamSpeed = 980 + speedTier * 220;
+          const waterSurfaceY = cup.y - cup.height * Math.min(cup.fill, 1.0);
+
+          if (stream.active) {
+            if (faucet.isOn) {
+              stream.topY = faucet.spoutY;
+            } else {
+              stream.topY += streamSpeed * dt;
+            }
+
+            stream.bottomY = Math.min(waterSurfaceY + 4, stream.bottomY + streamSpeed * dt);
+
+            if (stream.bottomY >= waterSurfaceY - 2 && stream.topY < waterSurfaceY) {
+              cup.fill += cup.fillRate * dt;
+              cup.waveAmp = Math.min(6, cup.waveAmp + dt * 18);
+
+              if (sound.isFlowingSound) {
+                sound.setWaterFlow(true, Math.min(cup.fill, 1));
+              }
+
+              if (Math.random() < 0.45) {
+                droplets.push({
+                  x: faucet.spoutX + (Math.random() - 0.5) * 14,
+                  y: waterSurfaceY,
+                  vx: (Math.random() - 0.5) * 75,
+                  vy: -30 - Math.random() * 55,
+                  r: 2.5 + Math.random() * 2.5,
+                  color: '#7dd3fc',
+                  alpha: 0.9
+                });
+              }
+            } else {
+              cup.waveAmp = Math.max(0, cup.waveAmp - dt * 10);
+            }
+
+            if (cup.fill > 1.0) {
+              triggerSpill();
+            }
+
+            if (!faucet.isOn && stream.topY >= waterSurfaceY) {
+              stream.active = false;
+              cup.waveAmp = 1.5;
+              if (gameState === STATE.DRAINING) {
+                evaluateCupFill();
+              }
+            }
+          } else {
+            cup.waveAmp = Math.max(0, cup.waveAmp - dt * 6);
+          }
+        } else if (gameState === STATE.SUCCESS) {
+          stateTimer += dt;
+          cup.waveAmp = Math.max(0, cup.waveAmp - dt * 8);
+          if (stateTimer > 0.45) {
+            cup.offsetX -= width * 1.45 * dt;
+          }
+          if (stateTimer > 1.05) {
+            configureNewCup(score);
+            gameState = STATE.ENTERING;
+            stateTimer = 0;
+          }
+        } else if (gameState === STATE.SPILLING) {
+          stateTimer += dt;
+          cup.shakeX = Math.sin(stateTimer * 48) * Math.max(0, 8 - stateTimer * 8);
+          cup.fill = Math.max(1.01, cup.fill - dt * 0.04);
+
+          if (stateTimer < 0.9 && Math.random() < 0.7) {
+            const rimY = cup.y - cup.height;
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const rimX = cup.x + cup.shakeX + side * (cup.widthTop * 0.5);
+            droplets.push({
+              x: rimX,
+              y: rimY + 2,
+              vx: side * (25 + Math.random() * 45),
+              vy: 20 + Math.random() * 40,
+              r: 3.5 + Math.random() * 3,
+              color: '#0284c7',
+              alpha: 0.95
+            });
+          }
+
+          if (stateTimer > 1.15) {
+            gameState = STATE.GAMEOVER;
+            finalCupsDisplay.textContent = lastRoundScore;
+            gameoverOverlay.classList.remove('hidden');
+          }
+        }
+
+        // Update droplets
+        for (let i = droplets.length - 1; i >= 0; i--) {
+          const d = droplets[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vy += 580 * dt;
+          d.alpha -= dt * 0.95;
+          if (d.alpha <= 0 || d.y > height + 20) {
+            droplets.splice(i, 1);
+          }
+        }
+
+        // Update floating texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.alpha -= dt * 0.85;
+          if (ft.alpha <= 0) {
+            floatingTexts.splice(i, 1);
+          }
+        }
+
+        // Animate newly placed background cups popping onto the counter
+        for (const bgCup of backgroundCups) {
+          if (bgCup.popAnim < 1) {
+            bgCup.popAnim = Math.min(1, bgCup.popAnim + dt * 4.5);
+          }
+        }
+      }
+
+      // ==========================================
+      // RENDERING
+      // ==========================================
+      function drawKitchenBackground() {
+        const counterY = Math.min(height - 32, cup.y + 42);
+
+        // 1. Warm Cream Kitchen Wall
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, counterY);
+        wallGrad.addColorStop(0, '#fef9c3');
+        wallGrad.addColorStop(0.55, '#fef3c7');
+        wallGrad.addColorStop(1, '#fde68a');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, width, counterY);
+
+        // 2. Kitchen Window (Positioned on the right half so the faucet on the left stands out clearly)
+        const winW = Math.min(width * 0.42, 340);
+        const winH = Math.min(counterY * 0.56, 260);
+        const winX = width * 0.5 + Math.min(width * 0.06, 40);
+        const winY = Math.max(82, counterY * 0.14);
+
+        if (winW > 110 && winH > 90) {
+          ctx.save();
+          // Window outer shadow
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.12)';
+          roundRect(ctx, winX - 8, winY - 4, winW + 20, winH + 22, 12);
+          ctx.fill();
+
+          // Window Sky & Outdoor Scenery
+          ctx.save();
+          roundRect(ctx, winX, winY, winW, winH, 8);
+          ctx.clip();
+
+          const skyGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+          skyGrad.addColorStop(0, '#38bdf8');
+          skyGrad.addColorStop(0.65, '#bae6fd');
+          skyGrad.addColorStop(1, '#e0f2fe');
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(winX, winY, winW, winH);
+
+          // Warm Sun in top-right of window
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(winX + winW * 0.78, winY + winH * 0.24, 22, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Fluffy Clouds
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          const drawCloud = (cx, cy, s) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 16 * s, 0, Math.PI * 2);
+            ctx.arc(cx + 14 * s, cy - 5 * s, 19 * s, 0, Math.PI * 2);
+            ctx.arc(cx + 30 * s, cy, 15 * s, 0, Math.PI * 2);
+            ctx.fill();
+          };
+          drawCloud(winX + winW * 0.18, winY + winH * 0.28, 0.85);
+          drawCloud(winX + winW * 0.52, winY + winH * 0.42, 0.65);
+
+          // Rolling Green Hills & Bushes outside
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(winX + winW * 0.25, winY + winH + 18, winW * 0.48, Math.PI, 0);
+          ctx.fill();
+
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(winX + winW * 0.78, winY + winH + 22, winW * 0.52, Math.PI, 0);
+          ctx.fill();
+
+          // Diagonal Sunlight Beam across glass
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.beginPath();
+          ctx.moveTo(winX + winW * 0.1, winY);
+          ctx.lineTo(winX + winW * 0.42, winY);
+          ctx.lineTo(winX + winW * 0.15, winY + winH);
+          ctx.lineTo(winX - winW * 0.1, winY + winH);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Wooden Window Panes (Crossbars)
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(winX + winW * 0.5 - 5, winY, 10, winH);
+          ctx.fillRect(winX, winY + winH * 0.5 - 5, winW, 10);
+
+          // Window Outer Frame
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 10;
+          roundRect(ctx, winX - 4, winY - 4, winW + 8, winH + 8, 10);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = 4;
+          roundRect(ctx, winX - 2, winY - 2, winW + 4, winH + 4, 9);
+          ctx.stroke();
+
+          // Window Sill
+          ctx.fillStyle = '#f59e0b';
+          roundRect(ctx, winX - 16, winY + winH + 2, winW + 32, 16, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Cute Potted Plant on the Window Sill
+          const potX = winX + winW - 44;
+          const potY = winY + winH + 2;
+          // Leaves
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath();
+          ctx.ellipse(potX - 8, potY - 28, 7, 15, -0.45, 0, Math.PI * 2);
+          ctx.ellipse(potX + 8, potY - 28, 7, 15, 0.45, 0, Math.PI * 2);
+          ctx.ellipse(potX, potY - 33, 6, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Terracotta Pot
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath();
+          ctx.moveTo(potX - 14, potY - 20);
+          ctx.lineTo(potX + 14, potY - 20);
+          ctx.lineTo(potX + 10, potY);
+          ctx.lineTo(potX - 10, potY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#9a3412';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Upper Kitchen Cabinet on the Left (behind the faucet mount)
+        const cabW = Math.min(width * 0.28, 220);
+        const cabH = Math.min(counterY * 0.48, 210);
+        if (cabW > 95 && width > 520) {
+          ctx.save();
+          ctx.fillStyle = '#d97706';
+          roundRect(ctx, -12, 65, cabW, cabH, 12);
+          ctx.fill();
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // Cabinet Door Inset
+          ctx.fillStyle = '#f59e0b';
+          roundRect(ctx, 10, 82, cabW - 38, cabH - 34, 8);
+          ctx.fill();
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Brass Knob
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(cabW - 40, 65 + cabH * 0.5, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 4. Subway Tile Backsplash above Countertop
+        const backsplashH = Math.min(115, counterY * 0.24);
+        const backsplashY = counterY - backsplashH;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, backsplashY, width, backsplashH);
+
+        // Tile grout lines
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        const tileW = 64;
+        const tileH = 28;
+        for (let row = 0; row <= Math.ceil(backsplashH / tileH); row++) {
+          const ty = backsplashY + row * tileH;
+          if (ty <= counterY) {
+            ctx.beginPath();
+            ctx.moveTo(0, ty);
+            ctx.lineTo(width, ty);
+            ctx.stroke();
+          }
+          const offset = (row % 2) * (tileW * 0.5);
+          for (let col = -1; col <= Math.ceil(width / tileW) + 1; col++) {
+            const tx = col * tileW + offset;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx, Math.min(counterY, ty + tileH));
+            ctx.stroke();
+          }
+        }
+
+        // Backsplash top trim rail
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, backsplashY - 5, width, 6);
+
+        // 5. Kitchen Countertop & Stainless Steel Sink Basin
+        const counterGrad = ctx.createLinearGradient(0, counterY, 0, height);
+        counterGrad.addColorStop(0, '#e2e8f0');
+        counterGrad.addColorStop(0.25, '#cbd5e1');
+        counterGrad.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = counterGrad;
+        ctx.fillRect(0, counterY, width, height - counterY);
+
+        // Countertop top edge highlight
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, counterY, width, 4);
+
+        // Recessed Kitchen Sink Basin directly below the cup
+        const sinkW = Math.min(width * 0.72, 460);
+        const sinkX = width * 0.5 - sinkW * 0.5;
+        ctx.fillStyle = '#64748b';
+        roundRect(ctx, sinkX, counterY + 6, sinkW, 24, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Sink basin interior shadow
+        ctx.fillStyle = '#475569';
+        roundRect(ctx, sinkX + 12, counterY + 12, sinkW - 24, 12, 6);
+        ctx.fill();
+
+        // 6. Previously Filled Cups Sitting on the Kitchen Counter
+        drawBackgroundCups(counterY + 6);
+      }
+
+      function drawBackgroundCups(baseCounterY) {
+        if (backgroundCups.length === 0) return;
+
+        ctx.save();
+        for (const bgCup of backgroundCups) {
+          const t = bgCup.popAnim;
+          const elastic = t < 1 ? (1 - Math.pow(1 - t, 3)) * (1 + Math.sin(t * Math.PI) * 0.25) : 1;
+          const s = bgCup.scale * elastic;
+
+          const cx = bgCup.xRatio * width;
+          const cy = baseCounterY - bgCup.yOffset;
+          const wTop = 150 * s;
+          const wBot = 120 * s;
+          const h = 210 * s;
+
+          // Soft counter contact shadow
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 2, wBot * 0.62, 5 * s + 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glass body
+          ctx.beginPath();
+          ctx.moveTo(cx - wTop * 0.5, cy - h);
+          ctx.lineTo(cx + wTop * 0.5, cy - h);
+          ctx.lineTo(cx + wBot * 0.5, cy);
+          ctx.lineTo(cx - wBot * 0.5, cy);
+          ctx.closePath();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          ctx.fill();
+
+          // Clipped water inside background cup
+          ctx.save();
+          ctx.clip();
+          const waterH = h * bgCup.fill;
+          const waterGrad = ctx.createLinearGradient(0, cy - waterH, 0, cy);
+          waterGrad.addColorStop(0, '#38bdf8');
+          waterGrad.addColorStop(1, '#0284c7');
+          ctx.fillStyle = waterGrad;
+          ctx.fillRect(cx - wTop, cy - waterH, wTop * 2, waterH + 2);
+
+          // Water top surface highlight
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+          ctx.fillRect(cx - wTop, cy - waterH, wTop * 2, 3 * s + 1);
+          ctx.restore();
+
+          // Cup outline
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - wTop * 0.5, cy - h);
+          ctx.lineTo(cx + wTop * 0.5, cy - h);
+          ctx.lineTo(cx + wBot * 0.5, cy);
+          ctx.lineTo(cx - wBot * 0.5, cy);
+          ctx.closePath();
+          ctx.stroke();
+
+          // Specular glass highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.fillRect(cx - wTop * 0.32, cy - h + 6 * s, 4 * s + 1, h - 12 * s);
+        }
+        ctx.restore();
+      }
+
+      function drawFaucet() {
+        ctx.save();
+
+        const isInteractive = gameState === STATE.PLAYING;
+        const pulse = isInteractive ? Math.sin(faucet.pulsePhase) * 0.5 + 0.5 : 0;
+
+        // Subtle interactive halo around faucet when active
+        if (isInteractive) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(
+            faucet.hitBox.x + 8,
+            faucet.hitBox.y + 8,
+            faucet.hitBox.w - 16,
+            faucet.hitBox.h - 16,
+            28
+          );
+          ctx.fillStyle = faucet.hover
+            ? 'rgba(14, 165, 233, 0.16)'
+            : `rgba(14, 165, 233, ${0.06 + pulse * 0.06})`;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = faucet.hover
+            ? 'rgba(2, 132, 199, 0.65)'
+            : `rgba(2, 132, 199, ${0.22 + pulse * 0.25})`;
+          ctx.setLineDash([8, 6]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Wall mounting pipe (from left edge to faucet body)
+        const pipeGrad = ctx.createLinearGradient(0, faucet.y - 26, 0, faucet.y + 26);
+        pipeGrad.addColorStop(0, '#94a3b8');
+        pipeGrad.addColorStop(0.35, '#f8fafc');
+        pipeGrad.addColorStop(0.7, '#cbd5e1');
+        pipeGrad.addColorStop(1, '#64748b');
+
+        ctx.fillStyle = pipeGrad;
+        ctx.fillRect(0, faucet.y - 24, faucet.x + 12, 48);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, faucet.y - 24);
+        ctx.lineTo(faucet.x + 12, faucet.y - 24);
+        ctx.moveTo(0, faucet.y + 24);
+        ctx.lineTo(faucet.x + 12, faucet.y + 24);
+        ctx.stroke();
+
+        // Wall flange collar
+        ctx.fillStyle = '#cbd5e1';
+        roundRect(ctx, 0, faucet.y - 44, 24, 88, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Main Gooseneck Spout Arch
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const archTopY = faucet.y - 72;
+        const midX = (faucet.x + faucet.spoutX) * 0.5 + 14;
+
+        // Outer stroke (dark outline)
+        ctx.beginPath();
+        ctx.moveTo(faucet.x + 14, faucet.y);
+        ctx.bezierCurveTo(faucet.x + 14, archTopY, midX, archTopY, faucet.spoutX, faucet.spoutY - 12);
+        ctx.lineWidth = 52;
+        ctx.strokeStyle = '#334155';
+        ctx.stroke();
+
+        // Chrome body fill
+        ctx.lineWidth = 44;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+
+        // Specular highlight along arch
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.stroke();
+
+        // Faucet Valve Hub (Cylinder)
+        const hubGrad = ctx.createLinearGradient(faucet.x - 24, 0, faucet.x + 48, 0);
+        hubGrad.addColorStop(0, '#64748b');
+        hubGrad.addColorStop(0.4, '#f1f5f9');
+        hubGrad.addColorStop(1, '#475569');
+
+        ctx.fillStyle = hubGrad;
+        roundRect(ctx, faucet.x - 24, faucet.y - 36, 72, 72, 18);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#334155';
+        ctx.stroke();
+
+        // Valve Stem & Cross/Lever Handle (Rotates when turned on/off)
+        ctx.save();
+        ctx.translate(faucet.handleX, faucet.handleY);
+
+        // Stem
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-10, -14, 20, 24);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(-10, -14, 20, 24);
+
+        // Rotating Handle Bar
+        const scaleX = Math.cos(faucet.handleAngle * Math.PI * 0.45);
+        ctx.scale(Math.max(0.35, scaleX), 1);
+
+        const handleColor = faucet.isOn ? '#0ea5e9' : '#ef4444';
+        ctx.fillStyle = handleColor;
+        roundRect(ctx, -48, -24, 96, 20, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // Center Cap
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, -14, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Spout Nozzle Tip
+        ctx.fillStyle = '#94a3b8';
+        roundRect(ctx, faucet.spoutX - 28, faucet.spoutY - 18, 56, 22, 7);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Interactive "CLICK TO STOP" tag near faucet when water is running
+        if (gameState === STATE.PLAYING) {
+          const badgeY = faucet.y + 62;
+          ctx.font = '800 14px "Nunito", sans-serif';
+          const label = faucet.isOn ? 'TAP FAUCET TO STOP' : 'TAP FAUCET TO FILL';
+          const textW = ctx.measureText(label).width;
+          const padX = 14;
+
+          ctx.fillStyle = faucet.isOn ? '#0284c7' : '#16a34a';
+          roundRect(ctx, faucet.x - 14, badgeY - 15, textW + padX * 2, 30, 15);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, faucet.x - 14 + padX, badgeY);
+        }
+
+        ctx.restore();
+      }
+
+      function drawWaterStream() {
+        if (!stream.active) return;
+        if (stream.bottomY <= stream.topY) return;
+
+        ctx.save();
+        const x = faucet.spoutX;
+        const top = stream.topY;
+        const bot = stream.bottomY;
+        const halfW = stream.width * 0.5;
+
+        const streamGrad = ctx.createLinearGradient(x - halfW, 0, x + halfW, 0);
+        streamGrad.addColorStop(0, 'rgba(2, 132, 199, 0.85)');
+        streamGrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.95)');
+        streamGrad.addColorStop(0.65, 'rgba(224, 242, 254, 0.95)');
+        streamGrad.addColorStop(1, 'rgba(2, 132, 199, 0.85)');
+
+        ctx.fillStyle = streamGrad;
+        ctx.beginPath();
+        ctx.moveTo(x - halfW, top);
+        ctx.lineTo(x + halfW, top);
+        ctx.lineTo(x + halfW * 1.15, bot);
+        ctx.lineTo(x - halfW * 1.15, bot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Animated flow streaks inside stream
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2.5;
+        const dashOffset = (performance.now() * 0.35) % 28;
+        ctx.setLineDash([12, 16]);
+        ctx.lineDashOffset = -dashOffset;
+        ctx.beginPath();
+        ctx.moveTo(x - 3, top);
+        ctx.lineTo(x - 3, bot);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawHandAndCup() {
+        const cx = cup.x + cup.offsetX + cup.shakeX;
+        const cy = cup.y;
+        const wTop = cup.widthTop;
+        const wBot = cup.widthBottom;
+        const h = cup.height;
+
+        ctx.save();
+
+        // 1. BACK PART OF HAND (Palm & Arm extending from right side)
+        drawHandBack(cx, cy, wTop, wBot, h);
+
+        // 2. GLASS CUP BACK WALL
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop * 0.5, cy - h);
+        ctx.lineTo(cx + wTop * 0.5, cy - h);
+        ctx.lineTo(cx + wBot * 0.5, cy);
+        ctx.lineTo(cx - wBot * 0.5, cy);
+        ctx.closePath();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.fill();
+
+        // 3. WATER INSIDE CUP (Clipped to cup interior)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop * 0.5 + 3, cy - h + 2);
+        ctx.lineTo(cx + wTop * 0.5 - 3, cy - h + 2);
+        ctx.lineTo(cx + wBot * 0.5 - 3, cy - 3);
+        ctx.lineTo(cx - wBot * 0.5 + 3, cy - 3);
+        ctx.closePath();
+        ctx.clip();
+
+        if (cup.fill > 0.001) {
+          const clampedFill = Math.min(cup.fill, 1.02);
+          const waterTopY = cy - h * clampedFill;
+
+          const waterGrad = ctx.createLinearGradient(0, waterTopY, 0, cy);
+          waterGrad.addColorStop(0, '#38bdf8');
+          waterGrad.addColorStop(0.5, '#0ea5e9');
+          waterGrad.addColorStop(1, '#0284c7');
+
+          ctx.fillStyle = waterGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx - wTop, cy + 10);
+          ctx.lineTo(cx - wTop, waterTopY);
+
+          const steps = 24;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const wx = (cx - wTop * 0.6) + t * (wTop * 1.2);
+            const wy = waterTopY + Math.sin(cup.wavePhase + t * Math.PI * 3) * cup.waveAmp;
+            ctx.lineTo(wx, wy);
+          }
+
+          ctx.lineTo(cx + wTop, cy + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bright water surface meniscus highlight
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const wx = (cx - wTop * 0.6) + t * (wTop * 1.2);
+            const wy = waterTopY + Math.sin(cup.wavePhase + t * Math.PI * 3) * cup.waveAmp;
+            if (i === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+
+        // 4. TARGET FILL ZONE BAND (Green Zone near top of cup)
+        const zoneTopY = cy - h * cup.targetMax;
+        const zoneBotY = cy - h * cup.targetMin;
+        const zoneH = zoneBotY - zoneTopY;
+
+        const inZone = cup.fill >= cup.targetMin && cup.fill <= cup.targetMax;
+        ctx.fillStyle = inZone ? 'rgba(34, 197, 94, 0.34)' : 'rgba(34, 197, 94, 0.18)';
+        ctx.fillRect(cx - wTop, zoneTopY, wTop * 2, zoneH);
+
+        // Dashed Target Lines
+        ctx.strokeStyle = inZone ? '#16a34a' : '#22c55e';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop, zoneTopY);
+        ctx.lineTo(cx + wTop, zoneTopY);
+        ctx.moveTo(cx - wTop, zoneBotY);
+        ctx.lineTo(cx + wTop, zoneBotY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.restore();
+
+        // Target Zone Label Badge on Left Side of Cup
+        const labelY = cy - h * ((cup.targetMin + cup.targetMax) * 0.5);
+        const cupWidthAtLabel = wBot + (wTop - wBot) * ((cup.targetMin + cup.targetMax) * 0.5);
+        const badgeX = cx - cupWidthAtLabel * 0.5 - 12;
+
+        ctx.fillStyle = '#16a34a';
+        roundRect(ctx, badgeX - 54, labelY - 14, 52, 28, 9);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 13px "Nunito", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FILL', badgeX - 28, labelY);
+
+        // 5. GLASS CUP OUTLINE & SPECULAR HIGHLIGHTS
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 5;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop * 0.5, cy - h);
+        ctx.lineTo(cx + wTop * 0.5, cy - h);
+        ctx.lineTo(cx + wBot * 0.5, cy);
+        ctx.lineTo(cx - wBot * 0.5, cy);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Top Rim Oval Lip
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        roundRect(ctx, cx - wTop * 0.5 - 4, cy - h - 5, wTop + 8, 10, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Glass Vertical Gloss Reflection
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop * 0.34, cy - h + 16);
+        ctx.lineTo(cx - wTop * 0.24, cy - h + 16);
+        ctx.lineTo(cx - wBot * 0.24, cy - 16);
+        ctx.lineTo(cx - wBot * 0.34, cy - 16);
+        ctx.closePath();
+        ctx.fill();
+
+        // 6. FRONT PART OF HAND (Fingers wrapped around cup)
+        drawHandFront(cx, cy, wTop, wBot, h);
+
+        ctx.restore();
+      }
+
+      function drawHandBack(cx, cy, wTop, wBot, h) {
+        const skinMain = '#f4a261';
+        const skinShadow = '#e76f51';
+        const outline = '#334155';
+
+        const gripY = cy - h * 0.44;
+        const rightEdge = cx + (wBot + wTop) * 0.25;
+
+        // Forearm extending off-screen to the right
+        ctx.fillStyle = skinMain;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 5;
+
+        ctx.beginPath();
+        ctx.moveTo(rightEdge + 26, gripY - 38);
+        ctx.lineTo(width + 160, gripY - 22);
+        ctx.lineTo(width + 160, gripY + 66);
+        ctx.lineTo(rightEdge + 22, gripY + 58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Palm heel behind the right side of the cup
+        ctx.fillStyle = skinShadow;
+        ctx.beginPath();
+        ctx.ellipse(rightEdge + 12, gripY + 12, 34, 58, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      function drawHandFront(cx, cy, wTop, wBot, h) {
+        const skinMain = '#f4a261';
+        const skinHighlight = '#f8b882';
+        const outline = '#334155';
+
+        const gripY = cy - h * 0.44;
+        const leftEdge = cx - (wBot + wTop) * 0.25;
+        const rightEdge = cx + (wBot + wTop) * 0.25;
+
+        ctx.fillStyle = skinMain;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 4.5;
+
+        // 4 Fingers wrapping around the left front edge of the cup
+        const fingerCount = 4;
+        const fingerH = 26;
+        const startY = gripY - 34;
+
+        for (let i = 0; i < fingerCount; i++) {
+          const fy = startY + i * (fingerH + 3);
+          const fw = 44 - Math.abs(i - 1.5) * 3;
+          const fx = leftEdge - 10;
+
+          ctx.fillStyle = skinMain;
+          roundRect(ctx, fx, fy, fw, fingerH, 13);
+          ctx.fill();
+          ctx.stroke();
+
+          // Finger knuckle highlight
+          ctx.fillStyle = skinHighlight;
+          roundRect(ctx, fx + 7, fy + 4, fw - 18, 7, 3.5);
+          ctx.fill();
+        }
+
+        // Thumb resting on the right front side of the cup
+        ctx.save();
+        ctx.translate(rightEdge + 8, gripY - 24);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = skinMain;
+        roundRect(ctx, -38, -15, 62, 30, 15);
+        ctx.fill();
+        ctx.stroke();
+
+        // Thumb highlight
+        ctx.fillStyle = skinHighlight;
+        roundRect(ctx, -28, -9, 34, 8, 4);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawParticlesAndText() {
+        for (const d of droplets) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, d.alpha);
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.alpha);
+          ctx.font = '700 28px "Fredoka", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function roundRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      // ==========================================
+      // MAIN ANIMATION LOOP
+      // ==========================================
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+        lastTime = timestamp;
+
+        update(dt);
+
+        ctx.clearRect(0, 0, width, height);
+        drawKitchenBackground();
+        drawWaterStream();
+        drawHandAndCup();
+        drawFaucet();
+        drawParticlesAndText();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        configureNewCup(0);
+        cup.offsetX = 0;
+        cup.fill = 0.62;
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

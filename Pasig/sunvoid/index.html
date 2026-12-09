@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SUNVOID — Dodge the Sun Rays!</title>
+    <!-- Playful Beach Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           CSS VARIABLES & BASE THEME
+           ========================================================= */
+        :root {
+            --sky-top: #1fb6ff;
+            --sky-mid: #7dd3fc;
+            --sky-horizon: #fef08a;
+            --sun-gold: #fbbf24;
+            --sun-orange: #f97316;
+            --burn-red: #ef4444;
+            --ocean-deep: #0284c7;
+            --sand-warm: #fde68a;
+            --sand-dark: #d97706;
+            --ui-surface: rgba(255, 255, 255, 0.92);
+            --ui-text: #1e293b;
+            --shadow-soft: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100dvh;
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(160deg, #0ea5e9 0%, #38bdf8 45%, #fde047 100%);
+            color: var(--ui-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            padding: 12px;
+        }
+
+        /* =========================================================
+           MAIN GAME SHELL & HEADER
+           ========================================================= */
+        .game-shell {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--ui-surface);
+            backdrop-filter: blur(10px);
+            padding: 10px 18px;
+            border-radius: 22px;
+            box-shadow: var(--shadow-soft);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #f97316);
+            box-shadow: 0 0 14px rgba(249, 115, 22, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: spinSlow 12s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .brand h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.3rem, 3.5vw, 1.75rem);
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #ea580c, #f59e0b, #0284c7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+        }
+
+        .stats-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-pill {
+            background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+            border: 2px solid #fcd34d;
+            border-radius: 16px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.95rem;
+            color: #92400e;
+            box-shadow: inset 0 -2px 0 rgba(217, 119, 6, 0.2);
+        }
+
+        .stat-pill span.val {
+            font-size: 1.15rem;
+            color: #ea580c;
+            min-width: 22px;
+            text-align: right;
+            transition: transform 0.15s ease;
+        }
+
+        .stat-pill span.val.pop {
+            transform: scale(1.35);
+        }
+
+        /* =========================================================
+           CANVAS STAGE CONTAINER
+           ========================================================= */
+        .stage-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            min-height: 340px;
+            max-height: 62dvh;
+            border-radius: 26px;
+            overflow: hidden;
+            box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.35), 0 0 0 4px rgba(255, 255, 255, 0.9);
+            background: #38bdf8;
+            touch-action: none; /* Smooth touch dragging on canvas */
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           IN-STAGE OVERLAYS (START / PAUSE / SUNBURNED GAME OVER)
+           ========================================================= */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 10;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+            border-radius: 26px;
+            padding: 24px 26px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            border: 4px solid #fde68a;
+            animation: floatIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes floatIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-card.burn-card {
+            border-color: #fca5a5;
+            background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+        }
+
+        .modal-emoji {
+            font-size: 3rem;
+            line-height: 1;
+            margin-bottom: 8px;
+            display: inline-block;
+            animation: bounceGentle 2s ease-in-out infinite;
+        }
+
+        @keyframes bounceGentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .modal-card h2 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            color: #ea580c;
+            margin-bottom: 8px;
+        }
+
+        .modal-card.burn-card h2 {
+            color: #dc2626;
+        }
+
+        .modal-card p {
+            font-size: 0.96rem;
+            line-height: 1.5;
+            color: #475569;
+            margin-bottom: 16px;
+        }
+
+        .score-summary {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .score-box {
+            background: #fff;
+            border: 2px solid #fed7aa;
+            border-radius: 16px;
+            padding: 10px 18px;
+            min-width: 110px;
+        }
+
+        .score-box .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        .score-box .num {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.7rem;
+            color: #ea580c;
+        }
+
+        .controls-hint {
+            font-size: 0.82rem;
+            color: #64748b;
+            background: rgba(254, 243, 199, 0.7);
+            padding: 8px 12px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        /* =========================================================
+           STYLED GAME BUTTONS (OUTSIDE & INSIDE MODALS)
+           ========================================================= */
+        .btn {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.05rem;
+            letter-spacing: 0.4px;
+            border: none;
+            border-radius: 18px;
+            padding: 12px 24px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            position: relative;
+            outline: none;
+        }
+
+        .btn:active {
+            transform: translateY(3px) scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            color: #fff;
+            box-shadow: 0 5px 0 #9a3412, 0 10px 20px rgba(234, 88, 12, 0.35);
+            border: 2px solid #fed7aa;
+            width: 100%;
+            font-size: 1.15rem;
+            padding: 13px 26px;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 2px 0 #9a3412, 0 4px 10px rgba(234, 88, 12, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #fff;
+            box-shadow: 0 4px 0 #075985, 0 8px 16px rgba(2, 132, 199, 0.28);
+            border: 2px solid #bae6fd;
+            padding: 10px 18px;
+            font-size: 0.95rem;
+        }
+
+        .btn-secondary:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-secondary:active {
+            box-shadow: 0 1px 0 #075985;
+        }
+
+        .btn-soft {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+            color: #334155;
+            box-shadow: 0 4px 0 #cbd5e1, 0 6px 12px rgba(15, 23, 42, 0.12);
+            border: 2px solid #e2e8f0;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+        }
+
+        .btn-soft:active {
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+
+        /* =========================================================
+           BOTTOM CONTROL BAR (OUTSIDE CANVAS)
+           ========================================================= */
+        .controls-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--ui-surface);
+            backdrop-filter: blur(10px);
+            padding: 12px 16px;
+            border-radius: 22px;
+            box-shadow: var(--shadow-soft);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+        }
+
+        .move-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .btn-move {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            color: #78350f;
+            box-shadow: 0 5px 0 #b45309, 0 8px 16px rgba(245, 158, 11, 0.3);
+            border: 2px solid #fef08a;
+            min-width: 100px;
+            padding: 12px 22px;
+            font-size: 1.05rem;
+            border-radius: 18px;
+        }
+
+        .btn-move:active, .btn-move.pressed {
+            transform: translateY(3px) scale(0.97);
+            box-shadow: 0 2px 0 #b45309;
+            filter: brightness(0.97);
+        }
+
+        .action-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 8px;
+            }
+            .top-bar {
+                padding: 8px 12px;
+                justify-content: center;
+            }
+            .stage-wrapper {
+                aspect-ratio: 4 / 5;
+                max-height: 58dvh;
+                min-height: 300px;
+            }
+            .controls-bar {
+                flex-direction: column;
+                padding: 10px 12px;
+            }
+            .move-controls {
+                width: 100%;
+            }
+            .btn-move {
+                flex: 1;
+                padding: 14px 16px;
+            }
+            .action-controls {
+                width: 100%;
+            }
+            .action-controls .btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-shell">
+        <!-- TOP HUD BAR -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <!-- Inline SVG Sun Icon -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4" fill="#fff"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                </div>
+                <h1>SUNVOID</h1>
+            </div>
+
+            <div class="stats-group">
+                <div class="stat-pill" title="Avoided Sun Rays">
+                    <span>☀️ Score</span>
+                    <span class="val" id="scoreDisplay">0</span>
+                </div>
+                <div class="stat-pill" title="Best Score">
+                    <span>🏆 Best</span>
+                    <span class="val" id="bestDisplay">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN GAME CANVAS STAGE -->
+        <main class="stage-wrapper" id="stageWrapper">
+            <canvas id="gameCanvas" aria-label="Sunvoid beach game canvas"></canvas>
+
+            <!-- START SCREEN OVERLAY -->
+            <div class="overlay" id="startOverlay">
+                <div class="modal-card">
+                    <div class="modal-emoji">🏖️</div>
+                    <h2>Welcome to Sunvoid!</h2>
+                    <p>You're chilling at the beach, but scorching sun rays are shooting down! Dodge every ray to earn <strong>+1 point</strong>. Get hit once and you're <strong>sunburned</strong>!</p>
+                    <div class="controls-hint">
+                        <strong>Move:</strong> ⬅️ ➡️ / A &amp; D keys, drag on screen, or tap the buttons below.
+                    </div>
+                    <button class="btn btn-primary" id="startBtn">
+                        <span>Play Now</span> <span>☀️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAUSE OVERLAY -->
+            <div class="overlay hidden" id="pauseOverlay">
+                <div class="modal-card">
+                    <div class="modal-emoji">🕶️</div>
+                    <h2>Shade Break</h2>
+                    <p>Catch your breath in the shade. Ready to head back onto the sand?</p>
+                    <button class="btn btn-primary" id="resumeBtn">Resume Game</button>
+                </div>
+            </div>
+
+            <!-- GAME OVER (SUNBURNED) OVERLAY -->
+            <div class="overlay hidden" id="gameOverOverlay">
+                <div class="modal-card burn-card">
+                    <div class="modal-emoji">🥵</div>
+                    <h2>SUNBURNED!</h2>
+                    <p id="burnMessage">Ouch! That ray got you crispy! Grab some aloe vera and try again.</p>
+                    <div class="score-summary">
+                        <div class="score-box">
+                            <div class="label">Rays Avoided</div>
+                            <div class="num" id="finalScore">0</div>
+                        </div>
+                        <div class="score-box">
+                            <div class="label">Best Score</div>
+                            <div class="num" id="finalBest">0</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="restartBtn">
+                        <span>Play Again</span> <span>🌊</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- BOTTOM CONTROLS BAR (OUTSIDE CANVAS) -->
+        <footer class="controls-bar">
+            <div class="move-controls">
+                <button class="btn btn-move" id="btnLeft" aria-label="Move Left">
+                    ◀ Left
+                </button>
+                <button class="btn btn-move" id="btnRight" aria-label="Move Right">
+                    Right ▶
+                </button>
+            </div>
+            <div class="action-controls">
+                <button class="btn btn-secondary" id="pauseBtn" aria-label="Pause Game">
+                    ⏸ Pause
+                </button>
+                <button class="btn btn-soft" id="muteBtn" aria-label="Toggle Sound">
+                    🔊 Sound
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * SUNVOID — Beach Sun-Ray Dodging Arcade Game
+         * =====================================================================
+         * Architecture:
+         *  - Logical coordinate space (800 x 500 on desktop, adapts proportionally)
+         *    mapped cleanly to devicePixelRatio-scaled canvas for crisp visuals.
+         *  - Synthesized Web Audio sound effects (no external files required).
+         *  - Expressive vector beach girl with walking animation, straw hat,
+         *    and comical sunburned state on Game Over.
+         *  - Glowing sun rays that streak down from the sky; each avoided ray
+         *    dissolves into sand sparkles and awards +1 point.
+         */
+
+        // =====================================================================
+        // 1. AUDIO SYNTHESIZER (Web Audio API)
+        // =====================================================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    // Fail silently if audio is blocked
+                }
+            }
+
+            // Cheerful ascending chime when a ray is avoided (+1 point)
+            playPoint() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now);       // D5
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.09); // A5
+
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.17);
+                } catch (e) {}
+            }
+
+            // Crisp sizzle + comical descending tone when sunburned
+            playSunburn() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+
+                    // 1. Sizzle noise burst
+                    const bufferSize = Math.floor(this.ctx.sampleRate * 0.4);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.value = 1800;
+
+                    const noiseGain = this.ctx.createGain();
+                    noiseGain.gain.setValueAtTime(0.22, now);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+                    noise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(this.ctx.destination);
+                    noise.start(now);
+
+                    // 2. Comical "ouch" descending triangle wave
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } catch (e) {}
+            }
+
+            // Soft click/pop for starting the game
+            playStart() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.12);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } catch (e) {}
+            }
+        }
+
+        // =====================================================================
+        // 2. DOM REFERENCES & GAME STATE
+        // =====================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageWrapper = document.getElementById('stageWrapper');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const bestDisplay = document.getElementById('bestDisplay');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalBestEl = document.getElementById('finalBest');
+        const burnMessageEl = document.getElementById('burnMessage');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        const startBtn = document.getElementById('startBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+
+        const sfx = new SoundFX();
+
+        // Game state enum
+        const STATE = {
+            MENU: 'MENU',
+            PLAYING: 'PLAYING',
+            PAUSED: 'PAUSED',
+            GAMEOVER: 'GAMEOVER'
+        };
+
+        let gameState = STATE.MENU;
+        let score = 0;
+        let bestScore = 0;
+
+        // Safe localStorage retrieval
+        try {
+            const saved = localStorage.getItem('sunvoid_best_score');
+            if (saved) bestScore = parseInt(saved, 10) || 0;
+        } catch (e) {}
+        bestDisplay.textContent = bestScore;
+
+        // Canvas dimensions (CSS pixels; canvas buffer scaled by DPR)
+        let width = 760;
+        let height = 475;
+        let groundY = 390; // Sand shoreline where the girl stands
+
+        // Timing
+        let lastTime = 0;
+        let elapsedTime = 0;
+        let spawnTimer = 0;
+        let screenShake = 0;
+        let burnFlash = 0;
+
+        // Input state
+        const keys = {
+            left: false,
+            right: false
+        };
+        let pointerTargetX = null; // For mouse/touch drag directly on canvas
+
+        // Entities
+        let player = {
+            x: 380,
+            y: 390,
+            vx: 0,
+            width: 34,        // Fair hitbox width
+            height: 62,       // Fair hitbox height
+            speed: 370,       // Base horizontal speed (px/sec, scaled to width)
+            facing: 1,        // 1 = right, -1 = left
+            walkPhase: 0,
+            isMoving: false,
+            sunburned: false
+        };
+
+        let sunRays = [];
+        let particles = [];
+        let floatingTexts = [];
+        let clouds = [];
+
+        const burnMessages = [
+            "Ouch! That sun ray got you crispy! Grab some aloe vera!",
+            "Lobster mode activated! Better luck dodging next time!",
+            "Sizzle! You forgot your SPF 1000 sunscreen!",
+            "Too hot to handle! Jump back into the waves and try again!"
+        ];
+
+        // =====================================================================
+        // 3. CANVAS RESIZING & RESPONSIVE SCALING
+        // =====================================================================
+        function resizeCanvas() {
+            const rect = stageWrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            const prevWidth = width || rect.width;
+            width = Math.max(300, rect.width);
+            height = Math.max(260, rect.height);
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            groundY = height * 0.83;
+
+            // Keep player proportionally positioned on resize
+            if (prevWidth > 0) {
+                player.x = (player.x / prevWidth) * width;
+            }
+            player.x = clamp(player.x, 30, width - 30);
+            player.y = groundY;
+            player.speed = Math.max(270, width * 0.56);
+
+            // Ensure clouds exist
+            if (clouds.length === 0) {
+                initClouds();
+            }
+        }
+
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 4; i++) {
+                clouds.push({
+                    x: Math.random() * width,
+                    y: height * (0.1 + Math.random() * 0.22),
+                    scale: 0.65 + Math.random() * 0.55,
+                    speed: 10 + Math.random() * 14
+                });
+            }
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        // =====================================================================
+        // 4. GAME LIFECYCLE & DIFFICULTY SCALING
+        // =====================================================================
+        function resetGame() {
+            score = 0;
+            updateScoreUI(false);
+            sunRays = [];
+            particles = [];
+            floatingTexts = [];
+            spawnTimer = 0.45; // Brief grace moment before first ray
+            screenShake = 0;
+            burnFlash = 0;
+            pointerTargetX = null;
+
+            player.x = width * 0.5;
+            player.y = groundY;
+            player.vx = 0;
+            player.facing = 1;
+            player.walkPhase = 0;
+            player.isMoving = false;
+            player.sunburned = false;
+        }
+
+        function startGame() {
+            sfx.init();
+            sfx.playStart();
+            resetGame();
+            gameState = STATE.PLAYING;
+            startOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseBtn.innerHTML = '⏸ Pause';
+        }
+
+        function togglePause() {
+            if (gameState === STATE.PLAYING) {
+                gameState = STATE.PAUSED;
+                pauseOverlay.classList.remove('hidden');
+                pauseBtn.innerHTML = '▶ Resume';
+            } else if (gameState === STATE.PAUSED) {
+                gameState = STATE.PLAYING;
+                pauseOverlay.classList.add('hidden');
+                pauseBtn.innerHTML = '⏸ Pause';
+                lastTime = performance.now();
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = STATE.GAMEOVER;
+            player.sunburned = true;
+            screenShake = 14;
+            burnFlash = 0.65;
+            sfx.playSunburn();
+
+            // Spawn comical sizzle/steam particles around the player
+            for (let i = 0; i < 24; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 40 + Math.random() * 140;
+                particles.push({
+                    x: player.x,
+                    y: player.y - player.height * 0.55,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 40,
+                    life: 0.6 + Math.random() * 0.5,
+                    maxLife: 1.1,
+                    size: 4 + Math.random() * 6,
+                    color: i % 2 === 0 ? '#ef4444' : '#fbbf24'
+                });
+            }
+
+            // Update best score
+            if (score > bestScore) {
+                bestScore = score;
+                bestDisplay.textContent = bestScore;
+                try {
+                    localStorage.setItem('sunvoid_best_score', String(bestScore));
+                } catch (e) {}
+            }
+
+            finalScoreEl.textContent = score;
+            finalBestEl.textContent = bestScore;
+            burnMessageEl.textContent = burnMessages[Math.floor(Math.random() * burnMessages.length)];
+
+            // Short delay so the player sees the sunburn reaction before modal appears
+            setTimeout(() => {
+                if (gameState === STATE.GAMEOVER) {
+                    gameOverOverlay.classList.remove('hidden');
+                }
+            }, 520);
+        }
+
+        function updateScoreUI(animate = true) {
+            scoreDisplay.textContent = score;
+            if (animate) {
+                scoreDisplay.classList.remove('pop');
+                void scoreDisplay.offsetWidth; // trigger reflow
+                scoreDisplay.classList.add('pop');
+                setTimeout(() => scoreDisplay.classList.remove('pop'), 150);
+            }
+        }
+
+        // =====================================================================
+        // 5. SUN RAY SPAWNING & MECHANICS
+        // =====================================================================
+        function spawnSunRay() {
+            // Difficulty scales smoothly with score
+            const difficulty = Math.min(1, score / 65);
+            const margin = 28;
+
+            // Choose an X position — sometimes slightly biased near the player to keep moving
+            let targetX;
+            if (Math.random() < 0.45) {
+                const spread = width * 0.32;
+                targetX = clamp(player.x + (Math.random() - 0.5) * spread, margin, width - margin);
+            } else {
+                targetX = margin + Math.random() * (width - margin * 2);
+            }
+
+            // Subtle slant angle from upper sun direction, kept fair and readable
+            const angleDrift = (Math.random() - 0.5) * (0.14 + difficulty * 0.12);
+            const rayLength = 68 + Math.random() * 34;
+            const rayWidth = 14 + Math.random() * 7;
+            const speed = (220 + difficulty * 210 + Math.random() * 55) * (height / 475);
+
+            sunRays.push({
+                x: targetX,
+                y: -rayLength,
+                vx: Math.sin(angleDrift) * speed,
+                vy: Math.cos(angleDrift) * speed,
+                length: rayLength,
+                width: rayWidth,
+                angle: angleDrift,
+                pulse: Math.random() * Math.PI * 2,
+                avoided: false
+            });
+        }
+
+        function spawnSandSparkles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 14,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 90,
+                    vy: -(35 + Math.random() * 75),
+                    life: 0.35 + Math.random() * 0.25,
+                    maxLife: 0.6,
+                    size: 2.5 + Math.random() * 3.5,
+                    color: i % 2 === 0 ? '#fef08a' : '#fb923c'
+                });
+            }
+        }
+
+        function spawnFootDust(x, y, dir) {
+            particles.push({
+                x: x - dir * 8,
+                y: y - 2,
+                vx: -dir * (20 + Math.random() * 30),
+                vy: -(12 + Math.random() * 20),
+                life: 0.28,
+                maxLife: 0.28,
+                size: 3 + Math.random() * 3,
+                color: 'rgba(245, 208, 120, 0.85)'
+            });
+        }
+
+        // =====================================================================
+        // 6. UPDATE LOOP
+        // =====================================================================
+        function update(dt) {
+            elapsedTime += dt;
+
+            // Animate ambient clouds in all states
+            for (const c of clouds) {
+                c.x += c.speed * dt;
+                if (c.x - 90 * c.scale > width) {
+                    c.x = -90 * c.scale;
+                    c.y = height * (0.08 + Math.random() * 0.22);
+                }
+            }
+
+            // Decay screen shake & burn flash
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 38);
+            if (burnFlash > 0) burnFlash = Math.max(0, burnFlash - dt * 1.4);
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 180 * dt; // Gentle gravity
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update floating "+1" texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 48 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (gameState !== STATE.PLAYING) return;
+
+            // --- Player Movement ---
+            let moveDir = 0;
+            if (keys.left) moveDir -= 1;
+            if (keys.right) moveDir += 1;
+
+            if (moveDir !== 0) {
+                // Keyboard/button overrides pointer target
+                pointerTargetX = null;
+                player.vx = moveDir * player.speed;
+                player.facing = moveDir;
+                player.isMoving = true;
+            } else if (pointerTargetX !== null) {
+                const diff = pointerTargetX - player.x;
+                if (Math.abs(diff) > 6) {
+                    const dir = Math.sign(diff);
+                    player.vx = dir * Math.min(player.speed * 1.15, Math.abs(diff) * 10);
+                    player.facing = dir;
+                    player.isMoving = true;
+                } else {
+                    player.vx = 0;
+                    player.isMoving = false;
+                }
+            } else {
+                player.vx *= Math.pow(0.001, dt); // Smooth stop
+                if (Math.abs(player.vx) < 8) player.vx = 0;
+                player.isMoving = Math.abs(player.vx) > 15;
+            }
+
+            player.x += player.vx * dt;
+            player.x = clamp(player.x, 26, width - 26);
+
+            if (player.isMoving) {
+                player.walkPhase += dt * 13;
+                if (Math.random() < dt * 12) {
+                    spawnFootDust(player.x, player.y, player.facing);
+                }
+            } else {
+                player.walkPhase = 0;
+            }
+
+            // --- Sun Ray Spawning ---
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnSunRay();
+                // Spawn interval gets quicker as score climbs, capped at fair arcade pace
+                const difficulty = Math.min(1, score / 70);
+                const minInterval = 0.30;
+                const baseInterval = 0.92 - difficulty * 0.56;
+                spawnTimer = Math.max(minInterval, baseInterval + (Math.random() - 0.5) * 0.18);
+
+                // Occasional double ray at higher scores (ensuring safe space)
+                if (score >= 12 && Math.random() < 0.22 + difficulty * 0.18) {
+                    setTimeout(() => {
+                        if (gameState === STATE.PLAYING) spawnSunRay();
+                    }, 120);
+                }
+            }
+
+            // --- Sun Ray Movement, Collision & Scoring ---
+            // Forgiving inner hitbox for the girl
+            const pLeft = player.x - player.width * 0.44;
+            const pRight = player.x + player.width * 0.44;
+            const pTop = player.y - player.height * 0.88;
+            const pBottom = player.y - 4;
+
+            for (let i = sunRays.length - 1; i >= 0; i--) {
+                const ray = sunRays[i];
+                ray.x += ray.vx * dt;
+                ray.y += ray.vy * dt;
+                ray.pulse += dt * 10;
+
+                // Tip of the sun ray (leading edge) & core box
+                const tipX = ray.x + Math.sin(ray.angle) * (ray.length * 0.5);
+                const tipY = ray.y + Math.cos(ray.angle) * (ray.length * 0.5);
+                const tailX = ray.x - Math.sin(ray.angle) * (ray.length * 0.4);
+                const tailY = ray.y - Math.cos(ray.angle) * (ray.length * 0.4);
+
+                // Check collision with player using closest-point-on-segment to player center/box
+                const hit = checkRayPlayerCollision(tailX, tailY, tipX, tipY, ray.width * 0.36, pLeft, pTop, pRight, pBottom);
+                if (hit) {
+                    triggerGameOver();
+                    return;
+                }
+
+                // If the sun ray reaches the sand without hitting the player -> +1 POINT!
+                if (tipY >= groundY + 10) {
+                    score += 1;
+                    updateScoreUI(true);
+                    sfx.playPoint();
+                    spawnSandSparkles(tipX, groundY + 4);
+
+                    floatingTexts.push({
+                        x: clamp(tipX, 28, width - 28),
+                        y: groundY - 12,
+                        text: '+1',
+                        life: 0.75,
+                        maxLife: 0.75
+                    });
+
+                    sunRays.splice(i, 1);
+                }
+            }
+        }
+
+        /**
+         * Accurate & fair collision test between a sun ray segment (with radius)
+         * and the player's axis-aligned bounding box.
+         */
+        function checkRayPlayerCollision(x1, y1, x2, y2, radius, left, top, right, bottom) {
+            // Sample 4 points along the glowing ray core for fast, rock-solid accuracy
+            for (let t = 0; t <= 1; t += 0.33) {
+                const px = x1 + (x2 - x1) * t;
+                const py = y1 + (y2 - y1) * t;
+                const closestX = clamp(px, left, right);
+                const closestY = clamp(py, top, bottom);
+                const dx = px - closestX;
+                const dy = py - closestY;
+                if (dx * dx + dy * dy < radius * radius) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // =====================================================================
+        // 7. RENDERING (BEACH SCENE, GIRL, SUN RAYS, EFFECTS)
+        // =====================================================================
+        function draw() {
+            ctx.save();
+
+            // Apply subtle camera shake on sunburn
+            if (screenShake > 0) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            drawSkyAndSun();
+            drawClouds();
+            drawOceanAndWaves();
+            drawBeachSand();
+            drawBeachProps();
+            drawSunRays();
+            drawPlayer();
+            drawParticles();
+            drawFloatingTexts();
+
+            // Brief red flash when sunburned
+            if (burnFlash > 0) {
+                ctx.fillStyle = `rgba(239, 68, 68, ${burnFlash * 0.45})`;
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            ctx.restore();
+        }
+
+        function drawSkyAndSun() {
+            // Vibrant tropical sky gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+            skyGrad.addColorStop(0, '#0ea5e9');
+            skyGrad.addColorStop(0.55, '#7dd3fc');
+            skyGrad.addColorStop(1, '#fef08a');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Big radiant sun in the upper right sky
+            const sunX = width * 0.84;
+            const sunY = height * 0.16;
+            const sunR = Math.min(width, height) * 0.085;
+            const pulse = Math.sin(elapsedTime * 2.5) * 4;
+
+            // Outer corona glow
+            const glowGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.5, sunX, sunY, sunR * 2.6 + pulse);
+            glowGrad.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+            glowGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.25)');
+            glowGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunR * 2.6 + pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rotating sunbeams around the sun
+            ctx.save();
+            ctx.translate(sunX, sunY);
+            ctx.rotate(elapsedTime * 0.25);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * (sunR + 5), Math.sin(a) * (sunR + 5));
+                ctx.lineTo(Math.cos(a) * (sunR + 15 + (i % 2) * 5), Math.sin(a) * (sunR + 15 + (i % 2) * 5));
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Sun core
+            const coreGrad = ctx.createRadialGradient(sunX - sunR * 0.2, sunY - sunR * 0.2, 2, sunX, sunY, sunR);
+            coreGrad.addColorStop(0, '#ffffff');
+            coreGrad.addColorStop(0.45, '#fef08a');
+            coreGrad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawClouds() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            for (const c of clouds) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(c.scale, c.scale);
+                ctx.beginPath();
+                ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                ctx.arc(20, -6, 24, 0, Math.PI * 2);
+                ctx.arc(44, 0, 18, 0, Math.PI * 2);
+                ctx.arc(22, 8, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawOceanAndWaves() {
+            const horizonY = groundY - height * 0.16;
+
+            // Deep turquoise ocean
+            const oceanGrad = ctx.createLinearGradient(0, horizonY, 0, groundY);
+            oceanGrad.addColorStop(0, '#0284c7');
+            oceanGrad.addColorStop(0.6, '#06b6d4');
+            oceanGrad.addColorStop(1, '#67e8f9');
+            ctx.fillStyle = oceanGrad;
+            ctx.fillRect(0, horizonY, width, groundY - horizonY + 8);
+
+            // Animated shimmering wave lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 2;
+            for (let row = 0; row < 3; row++) {
+                const wy = horizonY + 12 + row * 18;
+                ctx.beginPath();
+                for (let x = 0; x <= width; x += 20) {
+                    const y = wy + Math.sin(x * 0.025 + elapsedTime * (1.8 + row * 0.4) + row) * 3;
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Gentle shoreline foam
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.beginPath();
+            ctx.moveTo(0, groundY + 6);
+            for (let x = 0; x <= width; x += 18) {
+                const foamY = groundY - 4 + Math.sin(x * 0.03 + elapsedTime * 2.4) * 3.5;
+                ctx.lineTo(x, foamY);
+            }
+            ctx.lineTo(width, groundY + 12);
+            ctx.lineTo(0, groundY + 12);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawBeachSand() {
+            const sandGrad = ctx.createLinearGradient(0, groundY - 2, 0, height);
+            sandGrad.addColorStop(0, '#fde68a');
+            sandGrad.addColorStop(0.45, '#fcd34d');
+            sandGrad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = sandGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(0, groundY + 2);
+            for (let x = 0; x <= width; x += 30) {
+                const y = groundY + Math.sin(x * 0.015) * 3;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.lineTo(0, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Subtle sand speckles
+            ctx.fillStyle = 'rgba(180, 83, 9, 0.14)';
+            for (let i = 0; i < 18; i++) {
+                const sx = ((i * 97) % width);
+                const sy = groundY + 12 + ((i * 31) % Math.max(20, height - groundY - 16));
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2 + (i % 2), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawBeachProps() {
+            // Decorative distant palm tree on far left for beach atmosphere
+            const palmX = width * 0.07;
+            const palmBaseY = groundY + 6;
+            const sway = Math.sin(elapsedTime * 1.6) * 4;
+
+            ctx.save();
+            // Curved trunk
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(palmX, palmBaseY);
+            ctx.quadraticCurveTo(palmX - 10, palmBaseY - 45, palmX + 12 + sway * 0.4, palmBaseY - 88);
+            ctx.stroke();
+
+            // Palm fronds
+            const topX = palmX + 12 + sway * 0.4;
+            const topY = palmBaseY - 88;
+            ctx.fillStyle = '#16a34a';
+            const frondAngles = [-2.5, -1.7, -0.7, 0.15, 0.85];
+            for (const a of frondAngles) {
+                ctx.save();
+                ctx.translate(topX, topY);
+                ctx.rotate(a + sway * 0.015);
+                ctx.beginPath();
+                ctx.ellipse(22, 0, 26, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function drawSunRays() {
+            for (const ray of sunRays) {
+                ctx.save();
+                ctx.translate(ray.x, ray.y);
+                ctx.rotate(-ray.angle);
+
+                const glowW = ray.width * (1.7 + Math.sin(ray.pulse) * 0.15);
+
+                // Subtle warning shimmer on the sand directly below the ray
+                // (drawn in world coordinates by temporarily undoing transform? Easier: skip or draw before)
+                // Outer fiery glow
+                const outerGrad = ctx.createLinearGradient(0, -ray.length * 0.5, 0, ray.length * 0.5);
+                outerGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+                outerGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.55)');
+                outerGrad.addColorStop(0.85, 'rgba(253, 224, 71, 0.92)');
+                outerGrad.addColorStop(1, 'rgba(255, 255, 255, 0.95)');
+
+                ctx.fillStyle = outerGrad;
+                ctx.beginPath();
+                ctx.moveTo(-glowW * 0.25, -ray.length * 0.5);
+                ctx.lineTo(glowW * 0.25, -ray.length * 0.5);
+                ctx.lineTo(glowW * 0.55, ray.length * 0.35);
+                ctx.quadraticCurveTo(0, ray.length * 0.62, -glowW * 0.55, ray.length * 0.35);
+                ctx.closePath();
+                ctx.fill();
+
+                // Hot bright inner core
+                const coreGrad = ctx.createLinearGradient(0, -ray.length * 0.3, 0, ray.length * 0.5);
+                coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                coreGrad.addColorStop(0.5, 'rgba(254, 249, 195, 0.9)');
+                coreGrad.addColorStop(1, '#ffffff');
+
+                ctx.fillStyle = coreGrad;
+                ctx.beginPath();
+                ctx.moveTo(-ray.width * 0.15, -ray.length * 0.35);
+                ctx.lineTo(ray.width * 0.15, -ray.length * 0.35);
+                ctx.lineTo(ray.width * 0.3, ray.length * 0.38);
+                ctx.quadraticCurveTo(0, ray.length * 0.52, -ray.width * 0.3, ray.length * 0.38);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+
+                // Soft heat-spot indicator on the sand showing where the ray is headed
+                if (ray.y > -20 && ray.y < groundY) {
+                    const distRatio = clamp((ray.y + 20) / (groundY + 20), 0, 1);
+                    const timeToGround = (groundY - ray.y) / Math.max(1, ray.vy);
+                    const landX = ray.x + ray.vx * timeToGround;
+                    ctx.fillStyle = `rgba(249, 115, 22, ${0.12 + distRatio * 0.28})`;
+                    ctx.beginPath();
+                    ctx.ellipse(landX, groundY + 4, 8 + distRatio * 12, 3 + distRatio * 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        /**
+         * Draws the beach girl character with expressive animations:
+         * - Straw sun hat with coral ribbon
+         * - Flowing hair & stylish sunglasses
+         * - Tropical summer dress & animated running legs
+         * - Turns bright lobster-red with dizzy eyes & steam when sunburned!
+         */
+        function drawPlayer() {
+            const px = player.x;
+            const py = player.y;
+            const bob = player.isMoving ? Math.abs(Math.sin(player.walkPhase)) * 4 : Math.sin(elapsedTime * 3) * 1.5;
+            const legSwing = player.isMoving ? Math.sin(player.walkPhase) * 8 : 0;
+
+            const skinColor = player.sunburned ? '#ef4444' : '#f6c29f';
+            const skinShadow = player.sunburned ? '#dc2626' : '#e5a881';
+
+            ctx.save();
+            ctx.translate(px, py);
+
+            // Soft shadow on the sand
+            ctx.fillStyle = 'rgba(120, 53, 15, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 3, 19, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Flip horizontally based on facing direction
+            ctx.scale(player.facing, 1);
+            ctx.translate(0, -bob);
+
+            // --- Legs ---
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 5.5;
+            ctx.strokeStyle = skinShadow;
+            // Back leg
+            ctx.beginPath();
+            ctx.moveTo(-4, -18);
+            ctx.lineTo(-4 - legSwing, -3);
+            ctx.stroke();
+
+            // Front leg
+            ctx.strokeStyle = skinColor;
+            ctx.beginPath();
+            ctx.moveTo(4, -18);
+            ctx.lineTo(4 + legSwing, -3);
+            ctx.stroke();
+
+            // Flip-flops / sandals
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.ellipse(-3 - legSwing, -2, 5, 2.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(5 + legSwing, -2, 5, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- Flowing Hair (back layer) ---
+            ctx.fillStyle = '#5c3317';
+            ctx.beginPath();
+            ctx.ellipse(-6, -40, 12, 16, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- Summer Beach Dress ---
+            const dressGrad = ctx.createLinearGradient(0, -38, 0, -14);
+            dressGrad.addColorStop(0, '#fb7185');
+            dressGrad.addColorStop(1, '#e11d48');
+            ctx.fillStyle = dressGrad;
+            ctx.beginPath();
+            ctx.moveTo(-7, -37);
+            ctx.lineTo(7, -37);
+            ctx.lineTo(15, -14);
+            ctx.quadraticCurveTo(0, -11, -15, -14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cute white flower/dot accent on dress
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(4, -22, 2.5, 0, Math.PI * 2);
+            ctx.arc(-5, -19, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- Arms ---
+            ctx.strokeStyle = skinColor;
+            ctx.lineWidth = 4.5;
+            // Back arm
+            ctx.beginPath();
+            ctx.moveTo(-6, -34);
+            ctx.lineTo(-14 - legSwing * 0.5, -24);
+            ctx.stroke();
+            // Front arm
+            ctx.beginPath();
+            ctx.moveTo(6, -34);
+            ctx.lineTo(14 + legSwing * 0.5, -25);
+            ctx.stroke();
+
+            // --- Head ---
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.arc(0, -47, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair bangs
+            ctx.fillStyle = '#5c3317';
+            ctx.beginPath();
+            ctx.arc(0, -49, 12.2, Math.PI * 0.95, Math.PI * 2.05);
+            ctx.fill();
+
+            // Face details
+            if (player.sunburned) {
+                // Comical shocked/sunburned face (X eyes & open O mouth)
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 2;
+                // Left X eye
+                ctx.beginPath();
+                ctx.moveTo(0, -48); ctx.lineTo(4, -44);
+                ctx.moveTo(4, -48); ctx.lineTo(0, -44);
+                // Right X eye
+                ctx.moveTo(6, -48); ctx.lineTo(10, -44);
+                ctx.moveTo(10, -48); ctx.lineTo(6, -44);
+                ctx.stroke();
+
+                // Open mouth
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.ellipse(5, -40, 3, 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rising heat/steam squiggles
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 2;
+                for (let s = -1; s <= 1; s += 2) {
+                    const sx = s * 9;
+                    const sy = -66 - ((elapsedTime * 25) % 14);
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy + 8);
+                    ctx.quadraticCurveTo(sx + 4, sy + 4, sx, sy);
+                    ctx.stroke();
+                }
+            } else {
+                // Cool beach sunglasses
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(0, -50, 6.5, 5, 2);
+                ctx.roundRect(7.5, -50, 6, 5, 2);
+                ctx.fill();
+                // Sunglasses bridge & shine
+                ctx.fillRect(6, -48.5, 2, 1.5);
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.fillRect(1.5, -49, 2, 1.5);
+                ctx.fillRect(9, -49, 2, 1.5);
+
+                // Cheerful smile
+                ctx.strokeStyle = '#9a3412';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(5, -43, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+            }
+
+            // --- Wide-Brimmed Straw Beach Hat ---
+            // Hat brim
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(0, -56, 20, 5.5, -0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Hat crown
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(0, -57, 11, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Coral hat ribbon
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(-10.5, -59.5, 21, 3.2);
+
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                const alpha = clamp(p.life / p.maxLife, 0, 1);
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function drawFloatingTexts() {
+            ctx.font = '700 18px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            for (const ft of floatingTexts) {
+                const alpha = clamp(ft.life / ft.maxLife, 0, 1);
+                ctx.globalAlpha = alpha;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = '#ea580c';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // =====================================================================
+        // 8. MAIN ANIMATION LOOP
+        // =====================================================================
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            // Cap dt so tab switching doesn't cause giant jumps
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // =====================================================================
+        // 9. INPUT HANDLERS (KEYBOARD, MOUSE, TOUCH & BUTTONS)
+        // =====================================================================
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                keys.left = true;
+                btnLeft.classList.add('pressed');
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                keys.right = true;
+                btnRight.classList.add('pressed');
+            }
+            if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+                if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+                    togglePause();
+                }
+            }
+            if (e.key === ' ' || e.key === 'Enter') {
+                if (gameState === STATE.MENU || gameState === STATE.GAMEOVER) {
+                    e.preventDefault();
+                    startGame();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                keys.left = false;
+                btnLeft.classList.remove('pressed');
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                keys.right = false;
+                btnRight.classList.remove('pressed');
+            }
+        });
+
+        // Direct canvas touch/mouse dragging for fluid control
+        let isDragging = false;
+        function updatePointerFromEvent(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            pointerTargetX = clamp(clientX - rect.left, 20, width - 20);
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState !== STATE.PLAYING) return;
+            isDragging = true;
+            updatePointerFromEvent(e.clientX);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging || gameState !== STATE.PLAYING) return;
+            updatePointerFromEvent(e.clientX);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            pointerTargetX = null;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== STATE.PLAYING) return;
+            if (e.touches.length > 0) {
+                isDragging = true;
+                updatePointerFromEvent(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDragging || gameState !== STATE.PLAYING) return;
+            if (e.touches.length > 0) {
+                updatePointerFromEvent(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            isDragging = false;
+            pointerTargetX = null;
+        });
+
+        // On-screen Left / Right buttons (work with both touch & mouse)
+        function bindHoldButton(btn, keyName) {
+            const press = (e) => {
+                e.preventDefault();
+                keys[keyName] = true;
+                btn.classList.add('pressed');
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+        }
+
+        bindHoldButton(btnLeft, 'left');
+        bindHoldButton(btnRight, 'right');
+
+        // UI Action Buttons
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        resumeBtn.addEventListener('click', togglePause);
+        pauseBtn.addEventListener('click', () => {
+            if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+                togglePause();
+            }
+        });
+
+        muteBtn.addEventListener('click', () => {
+            sfx.init();
+            sfx.muted = !sfx.muted;
+            muteBtn.innerHTML = sfx.muted ? '🔇 Muted' : '🔊 Sound';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // =====================================================================
+        // 10. INITIALIZATION ON WINDOW LOAD
+        // =====================================================================
+        window.onload = function () {
+            resizeCanvas();
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
