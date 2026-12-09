@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Save Your Breath - Eco Survival Game</title>
+    <!-- Tailwind CSS for responsive UI overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Fredoka for friendly, legible game typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Game Styling & Animations */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1b2e1e;
+        }
+
+        /* Responsive Canvas Container */
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #2d4c32 0%, #162619 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Tactile 3D-style Game Buttons */
+        .game-btn {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            border: 3px solid #14532d;
+            border-radius: 16px;
+            box-shadow: 0 6px 0 #14532d, 0 10px 15px rgba(0,0,0,0.3);
+            color: #ffffff;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.4);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+
+        .game-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #14532d, 0 12px 18px rgba(0,0,0,0.35);
+        }
+
+        .game-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #14532d, 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .game-btn:disabled {
+            background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
+            border-color: #374151;
+            box-shadow: 0 4px 0 #374151;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .btn-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border-color: #78350f;
+            box-shadow: 0 6px 0 #78350f, 0 10px 15px rgba(0,0,0,0.3);
+        }
+        .btn-amber:hover:not(:disabled) {
+            box-shadow: 0 8px 0 #78350f, 0 12px 18px rgba(0,0,0,0.35);
+        }
+        .btn-amber:active:not(:disabled) {
+            box-shadow: 0 2px 0 #78350f;
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border-color: #0c4a6e;
+            box-shadow: 0 6px 0 #0c4a6e, 0 10px 15px rgba(0,0,0,0.3);
+        }
+        .btn-blue:hover:not(:disabled) {
+            box-shadow: 0 8px 0 #0c4a6e, 0 12px 18px rgba(0,0,0,0.35);
+        }
+        .btn-blue:active:not(:disabled) {
+            box-shadow: 0 2px 0 #0c4a6e;
+        }
+
+        .btn-purple {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+            border-color: #4c1d95;
+            box-shadow: 0 6px 0 #4c1d95, 0 10px 15px rgba(0,0,0,0.3);
+        }
+
+        /* El Nino Heat Pulse Overlay */
+        @keyframes heatPulse {
+            0%, 100% { box-shadow: inset 0 0 50px rgba(234, 88, 12, 0.45); }
+            50% { box-shadow: inset 0 0 95px rgba(220, 38, 38, 0.7); }
+        }
+        .el-nino-vignette {
+            animation: heatPulse 2s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background: rgba(15, 23, 18, 0.82);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Custom Scrollbar for Shop/Instructions */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4ade80;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Main Interactive Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- El Nino Visual Warning Vignette -->
+    <div id="heatOverlay" class="fixed inset-0 el-nino-vignette hidden z-10"></div>
+
+    <!-- TOP HUD BAR -->
+    <div id="topHud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
+        <!-- Left: Lives & Breath/Hydration Meter -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-stone-900/90 border-2 border-emerald-600/70 rounded-2xl px-3 py-2 shadow-lg pointer-events-auto">
+            <div id="livesDisplay" class="flex items-center gap-1 text-lg sm:text-xl" title="Lives Remaining">
+                ❤️❤️❤️
+            </div>
+            <div class="h-6 w-0.5 bg-stone-700"></div>
+            <div class="flex flex-col w-28 sm:w-36">
+                <div class="flex justify-between text-xs font-bold text-sky-300 mb-0.5">
+                    <span>💨 BREATH</span>
+                    <span id="breathText">100%</span>
+                </div>
+                <div class="w-full h-3 bg-stone-800 rounded-full overflow-hidden border border-stone-600">
+                    <div id="breathBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Mission & Timer -->
+        <div class="flex items-center gap-3 bg-stone-900/90 border-2 border-amber-500/80 rounded-2xl px-4 py-2 shadow-lg pointer-events-auto">
+            <div class="text-center">
+                <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold" id="missionSeasonLabel">Mission 1 • Mild Season</div>
+                <div class="text-sm sm:text-base font-bold text-white flex items-center justify-center gap-2">
+                    <span>🌱 <span id="plantedCount">0</span>/<span id="targetCount">5</span></span>
+                    <span class="text-stone-500">|</span>
+                    <span id="timerDisplay" class="text-emerald-400">⏱️ 35s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Points & Supply Shop Trigger -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-stone-900/90 border-2 border-yellow-500/80 rounded-2xl px-3 py-2 shadow-lg flex items-center gap-2">
+                <span class="text-lg">🪙</span>
+                <div>
+                    <div class="text-[10px] text-yellow-300 font-bold uppercase leading-none">Points</div>
+                    <div id="pointsDisplay" class="text-base sm:text-lg font-bold text-white leading-tight">0</div>
+                </div>
+            </div>
+            <button id="openShopBtn" class="game-btn btn-amber px-3 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5" title="Trade Points for El Niño Supplies">
+                <span>🎒</span>
+                <span class="hidden sm:inline">Supplies</span>
+            </button>
+            <button id="soundToggleBtn" class="game-btn px-3 py-2 text-base font-bold" title="Toggle Sound">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- BOTTOM ACTION & INVENTORY BAR (Outside central play area, easy thumb access) -->
+    <div id="bottomControls" class="fixed bottom-3 left-0 right-0 z-20 px-3 flex items-end justify-between pointer-events-none hidden">
+        <!-- Touch D-Pad (Visible on touch devices / small screens, also clickable) -->
+        <div class="grid grid-cols-3 gap-1.5 w-36 h-36 sm:w-40 sm:h-40 pointer-events-auto opacity-90">
+            <div></div>
+            <button data-dir="up" class="dpad-btn bg-stone-800/85 active:bg-emerald-600 border-2 border-stone-500 rounded-xl flex items-center justify-center text-white text-xl shadow-md">▲</button>
+            <div></div>
+            <button data-dir="left" class="dpad-btn bg-stone-800/85 active:bg-emerald-600 border-2 border-stone-500 rounded-xl flex items-center justify-center text-white text-xl shadow-md">◀</button>
+            <div class="bg-stone-900/60 rounded-xl flex items-center justify-center text-xs text-stone-400">WALK</div>
+            <button data-dir="right" class="dpad-btn bg-stone-800/85 active:bg-emerald-600 border-2 border-stone-500 rounded-xl flex items-center justify-center text-white text-xl shadow-md">▶</button>
+            <div></div>
+            <button data-dir="down" class="dpad-btn bg-stone-800/85 active:bg-emerald-600 border-2 border-stone-500 rounded-xl flex items-center justify-center text-white text-xl shadow-md">▼</button>
+            <div></div>
+        </div>
+
+        <!-- Quick Supply Slots (Center Bottom) -->
+        <div class="flex items-center gap-2 bg-stone-900/90 border-2 border-stone-600 p-2 rounded-2xl shadow-xl pointer-events-auto mb-1">
+            <button id="useWaterBtn" class="game-btn btn-blue px-2.5 py-2 flex flex-col items-center min-w-[62px] sm:min-w-[74px]" title="Use Water Canteen (Restores Breath & Cools Heat)">
+                <span class="text-lg sm:text-xl">💧</span>
+                <span class="text-[11px] font-bold">Water (<span id="invWater">1</span>)</span>
+            </button>
+            <button id="useHatBtn" class="game-btn btn-amber px-2.5 py-2 flex flex-col items-center min-w-[62px] sm:min-w-[74px]" title="Use Sun Hat / Parasol (Shields against El Niño for 12s)">
+                <span class="text-lg sm:text-xl">👒</span>
+                <span class="text-[11px] font-bold">Shield (<span id="invHat">0</span>)</span>
+            </button>
+            <button id="useFertilizerBtn" class="game-btn px-2.5 py-2 flex flex-col items-center min-w-[62px] sm:min-w-[74px]" title="Use Turbo Seeds (Instant Plant + Double Points for 10s)">
+                <span class="text-lg sm:text-xl">⚡</span>
+                <span class="text-[11px] font-bold">Turbo (<span id="invTurbo">0</span>)</span>
+            </button>
+        </div>
+
+        <!-- Primary Action Button: Dig & Plant -->
+        <div class="pointer-events-auto mb-1">
+            <button id="plantActionBtn" class="game-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full flex flex-col items-center justify-center border-4 border-emerald-950 shadow-2xl">
+                <span class="text-2xl sm:text-3xl">⛏️🌱</span>
+                <span class="text-xs sm:text-sm font-bold tracking-wide mt-0.5">PLANT!</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== OVERLAYS & MODALS ==================== -->
+
+    <!-- 1. START SCREEN MODAL -->
+    <div id="startModal" class="fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-emerald-900 to-stone-900 border-4 border-emerald-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div class="inline-block bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-3">
+                Eco-Survival Adventure
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-bold text-white drop-shadow-md mb-2">
+                🌱 Save Your Breath
+            </h1>
+            <p class="text-emerald-200 text-sm sm:text-base mb-5">
+                Armed with your trusty <b>shovel</b> and <b>seeds</b>, race the clock to reforest barren land before scorching <b>El Niño</b> heatwaves take your breath away!
+            </p>
+
+            <div class="bg-stone-950/60 border border-emerald-700/50 rounded-2xl p-4 text-left text-xs sm:text-sm text-stone-200 space-y-2 mb-6">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-base">⛏️</span>
+                    <span><b>Dig & Plant (+5 Pts):</b> Move to empty soil patches and hold/tap <b>PLANT</b> (or <b>Spacebar</b>) before time runs out.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-base">🔥</span>
+                    <span><b>Survive El Niño:</b> Every few missions, extreme heat drains your breath fast! Trade points for <b>Water, Sun Shields, & Turbo Seeds</b>.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-base">🎁</span>
+                    <span><b>Mystery Boxes & Elixirs:</b> Spot supply crates on the field—or find a rare <b>Wishing Elixir</b> to grant any wish!</span>
+                </div>
+            </div>
+
+            <button id="startGameBtn" class="game-btn w-full py-4 text-xl font-bold tracking-wide">
+                ▶ START PLANTING
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. SUPPLY TRADE SHOP MODAL -->
+    <div id="shopModal" class="fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4 hidden">
+        <div class="bg-gradient-to-b from-stone-800 to-stone-950 border-4 border-amber-500 rounded-3xl max-w-md w-full p-6 text-white shadow-2xl">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-amber-400">🎒 El Niño Supply Outpost</h2>
+                    <p class="text-xs text-stone-300">Trade your tree-planting points for survival gear</p>
+                </div>
+                <div class="bg-stone-900 border border-yellow-500 px-3 py-1.5 rounded-xl text-right">
+                    <div class="text-[10px] text-yellow-400 font-bold">YOUR POINTS</div>
+                    <div id="shopPointsDisplay" class="text-lg font-bold">0 🪙</div>
+                </div>
+            </div>
+
+            <div class="space-y-3 mb-6">
+                <!-- Item 1: Water Canteen -->
+                <div class="bg-stone-900/90 border border-sky-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl bg-sky-950 p-2.5 rounded-xl border border-sky-500/50">💧</div>
+                        <div>
+                            <div class="font-bold text-sky-300">Cool Water Canteen</div>
+                            <div class="text-xs text-stone-400">Restores +50% Breath immediately during heat.</div>
+                        </div>
+                    </div>
+                    <button data-buy="water" data-cost="10" class="buy-btn game-btn btn-blue px-3 py-2 text-xs font-bold whitespace-nowrap">
+                        10 🪙
+                    </button>
+                </div>
+
+                <!-- Item 2: Sun Shield Hat -->
+                <div class="bg-stone-900/90 border border-amber-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl bg-amber-950 p-2.5 rounded-xl border border-amber-500/50">👒</div>
+                        <div>
+                            <div class="font-bold text-amber-300">UV Sun Shield</div>
+                            <div class="text-xs text-stone-400">Blocks El Niño heat drain & boosts speed for 12s.</div>
+                        </div>
+                    </div>
+                    <button data-buy="hat" data-cost="15" class="buy-btn game-btn btn-amber px-3 py-2 text-xs font-bold whitespace-nowrap">
+                        15 🪙
+                    </button>
+                </div>
+
+                <!-- Item 3: Turbo Sprout Pack -->
+                <div class="bg-stone-900/90 border border-emerald-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl bg-emerald-950 p-2.5 rounded-xl border border-emerald-500/50">⚡</div>
+                        <div>
+                            <div class="font-bold text-emerald-300">Turbo Compost</div>
+                            <div class="text-xs text-stone-400">Instant digging & 2x Points per tree for 10s!</div>
+                        </div>
+                    </div>
+                    <button data-buy="turbo" data-cost="20" class="buy-btn game-btn px-3 py-2 text-xs font-bold whitespace-nowrap">
+                        20 🪙
+                    </button>
+                </div>
+
+                <!-- Item 4: Extra Life / Breath Tank -->
+                <div class="bg-stone-900/90 border border-rose-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl bg-rose-950 p-2.5 rounded-xl border border-rose-500/50">❤️</div>
+                        <div>
+                            <div class="font-bold text-rose-300">Emergency Heart</div>
+                            <div class="text-xs text-stone-400">Restores +1 Life (Max 5 hearts).</div>
+                        </div>
+                    </div>
+                    <button data-buy="heart" data-cost="30" class="buy-btn game-btn btn-purple px-3 py-2 text-xs font-bold whitespace-nowrap">
+                        30 🪙
+                    </button>
+                </div>
+            </div>
+
+            <button id="closeShopBtn" class="game-btn w-full py-3 text-base font-bold">
+                ✔ BACK TO FIELD
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. WISHING ELIXIR MODAL ("Grant you what you wish for") -->
+    <div id="elixirModal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 hidden">
+        <div class="bg-gradient-to-b from-purple-950 via-indigo-950 to-stone-950 border-4 border-fuchsia-400 rounded-3xl max-w-md w-full p-6 text-center text-white shadow-2xl">
+            <div class="text-5xl mb-2 animate-bounce">🧪✨</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-fuchsia-300 mb-1">You Found a Wishing Elixir!</h2>
+            <p class="text-xs sm:text-sm text-purple-200 mb-5">
+                The ancient forest spirit offers to grant <b>one wish</b> to help you survive and reforest the land:
+            </p>
+
+            <div class="space-y-3">
+                <button data-wish="life" class="wish-btn game-btn btn-purple w-full p-3.5 text-left flex items-center gap-3">
+                    <span class="text-2xl">💖</span>
+                    <div>
+                        <div class="font-bold text-base">Wish for Vitality</div>
+                        <div class="text-xs text-purple-100">Gain +1 Extra Life & Full 100% Breath!</div>
+                    </div>
+                </button>
+
+                <button data-wish="rain" class="wish-btn game-btn btn-blue w-full p-3.5 text-left flex items-center gap-3">
+                    <span class="text-2xl">🌧️</span>
+                    <div>
+                        <div class="font-bold text-base">Wish for Monsoon Rain</div>
+                        <div class="text-xs text-sky-100">Ends El Niño heat immediately & adds +20s Time!</div>
+                    </div>
+                </button>
+
+                <button data-wish="forest" class="wish-btn game-btn w-full p-3.5 text-left flex items-center gap-3">
+                    <span class="text-2xl">🌳</span>
+                    <div>
+                        <div class="font-bold text-base">Wish for Instant Grove</div>
+                        <div class="text-xs text-emerald-100">Auto-plants 3 trees right now & grants +25 Points!</div>
+                    </div>
+                </button>
+
+                <button data-wish="supplies" class="wish-btn game-btn btn-amber w-full p-3.5 text-left flex items-center gap-3">
+                    <span class="text-2xl">🎒</span>
+                    <div>
+                        <div class="font-bold text-base">Wish for Full Backpack</div>
+                        <div class="text-xs text-amber-100">Receive +2 Water, +2 Sun Shields, & +2 Turbo!</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MISSION RESULT / GAME OVER MODAL -->
+    <div id="resultModal" class="fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4 hidden">
+        <div class="bg-gradient-to-b from-stone-800 to-stone-950 border-4 border-emerald-500 rounded-3xl max-w-md w-full p-6 text-center text-white shadow-2xl" id="resultCard">
+            <div id="resultIcon" class="text-5xl mb-2">🌳</div>
+            <h2 id="resultTitle" class="text-3xl font-bold text-emerald-400 mb-2">Mission Complete!</h2>
+            <p id="resultMessage" class="text-sm text-stone-300 mb-5">You planted all required trees before time ran out!</p>
+
+            <div class="bg-stone-900/90 border border-stone-700 rounded-2xl p-4 mb-6 grid grid-cols-2 gap-3 text-center">
+                <div>
+                    <div class="text-xs text-stone-400 uppercase">Total Trees</div>
+                    <div id="statTotalTrees" class="text-xl font-bold text-emerald-400">0</div>
+                </div>
+                <div>
+                    <div class="text-xs text-stone-400 uppercase">Points Bank</div>
+                    <div id="statPoints" class="text-xl font-bold text-yellow-400">0 🪙</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="resultShopBtn" class="game-btn btn-amber flex-1 py-3.5 text-base font-bold">
+                    🎒 Trade Supplies
+                </button>
+                <button id="nextMissionBtn" class="game-btn flex-1 py-3.5 text-base font-bold">
+                    Next Mission ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * SAVE YOUR BREATH - Eco-Survival Tree Planting Game
+ * Complete single-file implementation with procedural Web Audio (Tone.js),
+ * responsive HTML5 Canvas rendering, El Niño weather cycles, supply trading,
+ * mystery supply crates, and wishing elixirs.
+ */
+
+// ==================== SOUND SYNTHESIZER (Tone.js) ====================
+class SoundFX {
+    constructor() {
+        this.enabled = true;
+        this.initialized = false;
+    }
+
+    async init() {
+        if (this.initialized) return;
+        try {
+            await Tone.start();
+            this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            this.synth.volume.value = -8;
+            this.initialized = true;
+        } catch (e) {
+            console.warn("Audio init deferred:", e);
+        }
+    }
+
+    playDig() {
+        if (!this.enabled || !this.initialized) return;
+        this.synth.triggerAttackRelease("C3", "16n");
+    }
+
+    playPlant() {
+        if (!this.enabled || !this.initialized) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease("E4", "16n", now);
+        this.synth.triggerAttackRelease("G4", "16n", now + 0.08);
+        this.synth.triggerAttackRelease("C5", "8n", now + 0.16);
+    }
+
+    playCrate() {
+        if (!this.enabled || !this.initialized) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease("F4", "16n", now);
+        this.synth.triggerAttackRelease("A4", "16n", now + 0.07);
+        this.synth.triggerAttackRelease("D5", "8n", now + 0.14);
+    }
+
+    playElixir() {
+        if (!this.enabled || !this.initialized) return;
+        const now = Tone.now();
+        ["C5", "E5", "G5", "B5", "C6"].forEach((note, idx) => {
+            this.synth.triggerAttackRelease(note, "16n", now + idx * 0.07);
+        });
+    }
+
+    playSupplyUse() {
+        if (!this.enabled || !this.initialized) return;
+        this.synth.triggerAttackRelease(["G4", "B4"], "8n");
+    }
+
+    playDamage() {
+        if (!this.enabled || !this.initialized) return;
+        const now = Tone.now();
+        this.synth.triggerAttackRelease("E3", "8n", now);
+        this.synth.triggerAttackRelease("Bb2", "4n", now + 0.12);
+    }
+
+    playWin() {
+        if (!this.enabled || !this.initialized) return;
+        const now = Tone.now();
+        ["C4", "E4", "G4", "C5"].forEach((n, i) => {
+            this.synth.triggerAttackRelease(n, "8n", now + i * 0.1);
+        });
+    }
+}
+
+const sfx = new SoundFX();
+
+// ==================== GAME STATE & CONFIGURATION ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const STATE = {
+    screen: 'START', // START, PLAYING, PAUSED, ELIXIR, RESULT, GAMEOVER
+    mission: 1,
+    lives: 3,
+    maxLives: 5,
+    points: 0,
+    totalTreesPlanted: 0,
+    plantedThisMission: 0,
+    targetThisMission: 5,
+    timeLeft: 35,
+    maxTime: 35,
+    isElNino: false,
+    breath: 100, // 0 to 100
+    inventory: {
+        water: 1,
+        hat: 0,
+        turbo: 0
+    },
+    buffs: {
+        hatTimer: 0,   // Seconds remaining of UV Sun Shield
+        turboTimer: 0  // Seconds remaining of Instant Dig + 2x Points
+    },
+    player: {
+        x: 0,
+        y: 0,
+        radius: 18,
+        speed: 240,
+        facing: 1, // 1 right, -1 left
+        walkCycle: 0,
+        isDigging: false,
+        digProgress: 0,
+        targetSpot: null
+    },
+    spots: [],       // Empty soil patches & planted trees
+    pickups: [],     // Mystery Supply Boxes & Wishing Elixirs
+    particles: [],   // Dirt, leaves, sparkles, sweat drops
+    floatingTexts: [],
+    keys: {},
+    touchDir: { x: 0, y: 0 },
+    lastTimestamp: 0,
+    pickupSpawnTimer: 6
+};
+
+// ==================== RESIZE HANDLING ====================
+function resizeCanvas() {
+    const oldW = canvas.width || window.innerWidth;
+    const oldH = canvas.height || window.innerHeight;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Keep player and spots proportionally inside bounds on resize
+    if (STATE.screen !== 'START' && oldW > 0 && oldH > 0) {
+        const scaleX = canvas.width / oldW;
+        const scaleY = canvas.height / oldH;
+        STATE.player.x = Math.max(40, Math.min(canvas.width - 40, STATE.player.x * scaleX));
+        STATE.player.y = Math.max(90, Math.min(canvas.height - 130, STATE.player.y * scaleY));
+        STATE.spots.forEach(s => {
+            s.x = Math.max(50, Math.min(canvas.width - 50, s.x * scaleX));
+            s.y = Math.max(100, Math.min(canvas.height - 140, s.y * scaleY));
+        });
+        STATE.pickups.forEach(p => {
+            p.x = Math.max(50, Math.min(canvas.width - 50, p.x * scaleX));
+            p.y = Math.max(100, Math.min(canvas.height - 140, p.y * scaleY));
+        });
+    }
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ==================== HELPER EFFECTS ====================
+function addFloatingText(x, y, text, color = '#ffffff') {
+    STATE.floatingTexts.push({
+        x, y, text, color,
+        alpha: 1,
+        vy: -45,
+        life: 1.2
+    });
+}
+
+function spawnParticles(x, y, color, count = 10, speed = 90) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        STATE.particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 20,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 0.5 + Math.random() * 0.4,
+            maxLife: 0.9
+        });
+    }
+}
+
+// ==================== MISSION & FIELD GENERATION ====================
+function setupMission(missionNum) {
+    STATE.mission = missionNum;
+    STATE.plantedThisMission = 0;
+    // Scale target trees & timer
+    STATE.targetThisMission = Math.min(14, 4 + missionNum);
+    STATE.maxTime = Math.max(25, 38 - Math.floor(missionNum * 0.8));
+    STATE.timeLeft = STATE.maxTime;
+
+    // El Niño triggers on Mission 2, 4, 5, 7, etc. (or every even/intense mission)
+    STATE.isElNino = (missionNum >= 2 && (missionNum % 2 === 0 || missionNum % 3 === 0));
+    STATE.breath = Math.min(100, STATE.breath + 35); // Partial breath recovery between missions
+
+    // Reset player to center
+    STATE.player.x = canvas.width / 2;
+    STATE.player.y = canvas.height / 2;
+    STATE.player.isDigging = false;
+    STATE.player.digProgress = 0;
+
+    // Generate empty planting spots (more spots than target so player has choices)
+    STATE.spots = [];
+    const totalSpots = STATE.targetThisMission + 4;
+    const padX = Math.max(70, canvas.width * 0.1);
+    const padTop = 110;
+    const padBottom = 165;
+
+    for (let i = 0; i < totalSpots; i++) {
+        let sx, sy, valid, attempts = 0;
+        do {
+            valid = true;
+            sx = padX + Math.random() * (canvas.width - padX * 2);
+            sy = padTop + Math.random() * Math.max(120, canvas.height - padTop - padBottom);
+
+            // Avoid center spawn
+            if (Math.hypot(sx - STATE.player.x, sy - STATE.player.y) < 75) valid = false;
+
+            // Avoid overlapping other spots
+            for (const other of STATE.spots) {
+                if (Math.hypot(sx - other.x, sy - other.y) < 68) {
+                    valid = false;
+                    break;
+                }
+            }
+            attempts++;
+        } while (!valid && attempts < 60);
+
+        STATE.spots.push({
+            x: sx,
+            y: sy,
+            radius: 24,
+            planted: false,
+            treeScale: 0,
+            treeType: Math.floor(Math.random() * 3)
+        });
+    }
+
+    // Spawn 1 initial mystery box on the field
+    STATE.pickups = [];
+    spawnPickup('box');
+    STATE.pickupSpawnTimer = 7;
+
+    // Toggle El Niño visual alert
+    const heatOverlay = document.getElementById('heatOverlay');
+    if (STATE.isElNino) {
+        heatOverlay.classList.remove('hidden');
+        addFloatingText(canvas.width / 2, canvas.height / 2 - 50, "🔥 EL NIÑO HEATWAVE! WATCH YOUR BREATH!", "#fb923c");
+    } else {
+        heatOverlay.classList.add('hidden');
+        addFloatingText(canvas.width / 2, canvas.height / 2 - 50, `🌱 MISSION ${missionNum}: PLANT ${STATE.targetThisMission} TREES!`, "#4ade80");
+    }
+
+    STATE.screen = 'PLAYING';
+    updateHUD();
+}
+
+function spawnPickup(forcedType = null) {
+    if (STATE.pickups.length >= 2) return;
+    const padX = 80;
+    const padTop = 115;
+    const padBottom = 170;
+    const px = padX + Math.random() * Math.max(100, canvas.width - padX * 2);
+    const py = padTop + Math.random() * Math.max(100, canvas.height - padTop - padBottom);
+
+    // 72% Mystery Supply Box, 28% Rare Wishing Elixir
+    const type = forcedType || (Math.random() < 0.72 ? 'box' : 'elixir');
+    STATE.pickups.push({
+        x: px,
+        y: py,
+        type,
+        bobOffset: Math.random() * Math.PI * 2,
+        life: 16 // Disappears if not collected in 16s
+    });
+}
+
+// ==================== UI & HUD UPDATES ====================
+function updateHUD() {
+    // Hearts
+    let heartsStr = '';
+    for (let i = 0; i < STATE.lives; i++) heartsStr += '❤️';
+    if (STATE.lives <= 0) heartsStr = '💔';
+    document.getElementById('livesDisplay').textContent = heartsStr;
+
+    // Breath bar
+    const bVal = Math.max(0, Math.round(STATE.breath));
+    document.getElementById('breathText').textContent = `${bVal}%`;
+    const bar = document.getElementById('breathBar');
+    bar.style.width = `${bVal}%`;
+    if (bVal < 30) {
+        bar.className = 'h-full bg-gradient-to-r from-red-600 to-orange-500 transition-all duration-150';
+    } else if (STATE.isElNino) {
+        bar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150';
+    } else {
+        bar.className = 'h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150';
+    }
+
+    // Mission info
+    const seasonLabel = document.getElementById('missionSeasonLabel');
+    if (STATE.isElNino) {
+        seasonLabel.textContent = `Mission ${STATE.mission} • 🔥 EL NIÑO ALERT`;
+        seasonLabel.className = 'text-[11px] uppercase tracking-wider text-orange-400 font-bold animate-pulse';
+    } else {
+        seasonLabel.textContent = `Mission ${STATE.mission} • Breezy Season`;
+        seasonLabel.className = 'text-[11px] uppercase tracking-wider text-emerald-300 font-bold';
+    }
+
+    document.getElementById('plantedCount').textContent = STATE.plantedThisMission;
+    document.getElementById('targetCount').textContent = STATE.targetThisMission;
+
+    const tDisplay = document.getElementById('timerDisplay');
+    const ceilTime = Math.max(0, Math.ceil(STATE.timeLeft));
+    tDisplay.textContent = `⏱️ ${ceilTime}s`;
+    tDisplay.className = ceilTime <= 8 ? 'text-rose-400 animate-pulse' : 'text-emerald-400';
+
+    // Points & Inventory
+    document.getElementById('pointsDisplay').textContent = STATE.points;
+    document.getElementById('shopPointsDisplay').textContent = `${STATE.points} 🪙`;
+    document.getElementById('invWater').textContent = STATE.inventory.water;
+    document.getElementById('invHat').textContent = STATE.inventory.hat;
+    document.getElementById('invTurbo').textContent = STATE.inventory.turbo;
+
+    // Enable/disable quick supply buttons
+    document.getElementById('useWaterBtn').disabled = STATE.inventory.water <= 0;
+    document.getElementById('useHatBtn').disabled = STATE.inventory.hat <= 0;
+    document.getElementById('useFertilizerBtn').disabled = STATE.inventory.turbo <= 0;
+
+    // Update Shop Buy Buttons
+    document.querySelectorAll('.buy-btn').forEach(btn => {
+        const cost = parseInt(btn.dataset.cost, 10);
+        const item = btn.dataset.buy;
+        const maxHeartsReached = (item === 'heart' && STATE.lives >= STATE.maxLives);
+        btn.disabled = STATE.points < cost || maxHeartsReached;
+        if (maxHeartsReached) btn.textContent = 'MAX';
+        else btn.textContent = `${cost} 🪙`;
+    });
+}
+
+// ==================== PLAYER ACTIONS & SUPPLIES ====================
+function startPlantingAction() {
+    if (STATE.screen !== 'PLAYING') return;
+    // Find nearest unplanted spot within reach
+    let nearest = null;
+    let minDist = 56;
+    for (const spot of STATE.spots) {
+        if (!spot.planted) {
+            const d = Math.hypot(STATE.player.x - spot.x, STATE.player.y - spot.y);
+            if (d < minDist) {
+                minDist = d;
+                nearest = spot;
+            }
+        }
+    }
+
+    if (nearest) {
+        STATE.player.isDigging = true;
+        STATE.player.targetSpot = nearest;
+        // Turbo buff makes planting almost instantaneous!
+        if (STATE.buffs.turboTimer > 0) {
+            completePlanting(nearest);
+        } else {
+            sfx.playDig();
+        }
+    } else {
+        addFloatingText(STATE.player.x, STATE.player.y - 28, "Move to empty soil!", "#cbd5e1");
+    }
+}
+
+function stopPlantingAction() {
+    STATE.player.isDigging = false;
+    STATE.player.digProgress = 0;
+    STATE.player.targetSpot = null;
+}
+
+function completePlanting(spot) {
+    if (!spot || spot.planted) return;
+    spot.planted = true;
+    spot.treeScale = 0.1;
+    STATE.player.isDigging = false;
+    STATE.player.digProgress = 0;
+    STATE.player.targetSpot = null;
+
+    // Every time you plant you get 5 points (10 with Turbo!)
+    const earned = STATE.buffs.turboTimer > 0 ? 10 : 5;
+    STATE.points += earned;
+    STATE.plantedThisMission++;
+    STATE.totalTreesPlanted++;
+
+    // Trees release fresh oxygen! Restores a tiny bit of breath (+8%)
+    STATE.breath = Math.min(100, STATE.breath + 8);
+
+    sfx.playPlant();
+    spawnParticles(spot.x, spot.y, '#4ade80', 14, 110);
+    spawnParticles(spot.x, spot.y, '#92400e', 8, 70);
+    addFloatingText(spot.x, spot.y - 25, `+${earned} PTS! 🌱`, '#fde047');
+
+    updateHUD();
+
+    // Check Mission Victory
+    if (STATE.plantedThisMission >= STATE.targetThisMission) {
+        handleMissionEnd(true, "You reforested the zone in time and saved your breath!");
+    }
+}
+
+function useWater() {
+    if (STATE.inventory.water <= 0 || STATE.screen !== 'PLAYING') return;
+    STATE.inventory.water--;
+    STATE.breath = Math.min(100, STATE.breath + 50);
+    sfx.playSupplyUse();
+    spawnParticles(STATE.player.x, STATE.player.y, '#38bdf8', 16, 100);
+    addFloatingText(STATE.player.x, STATE.player.y - 30, "💧 +50% BREATH!", "#38bdf8");
+    updateHUD();
+}
+
+function useHat() {
+    if (STATE.inventory.hat <= 0 || STATE.screen !== 'PLAYING') return;
+    STATE.inventory.hat--;
+    STATE.buffs.hatTimer = 12;
+    sfx.playSupplyUse();
+    spawnParticles(STATE.player.x, STATE.player.y, '#fbbf24', 16, 100);
+    addFloatingText(STATE.player.x, STATE.player.y - 30, "👒 SUN SHIELD ACTIVE (12s)!", "#fbbf24");
+    updateHUD();
+}
+
+function useTurbo() {
+    if (STATE.inventory.turbo <= 0 || STATE.screen !== 'PLAYING') return;
+    STATE.inventory.turbo--;
+    STATE.buffs.turboTimer = 10;
+    sfx.playSupplyUse();
+    spawnParticles(STATE.player.x, STATE.player.y, '#4ade80', 18, 120);
+    addFloatingText(STATE.player.x, STATE.player.y - 30, "⚡ TURBO DIG & 2X PTS (10s)!", "#4ade80");
+    updateHUD();
+}
+
+// ==================== MISSION OUTCOMES & MODALS ====================
+function handleMissionEnd(success, reasonText) {
+    STATE.screen = 'RESULT';
+    stopPlantingAction();
+
+    const modal = document.getElementById('resultModal');
+    const card = document.getElementById('resultCard');
+    const icon = document.getElementById('resultIcon');
+    const title = document.getElementById('resultTitle');
+    const msg = document.getElementById('resultMessage');
+    const nextBtn = document.getElementById('nextMissionBtn');
+    const shopBtn = document.getElementById('resultShopBtn');
+
+    document.getElementById('statTotalTrees').textContent = STATE.totalTreesPlanted;
+    document.getElementById('statPoints').textContent = `${STATE.points} 🪙`;
+
+    if (success) {
+        sfx.playWin();
+        card.className = "bg-gradient-to-b from-emerald-950 to-stone-950 border-4 border-emerald-400 rounded-3xl max-w-md w-full p-6 text-center text-white shadow-2xl";
+        icon.textContent = "🌳🎉";
+        title.textContent = `Mission ${STATE.mission} Complete!`;
+        title.className = "text-3xl font-bold text-emerald-400 mb-2";
+        msg.textContent = reasonText;
+        nextBtn.textContent = `Mission ${STATE.mission + 1} ▶`;
+        shopBtn.classList.remove('hidden');
+    } else {
+        // Lose a life when failing a mission or running out of breath!
+        STATE.lives--;
+        sfx.playDamage();
+        updateHUD();
+
+        if (STATE.lives <= 0) {
+            card.className = "bg-gradient-to-b from-rose-950 to-stone-950 border-4 border-rose-500 rounded-3xl max-w-md w-full p-6 text-center text-white shadow-2xl";
+            icon.textContent = "🍂💔";
+            title.textContent = "Out of Breath!";
+            title.className = "text-3xl font-bold text-rose-400 mb-2";
+            msg.textContent = `${reasonText} You have no lives left. Try again to protect the earth!`;
+            nextBtn.textContent = "🔄 Play Again";
+            shopBtn.classList.add('hidden');
+        } else {
+            card.className = "bg-gradient-to-b from-amber-950 to-stone-950 border-4 border-amber-500 rounded-3xl max-w-md w-full p-6 text-center text-white shadow-2xl";
+            icon.textContent = "😓💔";
+            title.textContent = "Mission Failed (-1 ❤️)";
+            title.className = "text-3xl font-bold text-amber-400 mb-2";
+            msg.textContent = `${reasonText} You lost a life, but keep looking for Supply Boxes & Wishing Elixirs!`;
+            nextBtn.textContent = `Retry Mission ${STATE.mission} ▶`;
+            shopBtn.classList.remove('hidden');
+        }
+    }
+
+    modal.classList.remove('hidden');
+}
+
+// ==================== GAME LOOP UPDATE ====================
+function update(dt) {
+    if (STATE.screen !== 'PLAYING') return;
+
+    // 1. Timer countdown
+    STATE.timeLeft -= dt;
+    if (STATE.timeLeft <= 0) {
+        STATE.timeLeft = 0;
+        handleMissionEnd(false, "Time ran out before you finished planting all trees!");
+        return;
+    }
+
+    // 2. Active Buffs countdown
+    if (STATE.buffs.hatTimer > 0) STATE.buffs.hatTimer = Math.max(0, STATE.buffs.hatTimer - dt);
+    if (STATE.buffs.turboTimer > 0) STATE.buffs.turboTimer = Math.max(0, STATE.buffs.turboTimer - dt);
+
+    // 3. Breath / Stamina mechanics (El Niño drains breath rapidly unless shielded!)
+    let breathDrain = STATE.isElNino ? 6.2 : 1.4;
+    if (STATE.buffs.hatTimer > 0) breathDrain = 0; // UV Sun Shield protects completely!
+    if (STATE.player.isDigging) breathDrain += 1.5;
+
+    STATE.breath -= breathDrain * dt;
+    if (STATE.breath <= 0) {
+        STATE.breath = 0;
+        handleMissionEnd(false, "The scorching El Niño heat took your breath away!");
+        return;
+    }
+
+    // 4. Player Movement
+    let dx = STATE.touchDir.x;
+    let dy = STATE.touchDir.y;
+    if (STATE.keys['ArrowLeft'] || STATE.keys['KeyA']) dx -= 1;
+    if (STATE.keys['ArrowRight'] || STATE.keys['KeyD']) dx += 1;
+    if (STATE.keys['ArrowUp'] || STATE.keys['KeyW']) dy -= 1;
+    if (STATE.keys['ArrowDown'] || STATE.keys['KeyS']) dy += 1;
+
+    if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len;
+        dy /= len;
+
+        // Moving cancels manual digging if player walks away
+        if (STATE.player.isDigging && STATE.player.targetSpot) {
+            const distToTarget = Math.hypot(STATE.player.x - STATE.player.targetSpot.x, STATE.player.y - STATE.player.targetSpot.y);
+            if (distToTarget > 58) stopPlantingAction();
+        }
+
+        const speedBoost = STATE.buffs.hatTimer > 0 ? 1.25 : 1.0;
+        STATE.player.x += dx * STATE.player.speed * speedBoost * dt;
+        STATE.player.y += dy * STATE.player.speed * speedBoost * dt;
+        if (dx !== 0) STATE.player.facing = dx > 0 ? 1 : -1;
+        STATE.player.walkCycle += dt * 12;
+
+        // Clamp inside playable arena
+        STATE.player.x = Math.max(35, Math.min(canvas.width - 35, STATE.player.x));
+        STATE.player.y = Math.max(95, Math.min(canvas.height - 140, STATE.player.y));
+    }
+
+    // 5. Digging & Planting Progress
+    if (STATE.player.isDigging && STATE.player.targetSpot) {
+        STATE.player.digProgress += dt * 1.45; // ~0.7 seconds to dig & plant
+        if (Math.random() < 0.35) {
+            spawnParticles(STATE.player.targetSpot.x, STATE.player.targetSpot.y, '#92400e', 2, 50);
+        }
+        if (STATE.player.digProgress >= 1) {
+            completePlanting(STATE.player.targetSpot);
+        }
+    }
+
+    // 6. Animate newly planted trees growing
+    STATE.spots.forEach(s => {
+        if (s.planted && s.treeScale < 1) {
+            s.treeScale = Math.min(1, s.treeScale + dt * 3.5);
+        }
+    });
+
+    // 7. Pickups (Supply Boxes & Wishing Elixirs)
+    STATE.pickupSpawnTimer -= dt;
+    if (STATE.pickupSpawnTimer <= 0) {
+        spawnPickup();
+        STATE.pickupSpawnTimer = 9 + Math.random() * 5;
+    }
+
+    for (let i = STATE.pickups.length - 1; i >= 0; i--) {
+        const p = STATE.pickups[i];
+        p.bobOffset += dt * 4;
+        p.life -= dt;
+        if (p.life <= 0) {
+            STATE.pickups.splice(i, 1);
+            continue;
+        }
+
+        // Check player collision with pickup
+        if (Math.hypot(STATE.player.x - p.x, STATE.player.y - p.y) < 42) {
+            STATE.pickups.splice(i, 1);
+            if (p.type === 'box') {
+                // Mystery Supply Box full of supplies!
+                sfx.playCrate();
+                STATE.inventory.water += 1;
+                if (Math.random() < 0.6) STATE.inventory.hat += 1;
+                else STATE.inventory.turbo += 1;
+                STATE.points += 5;
+                spawnParticles(p.x, p.y, '#fbbf24', 18, 120);
+                addFloatingText(p.x, p.y - 25, "🎁 SUPPLY BOX! +GEAR & +5 PTS!", "#fbbf24");
+            } else if (p.type === 'elixir') {
+                // Rare Wishing Elixir -> Pause and open Wish Modal!
+                sfx.playElixir();
+                spawnParticles(p.x, p.y, '#e879f9', 25, 140);
+                STATE.screen = 'ELIXIR';
+                document.getElementById('elixirModal').classList.remove('hidden');
+            }
+        }
+    }
+
+    // 8. Update Particles & Floating Texts
+    for (let i = STATE.particles.length - 1; i >= 0; i--) {
+        const pt = STATE.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 180 * dt; // Gravity
+        pt.life -= dt;
+        if (pt.life <= 0) STATE.particles.splice(i, 1);
+    }
+
+    for (let i = STATE.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = STATE.floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        ft.alpha = Math.max(0, ft.life / 1.2);
+        if (ft.life <= 0) STATE.floatingTexts.splice(i, 1);
+    }
+
+    updateHUD();
+}
+
+// ==================== CANVAS RENDERING ====================
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Ground Terrain (Shifts between lush meadow & dry El Niño cracked earth)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    if (STATE.isElNino) {
+        bgGrad.addColorStop(0, '#78350f');
+        bgGrad.addColorStop(0.5, '#92400e');
+        bgGrad.addColorStop(1, '#451a03');
+    } else {
+        bgGrad.addColorStop(0, '#1e3f20');
+        bgGrad.addColorStop(0.5, '#2b582e');
+        bgGrad.addColorStop(1, '#18331a');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle decorative ground tufts
+    ctx.fillStyle = STATE.isElNino ? 'rgba(251, 191, 36, 0.08)' : 'rgba(134, 239, 172, 0.08)';
+    for (let gx = 40; gx < canvas.width; gx += 95) {
+        for (let gy = 110; gy < canvas.height - 120; gy += 95) {
+            ctx.beginPath();
+            ctx.arc(gx + (gy % 30), gy, 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // 2. Planting Spots & Grown Trees
+    let nearestSpot = null;
+    let nearestDist = 56;
+    for (const spot of STATE.spots) {
+        if (!spot.planted) {
+            const d = Math.hypot(STATE.player.x - spot.x, STATE.player.y - spot.y);
+            if (d < nearestDist) {
+                nearestDist = d;
+                nearestSpot = spot;
+            }
+        }
+    }
+
+    for (const spot of STATE.spots) {
+        if (!spot.planted) {
+            // Empty soil patch
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(spot.x, spot.y + 4, spot.radius, spot.radius * 0.68, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#451a03';
+            ctx.fill();
+            ctx.lineWidth = (spot === nearestSpot) ? 3.5 : 2;
+            ctx.strokeStyle = (spot === nearestSpot) ? '#fde047' : '#78350f';
+            ctx.setLineDash([5, 4]);
+            ctx.stroke();
+            ctx.restore();
+
+            // Prompt ring if player is standing next to it
+            if (spot === nearestSpot && STATE.screen === 'PLAYING') {
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 12px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🌱 PLANT HERE', spot.x, spot.y - 22);
+            }
+        } else {
+            // Draw thriving tree!
+            drawTree(spot.x, spot.y, spot.treeScale, spot.treeType);
+        }
+    }
+
+    // 3. Pickups (Mystery Supply Box & Wishing Elixir)
+    for (const p of STATE.pickups) {
+        const bobY = Math.sin(p.bobOffset) * 5;
+        ctx.save();
+        ctx.translate(p.x, p.y + bobY);
+
+        // Glowing aura
+        const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+        if (p.type === 'box') {
+            aura.addColorStop(0, 'rgba(251, 191, 36, 0.7)');
+            aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        } else {
+            aura.addColorStop(0, 'rgba(232, 121, 249, 0.85)');
+            aura.addColorStop(1, 'rgba(232, 121, 249, 0)');
+        }
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Icon
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.type === 'box' ? '🎁' : '🧪', 0, 0);
+
+        ctx.font = 'bold 11px Fredoka, sans-serif';
+        ctx.fillStyle = p.type === 'box' ? '#fde047' : '#f0abfc';
+        ctx.fillText(p.type === 'box' ? 'SUPPLIES' : 'ELIXIR!', 0, -24);
+        ctx.restore();
+    }
+
+    // 4. Player Character (The Kid with Shovel & Seeds)
+    drawPlayer();
+
+    // 5. Digging Progress Bar above player
+    if (STATE.player.isDigging) {
+        const barW = 54;
+        const barH = 8;
+        const bx = STATE.player.x - barW / 2;
+        const by = STATE.player.y - 46;
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(bx, by, barW * STATE.player.digProgress, barH);
+    }
+
+    // 6. Particles
+    for (const pt of STATE.particles) {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 7. Floating Texts
+    for (const ft of STATE.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = ft.alpha;
+        ctx.font = 'bold 16px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    }
+}
+
+function drawTree(x, y, scale, variant) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trunk
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-5, -24, 10, 28);
+
+    // Foliage layers
+    const colors = variant === 0 ? ['#15803d', '#22c55e'] :
+                   variant === 1 ? ['#166534', '#4ade80'] :
+                                   ['#0f766e', '#2dd4bf'];
+
+    ctx.fillStyle = colors[0];
+    ctx.beginPath();
+    ctx.arc(0, -32, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = colors[1];
+    ctx.beginPath();
+    ctx.arc(-6, -38, 15, 0, Math.PI * 2);
+    ctx.arc(8, -36, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawPlayer() {
+    const p = STATE.player;
+    const bounce = Math.abs(Math.sin(p.walkCycle)) * 4;
+
+    ctx.save();
+    ctx.translate(p.x, p.y - bounce);
+
+    // Active Shield Aura
+    if (STATE.buffs.hatTimer > 0) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -6, 28, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 16 + bounce, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body (Eco-Planter Tunic)
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.roundRect(-10, -4, 20, 18, 6);
+    ctx.fill();
+
+    // Seed Pouch across chest
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-9, -3);
+    ctx.lineTo(9, 12);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(0, -14, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun Hat (Bigger golden straw hat if Shield buff is active!)
+    ctx.fillStyle = STATE.buffs.hatTimer > 0 ? '#f59e0b' : '#d97706';
+    ctx.beginPath();
+    ctx.ellipse(0, -21, STATE.buffs.hatTimer > 0 ? 20 : 15, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -22, 9, Math.PI, 0);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath();
+    ctx.arc(p.facing * 4, -14, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trusty Shovel in hand!
+    ctx.save();
+    const digAngle = p.isDigging ? Math.sin(Date.now() * 0.025) * 0.6 : 0.25;
+    ctx.translate(p.facing * 13, 2);
+    ctx.rotate(p.facing * digAngle);
+    // Shovel handle
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, 12);
+    ctx.stroke();
+    // Shovel metal spade
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(-5, 11);
+    ctx.lineTo(5, 11);
+    ctx.lineTo(0, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+}
+
+// ==================== MAIN ANIMATION LOOP ====================
+function gameLoop(timestamp) {
+    if (!STATE.lastTimestamp) STATE.lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - STATE.lastTimestamp) / 1000);
+    STATE.lastTimestamp = timestamp;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ==================== EVENT LISTENERS ====================
+// Keyboard Controls
+window.addEventListener('keydown', (e) => {
+    STATE.keys[e.code] = true;
+    if (e.code === 'Space' && STATE.screen === 'PLAYING' && !STATE.player.isDigging) {
+        e.preventDefault();
+        startPlantingAction();
+    }
+    if (e.code === 'Digit1') useWater();
+    if (e.code === 'Digit2') useHat();
+    if (e.code === 'Digit3') useTurbo();
+});
+
+window.addEventListener('keyup', (e) => {
+    STATE.keys[e.code] = false;
+    if (e.code === 'Space') stopPlantingAction();
+});
+
+// Touch / Click Plant Button
+const plantBtn = document.getElementById('plantActionBtn');
+plantBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    startPlantingAction();
+});
+window.addEventListener('pointerup', () => {
+    if (STATE.player.isDigging) stopPlantingAction();
+});
+
+// Touch D-Pad Controls
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const setDir = (active) => {
+        if (dir === 'up') STATE.touchDir.y = active ? -1 : 0;
+        if (dir === 'down') STATE.touchDir.y = active ? 1 : 0;
+        if (dir === 'left') STATE.touchDir.x = active ? -1 : 0;
+        if (dir === 'right') STATE.touchDir.x = active ? 1 : 0;
+    };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
+    btn.addEventListener('pointerup', (e) => { e.preventDefault(); setDir(false); });
+    btn.addEventListener('pointerleave', () => setDir(false));
+});
+
+// Direct Canvas Tap-to-Move / Tap-Spot-to-Walk-and-Plant
+canvas.addEventListener('pointerdown', (e) => {
+    if (STATE.screen !== 'PLAYING') return;
+    const rect = canvas.getBoundingClientRect();
+    const tx = e.clientX - rect.left;
+    const ty = e.clientY - rect.top;
+
+    // If tapped right next to player, dig! Otherwise nudge player toward tap
+    const dist = Math.hypot(tx - STATE.player.x, ty - STATE.player.y);
+    if (dist < 48) {
+        startPlantingAction();
+    } else {
+        const angle = Math.atan2(ty - STATE.player.y, tx - STATE.player.x);
+        STATE.player.x += Math.cos(angle) * 38;
+        STATE.player.y += Math.sin(angle) * 38;
+        STATE.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
+        STATE.player.walkCycle += 1.5;
+    }
+});
+
+// Quick Supply Buttons
+document.getElementById('useWaterBtn').addEventListener('click', useWater);
+document.getElementById('useHatBtn').addEventListener('click', useHat);
+document.getElementById('useFertilizerBtn').addEventListener('click', useTurbo);
+
+// Sound Toggle
+document.getElementById('soundToggleBtn').addEventListener('click', async () => {
+    await sfx.init();
+    sfx.enabled = !sfx.enabled;
+    document.getElementById('soundToggleBtn').textContent = sfx.enabled ? '🔊' : '🔇';
+});
+
+// Start Game Button
+document.getElementById('startGameBtn').addEventListener('click', async () => {
+    await sfx.init();
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('topHud').classList.remove('hidden');
+    document.getElementById('bottomControls').classList.remove('hidden');
+
+    // Reset full run stats
+    STATE.lives = 3;
+    STATE.points = 0;
+    STATE.totalTreesPlanted = 0;
+    STATE.breath = 100;
+    STATE.inventory = { water: 1, hat: 0, turbo: 0 };
+    STATE.buffs = { hatTimer: 0, turboTimer: 0 };
+
+    setupMission(1);
+});
+
+// Supply Shop Open / Close & Buying
+let previousScreenBeforeShop = 'PLAYING';
+function openShop(fromScreen) {
+    previousScreenBeforeShop = fromScreen;
+    STATE.screen = 'PAUSED';
+    updateHUD();
+    document.getElementById('shopModal').classList.remove('hidden');
+}
+
+document.getElementById('openShopBtn').addEventListener('click', () => {
+    if (STATE.screen === 'PLAYING') openShop('PLAYING');
+});
+
+document.getElementById('resultShopBtn').addEventListener('click', () => {
+    openShop('RESULT');
+});
+
+document.getElementById('closeShopBtn').addEventListener('click', () => {
+    document.getElementById('shopModal').classList.add('hidden');
+    STATE.screen = previousScreenBeforeShop;
+});
+
+document.querySelectorAll('.buy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const item = btn.dataset.buy;
+        const cost = parseInt(btn.dataset.cost, 10);
+        if (STATE.points < cost) return;
+
+        if (item === 'heart') {
+            if (STATE.lives >= STATE.maxLives) return;
+            STATE.points -= cost;
+            STATE.lives++;
+        } else {
+            STATE.points -= cost;
+            STATE.inventory[item]++;
+        }
+        sfx.playSupplyUse();
+        updateHUD();
+    });
+});
+
+// Wishing Elixir Choices ("grant you what you wish for")
+document.querySelectorAll('.wish-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const wish = btn.dataset.wish;
+        document.getElementById('elixirModal').classList.add('hidden');
+        STATE.screen = 'PLAYING';
+
+        if (wish === 'life') {
+            STATE.lives = Math.min(STATE.maxLives, STATE.lives + 1);
+            STATE.breath = 100;
+            addFloatingText(STATE.player.x, STATE.player.y - 35, "💖 WISH GRANTED: +1 LIFE & FULL BREATH!", "#f0abfc");
+        } else if (wish === 'rain') {
+            STATE.isElNino = false;
+            STATE.timeLeft += 20;
+            STATE.breath = 100;
+            document.getElementById('heatOverlay').classList.add('hidden');
+            addFloatingText(STATE.player.x, STATE.player.y - 35, "🌧️ WISH GRANTED: MONSOON COOLING +20s!", "#38bdf8");
+        } else if (wish === 'forest') {
+            let autoPlanted = 0;
+            for (const s of STATE.spots) {
+                if (!s.planted && autoPlanted < 3) {
+                    s.planted = true;
+                    s.treeScale = 0.2;
+                    autoPlanted++;
+                    STATE.plantedThisMission++;
+                    STATE.totalTreesPlanted++;
+                }
+            }
+            STATE.points += 25;
+            addFloatingText(STATE.player.x, STATE.player.y - 35, "🌳 WISH GRANTED: +3 TREES & +25 PTS!", "#4ade80");
+        } else if (wish === 'supplies') {
+            STATE.inventory.water += 2;
+            STATE.inventory.hat += 2;
+            STATE.inventory.turbo += 2;
+            addFloatingText(STATE.player.x, STATE.player.y - 35, "🎒 WISH GRANTED: FULL SUPPLY PACK!", "#fbbf24");
+        }
+
+        sfx.playWin();
+        updateHUD();
+
+        // Check if Instant Grove wish completed the mission
+        if (STATE.plantedThisMission >= STATE.targetThisMission) {
+            handleMissionEnd(true, "Your Wishing Elixir completed the grove!");
+        }
+    });
+});
+
+// Next / Retry / Restart Mission Button
+document.getElementById('nextMissionBtn').addEventListener('click', () => {
+    document.getElementById('resultModal').classList.add('hidden');
+    if (STATE.lives <= 0) {
+        // Full restart
+        STATE.lives = 3;
+        STATE.points = 0;
+        STATE.totalTreesPlanted = 0;
+        STATE.breath = 100;
+        STATE.inventory = { water: 1, hat: 0, turbo: 0 };
+        STATE.buffs = { hatTimer: 0, turboTimer: 0 };
+        setupMission(1);
+    } else if (STATE.plantedThisMission >= STATE.targetThisMission) {
+        setupMission(STATE.mission + 1);
+    } else {
+        // Retry current mission with remaining lives
+        setupMission(STATE.mission);
+    }
+});
+
+// Boot loop on window load
+window.onload = function () {
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>

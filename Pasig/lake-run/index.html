@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lake Run — River &amp; Lake Cleanup Adventure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: linear-gradient(180deg, #0c4a6e 0%, #0f766e 48%, #134e4a 100%);
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Game canvas fills responsive container cleanly */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Tactile game button styling */
+    .btn-game {
+      font-family: var(--font-display);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35), 0 8px 18px rgba(2, 132, 199, 0.25);
+    }
+
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.35), 0 12px 22px rgba(2, 132, 199, 0.32);
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35), 0 4px 10px rgba(2, 132, 199, 0.2);
+    }
+
+    .btn-game:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .animate-pulse-warn {
+      animation: pulseWarning 0.9s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header & Story Lesson Bar -->
+  <header class="w-full bg-slate-950/55 backdrop-blur-md border-b border-teal-300/20 px-3 sm:px-6 py-2.5 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg border border-white/25">
+          <!-- Inline SVG river wave + leaf icon -->
+          <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" />
+            <path d="M11 11c0-4.5 4.5-7 8-7 0 3.5-2.5 8-7 8h-1z" fill="currentColor" fill-opacity="0.25" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Lake Run</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+              Right-Click to Collect &amp; Rescue
+            </span>
+          </div>
+          <p id="lessonBanner" class="text-xs sm:text-sm text-teal-100/90 leading-snug">
+            <strong class="text-amber-300">Water Care Lesson:</strong> Every river and lake sustains wildlife—keep waters clean before trash exceeds <strong>35</strong>!
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-2">
+        <button id="howToPlayBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/80 text-teal-100 border border-white/15 transition">
+          Guide
+        </button>
+        <button id="soundToggleBtn" type="button" aria-label="Toggle Sound" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/80 text-emerald-200 border border-white/15 transition flex items-center gap-1.5">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel" class="hidden sm:inline">Sound On</span>
+        </button>
+        <button id="restartTopBtn" type="button" class="btn-game px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950">
+          Restart
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HUD Stat Strip -->
+  <section class="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-2 z-10">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <!-- Score Card -->
+      <div class="bg-slate-900/70 backdrop-blur-md border border-emerald-400/25 rounded-2xl px-3.5 py-2.5 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-emerald-300">
+          <span>Score (Goal 50)</span>
+          <span>🏆</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between gap-2">
+          <span id="hudScore" class="font-display text-2xl sm:text-3xl font-bold text-white">0</span>
+          <span id="hudScoreGoalText" class="text-xs text-slate-300 font-medium">50 to Spin Wheel</span>
+        </div>
+        <div class="mt-1.5 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="scoreProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Trash Count Card -->
+      <div id="trashHudCard" class="bg-slate-900/70 backdrop-blur-md border border-cyan-400/25 rounded-2xl px-3.5 py-2.5 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-cyan-300">
+          <span>Trash in Water</span>
+          <span id="trashBadge" class="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-200">Safe</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between gap-2">
+          <span id="hudTrash" class="font-display text-2xl sm:text-3xl font-bold text-white">0</span>
+          <span class="text-xs text-slate-300 font-medium">Max 35 (Lose &gt; 35)</span>
+        </div>
+        <div class="mt-1.5 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="trashProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Active Workers Card -->
+      <div class="bg-slate-900/70 backdrop-blur-md border border-amber-300/25 rounded-2xl px-3.5 py-2.5 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-amber-300">
+          <span>Helper Workers</span>
+          <span>🛶</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between gap-2">
+          <span id="hudWorkers" class="font-display text-2xl sm:text-3xl font-bold text-white">0</span>
+          <span class="text-xs text-slate-300 font-medium">Auto-collects nearby</span>
+        </div>
+        <p id="workerHint" class="mt-1 text-[11px] text-amber-200/80 truncate">
+          Friends on shore + spin wheel helpers!
+        </p>
+      </div>
+
+      <!-- Scoring & Rescue Legend Card -->
+      <div class="bg-slate-900/70 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-teal-200">
+          <span>Right-Click Values</span>
+          <span>🖱️</span>
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-semibold">
+          <span class="text-lime-300">🍃 Leaf: +1</span>
+          <span class="text-sky-300">🛍️ Bag: +2</span>
+          <span class="text-amber-300">🐟 Fish: 10s!</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-300 truncate">
+          Missed trapped fish = <span class="text-rose-300 font-semibold">+3 trash</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Responsive Game Viewport -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-4 flex flex-col">
+    <div class="relative flex-1 min-h-[430px] sm:min-h-[500px] w-full rounded-3xl overflow-hidden border-2 border-teal-300/30 shadow-2xl bg-sky-900">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Non-intrusive Live Toast / Alert Banner inside Canvas Area -->
+      <div id="liveAlertBanner" class="pointer-events-none hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 max-w-[92%] sm:max-w-lg px-4 py-2 rounded-2xl bg-slate-950/85 backdrop-blur-md border border-amber-300/40 text-center shadow-xl transition-all">
+        <p id="liveAlertText" class="text-xs sm:text-sm font-semibold text-amber-200"></p>
+      </div>
+
+      <!-- Mobile / Trackpad Assist Bar (visible on touch / small screens as helpful note) -->
+      <div class="md:hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[11px] text-teal-100 whitespace-nowrap">
+        Right-click (or two-finger tap) on items &amp; trapped fish!
+      </div>
+
+      <!-- Start / Story Intro Overlay -->
+      <div id="startModal" class="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-gradient-to-b from-slate-900 to-slate-950 border border-teal-300/30 rounded-3xl p-5 sm:p-7 shadow-2xl">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="text-3xl animate-float-slow">🌊</span>
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Friends for Clean Water</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white">Welcome to Lake Run!</h2>
+            </div>
+          </div>
+
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed mb-4">
+            A group of friends noticed garbage piling up along the river and lake shore. Move your cursor to aim and <strong class="text-amber-300">right-click</strong> directly on floating items and trapped fish to protect the waterway!
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 text-xs sm:text-sm">
+            <div class="bg-slate-800/75 border border-lime-400/25 rounded-2xl p-3">
+              <div class="font-bold text-lime-300 mb-0.5">🍃 River Leaves (+1 pt)</div>
+              <p class="text-slate-300 text-xs">Right-click leaves drifting in the current to earn +1 point.</p>
+            </div>
+            <div class="bg-slate-800/75 border border-sky-400/25 rounded-2xl p-3">
+              <div class="font-bold text-sky-300 mb-0.5">🛍️ Plastic Bags (+2 pts)</div>
+              <p class="text-slate-300 text-xs">Right-click plastic bags to remove harmful waste for +2 points.</p>
+            </div>
+            <div class="bg-slate-800/75 border border-amber-400/25 rounded-2xl p-3">
+              <div class="font-bold text-amber-300 mb-0.5">🐟 Trapped Fish (10s Timer)</div>
+              <p class="text-slate-300 text-xs">Rescue trapped fish within 10s! Miss one and <strong>+3 trash</strong> enters the water.</p>
+            </div>
+            <div class="bg-slate-800/75 border border-rose-400/25 rounded-2xl p-3">
+              <div class="font-bold text-rose-300 mb-0.5">⚠️ Limit &amp; Spin Wheel</div>
+              <p class="text-slate-300 text-xs"><strong>&gt; 35 trash</strong> = Lose. Reach <strong>50 pts</strong> = Win &amp; Spin the Wheel!</p>
+            </div>
+          </div>
+
+          <div class="bg-teal-950/60 border border-teal-400/25 rounded-2xl px-4 py-2.5 mb-5 text-xs sm:text-sm text-teal-100">
+            <strong>Lesson:</strong> Healthy lakes and rivers give us clean water, food, and vibrant wildlife—every piece we clean or prevent matters.
+          </div>
+
+          <button id="startGameBtn" type="button" class="btn-game w-full py-3.5 rounded-2xl text-lg font-bold bg-gradient-to-b from-emerald-400 to-teal-500 text-slate-950">
+            Start Cleanup Run
+          </button>
+        </div>
+      </div>
+
+      <!-- Lose Modal (> 35 Trash) -->
+      <div id="loseModal" class="hidden absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-gradient-to-b from-slate-900 to-rose-950/90 border border-rose-400/40 rounded-3xl p-6 sm:p-7 text-center shadow-2xl">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl">
+            🥀
+          </div>
+          <span class="text-xs font-bold uppercase tracking-widest text-rose-300">Waterway Overwhelmed</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Too Much Trash in the Water!</h2>
+          <p class="text-sm text-slate-200 mt-2">
+            Trash in the body of water exceeded <strong class="text-rose-300">35 pieces</strong> (Final count: <strong id="loseTrashCount" class="text-white">36</strong> | Score: <strong id="loseScoreCount" class="text-emerald-300">0</strong>).
+          </p>
+
+          <div class="mt-4 bg-slate-950/65 border border-white/15 rounded-2xl p-4 text-left">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Environmental Lesson</p>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Bodies of water have a breaking point when plastic and debris accumulate faster than they can be cleared. Taking care of rivers and lakes means reducing waste at the source, rescuing aquatic life, and acting before pollution takes over.
+            </p>
+          </div>
+
+          <button id="losePlayAgainBtn" type="button" class="btn-game mt-6 w-full py-3.5 rounded-2xl text-lg font-bold bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950">
+            Play Again
+          </button>
+        </div>
+      </div>
+
+      <!-- Victory & Spin Wheel Modal (Reached 50 Points) -->
+      <div id="winWheelModal" class="hidden absolute inset-0 z-30 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="max-w-3xl w-full bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/80 border border-emerald-300/35 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-emerald-300">50 Points Reached! Victory!</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white">Spin the Lake Fate Wheel!</h2>
+            </div>
+            <div class="text-left sm:text-right text-xs sm:text-sm">
+              <span class="text-slate-300">Current Score:</span>
+              <span id="wheelModalScore" class="font-display font-bold text-emerald-300 text-lg ml-1">50</span>
+              <span class="text-slate-400 mx-1.5">|</span>
+              <span class="text-slate-300">Trash:</span>
+              <span id="wheelModalTrash" class="font-display font-bold text-cyan-300 text-lg ml-1">0</span>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            <!-- Wheel Canvas + Pointer -->
+            <div class="relative flex flex-col items-center justify-center">
+              <!-- Pointer Arrow at Top -->
+              <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-amber-300 drop-shadow-lg z-10 -mb-2"></div>
+              <canvas id="wheelCanvas" width="320" height="320" class="w-60 h-60 sm:w-72 sm:h-72 rounded-full shadow-2xl border-4 border-amber-300/70"></canvas>
+            </div>
+
+            <!-- Outcome & Actions -->
+            <div class="flex flex-col justify-between space-y-4">
+              <div class="bg-slate-950/65 border border-white/15 rounded-2xl p-4">
+                <p class="text-xs font-bold uppercase tracking-wider text-teal-300 mb-1">Wheel Effects Mix</p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  The wheel holds <span class="text-emerald-300 font-semibold">helpful boosts</span> for your cleanup crew (like <strong class="text-white">+1 Worker</strong> or <strong class="text-white">Clean Sweep</strong>) AND <span class="text-rose-300 font-semibold">tricky trash twists</span> (like <strong class="text-white">+5 River Trash</strong> or <strong class="text-white">Heavy Current</strong>)!
+                </p>
+              </div>
+
+              <div id="wheelResultBox" class="min-h-[88px] bg-slate-800/75 border border-amber-300/30 rounded-2xl p-4 flex flex-col justify-center">
+                <p id="wheelResultTitle" class="font-display text-lg font-bold text-amber-300">
+                  Ready to Spin!
+                </p>
+                <p id="wheelResultDesc" class="text-xs sm:text-sm text-slate-200 mt-1">
+                  Press "Spin Wheel" to see what happens to the river and your team.
+                </p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="spinWheelBtn" type="button" class="btn-game flex-1 py-3 px-4 rounded-2xl text-base font-bold bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950">
+                  🎡 Spin Wheel
+                </button>
+                <button id="continueAfterWheelBtn" type="button" class="hidden btn-game flex-1 py-3 px-4 rounded-2xl text-base font-bold bg-gradient-to-b from-emerald-400 to-teal-500 text-slate-950">
+                  Continue Cleanup
+                </button>
+              </div>
+
+              <button id="wheelNewGameBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/15 transition">
+                Start Fresh Round
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guide Modal -->
+      <div id="guideModal" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-teal-300/30 rounded-3xl p-6 shadow-2xl">
+          <h3 class="font-display text-2xl font-bold text-white mb-2">How to Play Lake Run</h3>
+          <ul class="space-y-2.5 text-sm text-slate-200">
+            <li>• <strong>Aim &amp; Right-Click:</strong> Move your cursor over the water and <strong>right-click</strong> on a floating leaf (+1), plastic bag (+2), or trapped fish to act.</li>
+            <li>• <strong>Trapped Fish (10s):</strong> Rescue trapped fish before their 10-second timer runs out. If you don't save them in time, <strong>+3 trash</strong> is added to the river!</li>
+            <li>• <strong>Lose Condition:</strong> If trash in the water goes <strong>above 35</strong> (&gt; 35), the water becomes too polluted and you lose.</li>
+            <li>• <strong>Win &amp; Spin Wheel (50 pts):</strong> Reach <strong>50 points</strong> to win and spin the wheel for good effects (like <strong>+1 Worker</strong>) or tricky trash effects!</li>
+          </ul>
+          <button id="closeGuideBtn" type="button" class="btn-game mt-5 w-full py-2.5 rounded-2xl font-bold bg-gradient-to-b from-emerald-400 to-teal-500 text-slate-950">
+            Got It!
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * LAKE RUN — Complete Single-File Game
+     *
+     * Architecture & State Overview:
+     * 1. SoundEngine (Web Audio API): Synthesizes soft clicks/scoops, rescue chimes,
+     *    trash warning buzzes, spin-wheel ticks, and victory fanfare with mute support.
+     * 2. GameState: Tracks score, trash count (lose when > 35), target threshold (50),
+     *    helper workers, current drift speed multiplier, wheel win trigger flag,
+     *    floating items (leaves & plastic bags), trapped fish with 10s timers,
+     *    swimming healthy fish, animated friends on the shore/pier, particles, and floating popups.
+     * 3. Wheel System: 8 slices mixing positive boosts (+1 Worker, Super Net +10 pts,
+     *    Clean Sweep -6 trash, Eco Shield -5 trash) and negative/tricky trash twists
+     *    (River Surge +5 trash, Trash Tide +4 trash, Heavy Current, Polluted Gust +3 trash).
+     * 4. Canvas Rendering & Right-Click Mechanics: Prevents contextmenu on the game canvas,
+     *    tracks cursor aiming, renders a cleanup net/ripple effect on right-click,
+     *    draws the group of friends along the riverbank dock, renders items & trapped fish
+     *    with a clear 10s countdown ring/bar, and updates HUD metrics cleanly.
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO SOUND SYNTHESIZER
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playScoop(isBag = false) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isBag ? 'triangle' : 'sine';
+        const startFreq = isBag ? 340 : 440;
+        const endFreq = isBag ? 680 : 620;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.12);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      playMissClick() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playRescue() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.065;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        });
+      }
+
+      playTrashAlert() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(125, now + 0.28);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      }
+
+      playWheelTick() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(820, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+
+      playWinFanfare() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        chord.forEach((freq, i) => {
+          const now = ctx.currentTime + i * 0.085;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 2. WHEEL SLICES DEFINITION (GOOD & BAD/TRASH EFFECTS)
+    // =========================================================================
+    const WHEEL_SLICES = [
+      {
+        label: '+1 Worker',
+        short: '+1 Worker',
+        type: 'good',
+        color: '#10b981',
+        textColor: '#ffffff',
+        desc: 'A new helper joins your crew and automatically collects nearby leaves & bags!'
+      },
+      {
+        label: 'River Surge +5',
+        short: '+5 Trash',
+        type: 'bad',
+        color: '#ef4444',
+        textColor: '#ffffff',
+        desc: 'Upstream runoff washes +5 pieces of trash into the water! Watch the 35 limit!'
+      },
+      {
+        label: 'Super Net +10',
+        short: '+10 Pts',
+        type: 'good',
+        color: '#06b6d4',
+        textColor: '#ffffff',
+        desc: 'Your friends pull a great catch together and earn +10 bonus points!'
+      },
+      {
+        label: 'Heavy Current',
+        short: 'Fast Drift',
+        type: 'bad',
+        color: '#f97316',
+        textColor: '#ffffff',
+        desc: 'Stronger river currents speed up floating items! Aim carefully when right-clicking.'
+      },
+      {
+        label: 'Clean Sweep -6',
+        short: '-6 Trash',
+        type: 'good',
+        color: '#22c55e',
+        textColor: '#ffffff',
+        desc: 'A coordinated sweep clears 6 pieces of trash out of the lake!'
+      },
+      {
+        label: 'Trash Tide +4',
+        short: '+4 Trash',
+        type: 'bad',
+        color: '#dc2626',
+        textColor: '#ffffff',
+        desc: 'A wave of floating debris adds +4 pieces of trash into the river!'
+      },
+      {
+        label: '+1 Worker',
+        short: '+1 Worker',
+        type: 'good',
+        color: '#14b8a6',
+        textColor: '#ffffff',
+        desc: 'Another friend hops into a cleanup boat to auto-collect nearby items!'
+      },
+      {
+        label: 'Eco Shield -5',
+        short: '-5 Trash',
+        type: 'good',
+        color: '#3b82f6',
+        textColor: '#ffffff',
+        desc: 'Community eco-barriers trap and remove 5 pieces of trash from the water!'
+      }
+    ];
+
+    // =========================================================================
+    // 3. GAME STATE & DOM REFERENCES
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const wheelCtx = wheelCanvas.getContext('2d');
+
+    const WIN_SCORE = 50;
+    const MAX_TRASH_BEFORE_LOSE = 35; // Lose if trash count in water > 35
+
+    const state = {
+      phase: 'start', // 'start' | 'playing' | 'wheel' | 'lost'
+      score: 0,
+      hasTriggeredWheelAt50: false,
+      workers: 0,
+      driftMultiplier: 1.0,
+      items: [],          // { id, kind: 'leaf' | 'bag', x, y, vx, vy, r, rot, vRot, bobPhase }
+      trappedFish: [],    // { id, x, y, vx, vy, r, timeLeft, maxTime, phase }
+      healthyFish: [],    // decorative swimming fish in water
+      helperBoats: [],    // active auto-collecting worker boats when workers > 0
+      particles: [],      // visual splash/sparkle particles
+      popups: [],         // floating text (+1, +2, +3 Trash!, etc.)
+      ripples: [],        // right-click scoop ripples
+      cursor: { x: 0, y: 0, active: false },
+      spawnTimer: 0,
+      fishSpawnTimer: 6.5,
+      elapsed: 0,
+      nextId: 1,
+      wheelAngle: 0,
+      wheelSpinning: false,
+      wheelSpunOnce: false,
+      lastTickSlice: -1,
+      alertTimeout: null
+    };
+
+    const friendsRoster = [
+      { name: 'Maya', shirt: '#f59e0b', hair: '#451a03', hat: '#10b981', speech: 'Look how messy the river got!' },
+      { name: 'Leo', shirt: '#38bdf8', hair: '#1e293b', hat: null, speech: 'Right-click the trash & trapped fish!' },
+      { name: 'Sam', shirt: '#a855f7', hair: '#78350f', hat: '#f43f5e', speech: 'Keep trash under 35!' },
+      { name: 'Nia', shirt: '#ec4899', hair: '#0f172a', hat: null, speech: '50 pts unlocks the Spin Wheel!' }
+    ];
+
+    let activeFriendBubble = { index: 0, timer: 5.0 };
+
+    // DOM Elements
+    const hudScore = document.getElementById('hudScore');
+    const hudScoreGoalText = document.getElementById('hudScoreGoalText');
+    const scoreProgressBar = document.getElementById('scoreProgressBar');
+    const hudTrash = document.getElementById('hudTrash');
+    const trashProgressBar = document.getElementById('trashProgressBar');
+    const trashBadge = document.getElementById('trashBadge');
+    const trashHudCard = document.getElementById('trashHudCard');
+    const hudWorkers = document.getElementById('hudWorkers');
+    const workerHint = document.getElementById('workerHint');
+    const lessonBanner = document.getElementById('lessonBanner');
+    const liveAlertBanner = document.getElementById('liveAlertBanner');
+    const liveAlertText = document.getElementById('liveAlertText');
+
+    const startModal = document.getElementById('startModal');
+    const loseModal = document.getElementById('loseModal');
+    const winWheelModal = document.getElementById('winWheelModal');
+    const guideModal = document.getElementById('guideModal');
+
+    const loseTrashCount = document.getElementById('loseTrashCount');
+    const loseScoreCount = document.getElementById('loseScoreCount');
+    const wheelModalScore = document.getElementById('wheelModalScore');
+    const wheelModalTrash = document.getElementById('wheelModalTrash');
+    const wheelResultTitle = document.getElementById('wheelResultTitle');
+    const wheelResultDesc = document.getElementById('wheelResultDesc');
+    const spinWheelBtn = document.getElementById('spinWheelBtn');
+    const continueAfterWheelBtn = document.getElementById('continueAfterWheelBtn');
+    const wheelNewGameBtn = document.getElementById('wheelNewGameBtn');
+
+    // =========================================================================
+    // 4. HELPER & UI FUNCTIONS
+    // =========================================================================
+    function showAlert(message, tone = 'warn') {
+      if (state.alertTimeout) {
+        clearTimeout(state.alertTimeout);
+      }
+      liveAlertText.textContent = message;
+      liveAlertBanner.classList.remove('hidden');
+
+      liveAlertBanner.classList.remove('border-amber-300/40', 'border-rose-400/60', 'border-emerald-400/50', 'text-amber-200', 'text-rose-200', 'text-emerald-200');
+      if (tone === 'danger') {
+        liveAlertBanner.classList.add('border-rose-400/60', 'text-rose-200');
+      } else if (tone === 'good') {
+        liveAlertBanner.classList.add('border-emerald-400/50', 'text-emerald-200');
+      } else {
+        liveAlertBanner.classList.add('border-amber-300/40', 'text-amber-200');
+      }
+
+      state.alertTimeout = setTimeout(() => {
+        liveAlertBanner.classList.add('hidden');
+      }, 3400);
+    }
+
+    function addPopup(x, y, text, color = '#ffffff') {
+      state.popups.push({
+        x,
+        y,
+        vy: -42,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    function addParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 45 + Math.random() * 95;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 2.5 + Math.random() * 3,
+          color,
+          life: 0.55 + Math.random() * 0.25,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    function getTrashCount() {
+      // Every item currently floating in the water counts as a piece of trash in the river/lake
+      return state.items.length;
+    }
+
+    function updateHUD() {
+      const trashCount = getTrashCount();
+      hudScore.textContent = String(state.score);
+      hudTrash.textContent = String(trashCount);
+      hudWorkers.textContent = String(state.workers);
+
+      const scorePct = Math.min(100, Math.max(0, (state.score / WIN_SCORE) * 100));
+      scoreProgressBar.style.width = `${scorePct}%`;
+
+      if (state.score >= WIN_SCORE) {
+        hudScoreGoalText.textContent = 'Goal Reached! 🎉';
+      } else {
+        hudScoreGoalText.textContent = `${Math.max(0, WIN_SCORE - state.score)} pts to Spin Wheel`;
+      }
+
+      const trashPct = Math.min(100, Math.max(0, (trashCount / MAX_TRASH_BEFORE_LOSE) * 100));
+      trashProgressBar.style.width = `${trashPct}%`;
+
+      trashHudCard.classList.remove('border-cyan-400/25', 'border-amber-400/50', 'border-rose-500/70', 'animate-pulse-warn');
+      if (trashCount >= 30) {
+        trashBadge.textContent = 'CRITICAL!';
+        trashBadge.className = 'px-1.5 py-0.2 rounded bg-rose-500/30 text-rose-200 font-bold';
+        trashHudCard.classList.add('border-rose-500/70', 'animate-pulse-warn');
+      } else if (trashCount >= 22) {
+        trashBadge.textContent = 'High';
+        trashBadge.className = 'px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-200 font-bold';
+        trashHudCard.classList.add('border-amber-400/50');
+      } else {
+        trashBadge.textContent = 'Safe';
+        trashBadge.className = 'px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-200';
+        trashHudCard.classList.add('border-cyan-400/25');
+      }
+
+      if (state.workers === 0) {
+        workerHint.textContent = 'Spin wheel at 50 pts for +1 Worker!';
+      } else {
+        workerHint.textContent = `${state.workers} boat${state.workers > 1 ? 's' : ''} scooping debris automatically`;
+      }
+
+      wheelModalScore.textContent = String(state.score);
+      wheelModalTrash.textContent = String(trashCount);
+    }
+
+    function checkLoseCondition() {
+      const trashCount = getTrashCount();
+      if (trashCount > MAX_TRASH_BEFORE_LOSE && state.phase === 'playing') {
+        state.phase = 'lost';
+        loseTrashCount.textContent = String(trashCount);
+        loseScoreCount.textContent = String(state.score);
+        loseModal.classList.remove('hidden');
+        sound.playTrashAlert();
+        updateHUD();
+        return true;
+      }
+      return false;
+    }
+
+    function checkWinWheelCondition() {
+      if (state.score >= WIN_SCORE && !state.hasTriggeredWheelAt50 && state.phase === 'playing') {
+        state.hasTriggeredWheelAt50 = true;
+        state.phase = 'wheel';
+        state.wheelSpunOnce = false;
+        spinWheelBtn.disabled = false;
+        continueAfterWheelBtn.classList.add('hidden');
+        wheelResultTitle.textContent = '🎉 50 Points Reached! Spin the Wheel!';
+        wheelResultDesc.textContent = 'Your friends celebrate! Spin the wheel to see if you get a helpful boost or a trash twist.';
+        winWheelModal.classList.remove('hidden');
+        drawWheel(state.wheelAngle);
+        sound.playWinFanfare();
+        updateHUD();
+      }
+    }
+
+    // =========================================================================
+    // 5. CANVAS SIZING & ENTITY SPAWNING
+    // =========================================================================
+    function getWaterBounds() {
+      const w = canvas.clientWidth || 800;
+      const h = canvas.clientHeight || 500;
+      // Top ~17% is sky & distant hills/trees; remaining ~83% is river/lake water
+      const waterTop = Math.max(76, Math.round(h * 0.17));
+      const waterBottom = h - 10;
+      return { width: w, height: h, waterTop, waterBottom };
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(300, Math.floor(rect.width));
+      const height = Math.max(320, Math.floor(rect.height));
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Keep existing entities within new bounds
+      const bounds = getWaterBounds();
+      state.items.forEach((item) => {
+        item.y = Math.min(bounds.waterBottom - 24, Math.max(bounds.waterTop + 26, item.y));
+      });
+      state.trappedFish.forEach((fish) => {
+        fish.y = Math.min(bounds.waterBottom - 30, Math.max(bounds.waterTop + 34, fish.y));
+      });
+      state.healthyFish.forEach((fish) => {
+        fish.y = Math.min(bounds.waterBottom - 20, Math.max(bounds.waterTop + 30, fish.y));
+      });
+    }
+
+    function spawnFloatingItem(forcedKind = null) {
+      const bounds = getWaterBounds();
+      // Leaves (+1) and plastic bags (+2)
+      const kind = forcedKind || (Math.random() < 0.56 ? 'leaf' : 'bag');
+      const fromLeft = Math.random() < 0.72;
+      const baseSpeed = (34 + Math.random() * 38) * state.driftMultiplier;
+
+      const x = fromLeft ? -26 : bounds.width + 26;
+      const y = bounds.waterTop + 28 + Math.random() * Math.max(60, bounds.waterBottom - bounds.waterTop - 64);
+
+      state.items.push({
+        id: state.nextId++,
+        kind,
+        x,
+        y,
+        vx: fromLeft ? baseSpeed : -baseSpeed,
+        vy: (Math.random() - 0.5) * 14,
+        r: kind === 'bag' ? 21 : 18,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 1.4,
+        bobPhase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnTrappedFish() {
+      const bounds = getWaterBounds();
+      const fromLeft = Math.random() < 0.5;
+      const x = fromLeft ? 55 + Math.random() * (bounds.width * 0.35) : bounds.width * 0.5 + Math.random() * (bounds.width * 0.38);
+      const y = bounds.waterTop + 48 + Math.random() * Math.max(70, bounds.waterBottom - bounds.waterTop - 95);
+
+      state.trappedFish.push({
+        id: state.nextId++,
+        x,
+        y,
+        vx: (fromLeft ? 1 : -1) * (14 + Math.random() * 14) * state.driftMultiplier,
+        vy: 0,
+        r: 25,
+        timeLeft: 10.0,
+        maxTime: 10.0,
+        phase: Math.random() * Math.PI * 2
+      });
+
+      showAlert('🐟 A fish got trapped in debris! Right-click it within 10s or +3 trash enters!', 'warn');
+    }
+
+    function seedInitialScene() {
+      const bounds = getWaterBounds();
+      state.healthyFish = [];
+      for (let i = 0; i < 5; i++) {
+        state.healthyFish.push({
+          x: Math.random() * bounds.width,
+          y: bounds.waterTop + 45 + Math.random() * Math.max(60, bounds.waterBottom - bounds.waterTop - 80),
+          vx: (Math.random() < 0.5 ? 1 : -1) * (24 + Math.random() * 24),
+          color: ['#fb923c', '#facc15', '#38bdf8', '#f472b6'][i % 4],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Start with a moderate amount of trash so the river looks lived-in and engaging
+      state.items = [];
+      for (let i = 0; i < 6; i++) {
+        spawnFloatingItem();
+        const item = state.items[state.items.length - 1];
+        item.x = 80 + Math.random() * Math.max(120, bounds.width - 160);
+      }
+    }
+
+    function syncHelperBoats() {
+      const bounds = getWaterBounds();
+      while (state.helperBoats.length < state.workers) {
+        const idx = state.helperBoats.length;
+        state.helperBoats.push({
+          x: 110 + (idx * 160) % Math.max(180, bounds.width - 200),
+          y: bounds.waterTop + 55 + ((idx * 75) % Math.max(60, bounds.waterBottom - bounds.waterTop - 100)),
+          dir: idx % 2 === 0 ? 1 : -1,
+          scoopCooldown: 0.4,
+          bobPhase: idx * 1.3
+        });
+      }
+      while (state.helperBoats.length > state.workers) {
+        state.helperBoats.pop();
+      }
+    }
+
+    function resetGame(autoStartPlaying = true) {
+      state.score = 0;
+      state.hasTriggeredWheelAt50 = false;
+      state.workers = 0;
+      state.driftMultiplier = 1.0;
+      state.items = [];
+      state.trappedFish = [];
+      state.helperBoats = [];
+      state.particles = [];
+      state.popups = [];
+      state.ripples = [];
+      state.spawnTimer = 0.8;
+      state.fishSpawnTimer = 6.0;
+      state.elapsed = 0;
+      state.wheelSpunOnce = false;
+      state.wheelSpinning = false;
+
+      loseModal.classList.add('hidden');
+      winWheelModal.classList.add('hidden');
+      startModal.classList.add('hidden');
+      guideModal.classList.add('hidden');
+
+      seedInitialScene();
+      syncHelperBoats();
+      state.phase = autoStartPlaying ? 'playing' : 'start';
+      updateHUD();
+      if (autoStartPlaying) {
+        showAlert('Right-click leaves (+1), plastic bags (+2), and trapped fish (10s)!', 'good');
+      }
+    }
+
+    // =========================================================================
+    // 6. RIGHT-CLICK COLLECTION & RESCUE MECHANIC
+    // =========================================================================
+    function collectFloatingItem(item, fromHelper = false) {
+      const idx = state.items.findIndex((it) => it.id === item.id);
+      if (idx === -1) return;
+      state.items.splice(idx, 1);
+
+      const points = item.kind === 'bag' ? 2 : 1;
+      state.score += points;
+
+      addParticles(item.x, item.y, item.kind === 'bag' ? '#38bdf8' : '#84cc16', 10);
+      addPopup(
+        item.x,
+        item.y - 8,
+        fromHelper ? `+${points} (Crew)` : `+${points}`,
+        item.kind === 'bag' ? '#7dd3fc' : '#bef264'
+      );
+
+      if (!fromHelper) {
+        sound.playScoop(item.kind === 'bag');
+      }
+
+      updateHUD();
+      checkWinWheelCondition();
+    }
+
+    function rescueTrappedFish(fish) {
+      const idx = state.trappedFish.findIndex((f) => f.id === fish.id);
+      if (idx === -1) return;
+      state.trappedFish.splice(idx, 1);
+
+      const bonus = 3;
+      state.score += bonus;
+
+      // Turn rescued fish into a happy swimming fish
+      state.healthyFish.push({
+        x: fish.x,
+        y: fish.y,
+        vx: (fish.vx >= 0 ? 1 : -1) * 42,
+        color: '#fbbf24',
+        phase: 0
+      });
+
+      addParticles(fish.x, fish.y, '#fde047', 16);
+      addPopup(fish.x, fish.y - 12, `Rescued! +${bonus}`, '#fde047');
+      sound.playRescue();
+      showAlert('🐟 Trapped fish rescued! +3 bonus points!', 'good');
+
+      updateHUD();
+      checkWinWheelCondition();
+    }
+
+    function handleCanvasRightClick(e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (state.phase !== 'playing') return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      state.cursor.x = x;
+      state.cursor.y = y;
+      state.cursor.active = true;
+
+      // Visual scoop ripple at right-click position
+      state.ripples.push({
+        x,
+        y,
+        r: 8,
+        maxR: 46,
+        alpha: 0.9
+      });
+
+      // Check trapped fish first (generous hit radius for snappy rescue)
+      for (let i = state.trappedFish.length - 1; i >= 0; i--) {
+        const fish = state.trappedFish[i];
+        const dist = Math.hypot(x - fish.x, y - fish.y);
+        if (dist <= fish.r + 22) {
+          rescueTrappedFish(fish);
+          return;
+        }
+      }
+
+      // Check floating leaves & plastic bags
+      let bestItem = null;
+      let bestDist = Infinity;
+      for (const item of state.items) {
+        const dist = Math.hypot(x - item.x, y - item.y);
+        if (dist <= item.r + 20 && dist < bestDist) {
+          bestDist = dist;
+          bestItem = item;
+        }
+      }
+
+      if (bestItem) {
+        collectFloatingItem(bestItem, false);
+      } else {
+        sound.playMissClick();
+      }
+    }
+
+    canvas.addEventListener('contextmenu', handleCanvasRightClick);
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      state.cursor.x = e.clientX - rect.left;
+      state.cursor.y = e.clientY - rect.top;
+      state.cursor.active = true;
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      state.cursor.active = false;
+    });
+
+    // =========================================================================
+    // 7. SPIN THE WHEEL LOGIC & RENDERING
+    // =========================================================================
+    function drawWheel(angleRad) {
+      const w = wheelCanvas.width;
+      const h = wheelCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(cx, cy) - 6;
+      const sliceCount = WHEEL_SLICES.length;
+      const arc = (Math.PI * 2) / sliceCount;
+
+      wheelCtx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < sliceCount; i++) {
+        const slice = WHEEL_SLICES[i];
+        const startAngle = angleRad + i * arc;
+        const endAngle = startAngle + arc;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = slice.color;
+        wheelCtx.fill();
+
+        wheelCtx.lineWidth = 2.5;
+        wheelCtx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        wheelCtx.stroke();
+
+        // Slice label
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(startAngle + arc / 2);
+        wheelCtx.textAlign = 'right';
+        wheelCtx.fillStyle = slice.textColor;
+        wheelCtx.font = 'bold 14px Fredoka, sans-serif';
+        wheelCtx.fillText(slice.short, radius - 14, 5);
+        wheelCtx.restore();
+      }
+
+      // Center hub cap
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, 22, 0, Math.PI * 2);
+      wheelCtx.fillStyle = '#0f172a';
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 3;
+      wheelCtx.strokeStyle = '#fde047';
+      wheelCtx.stroke();
+
+      wheelCtx.fillStyle = '#fde047';
+      wheelCtx.font = 'bold 11px Fredoka, sans-serif';
+      wheelCtx.textAlign = 'center';
+      wheelCtx.textBaseline = 'middle';
+      wheelCtx.fillText('SPIN', cx, cy + 0.5);
+    }
+
+    function applyWheelSliceEffect(slice) {
+      if (slice.label.startsWith('+1 Worker')) {
+        state.workers += 1;
+        syncHelperBoats();
+      } else if (slice.label.startsWith('River Surge +5')) {
+        for (let i = 0; i < 5; i++) spawnFloatingItem();
+      } else if (slice.label.startsWith('Super Net +10')) {
+        state.score += 10;
+      } else if (slice.label.startsWith('Heavy Current')) {
+        state.driftMultiplier = Math.min(2.1, +(state.driftMultiplier + 0.35).toFixed(2));
+        state.items.forEach((it) => {
+          const sign = it.vx >= 0 ? 1 : -1;
+          it.vx = sign * Math.abs(it.vx) * 1.25;
+        });
+      } else if (slice.label.startsWith('Clean Sweep -6')) {
+        const removeCount = Math.min(6, state.items.length);
+        for (let i = 0; i < removeCount; i++) {
+          state.items.pop();
+        }
+      } else if (slice.label.startsWith('Trash Tide +4')) {
+        for (let i = 0; i < 4; i++) spawnFloatingItem();
+      } else if (slice.label.startsWith('Eco Shield -5')) {
+        const removeCount = Math.min(5, state.items.length);
+        for (let i = 0; i < removeCount; i++) {
+          state.items.pop();
+        }
+      }
+
+      wheelResultTitle.textContent = `${slice.type === 'good' ? '🌟 Good Effect:' : '⚠️ Trash Twist:'} ${slice.label}`;
+      wheelResultDesc.textContent = slice.desc;
+      continueAfterWheelBtn.classList.remove('hidden');
+
+      if (slice.type === 'good') {
+        sound.playRescue();
+      } else {
+        sound.playTrashAlert();
+      }
+
+      updateHUD();
+    }
+
+    function startWheelSpin() {
+      if (state.wheelSpinning || state.wheelSpunOnce) return;
+      state.wheelSpinning = true;
+      spinWheelBtn.disabled = true;
+      wheelResultTitle.textContent = 'Spinning...';
+      wheelResultDesc.textContent = 'Watching where the pointer lands...';
+
+      const sliceCount = WHEEL_SLICES.length;
+      const arc = (Math.PI * 2) / sliceCount;
+      const targetIndex = Math.floor(Math.random() * sliceCount);
+
+      // Pointer is at top (-Math.PI / 2). Compute landing angle so targetIndex sits under pointer.
+      const sliceCenterLocal = targetIndex * arc + arc / 2;
+      const pointerAngle = -Math.PI / 2;
+      const desiredMod = ((pointerAngle - sliceCenterLocal) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const currentMod = ((state.wheelAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      let deltaMod = desiredMod - currentMod;
+      if (deltaMod < 0) deltaMod += Math.PI * 2;
+
+      const extraSpins = 5 * Math.PI * 2;
+      const startAngle = state.wheelAngle;
+      const finalAngle = startAngle + extraSpins + deltaMod;
+      const duration = 3100;
+      const startTime = performance.now();
+
+      function stepWheel(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Smooth ease-out cubic
+        const eased = 1 - Math.pow(1 - t, 3);
+        state.wheelAngle = startAngle + (finalAngle - startAngle) * eased;
+
+        // Tick sound when crossing slice boundary under pointer
+        const normalizedForPointer = (((-Math.PI / 2 - state.wheelAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const currentSliceIdx = Math.floor(normalizedForPointer / arc) % sliceCount;
+        if (currentSliceIdx !== state.lastTickSlice) {
+          state.lastTickSlice = currentSliceIdx;
+          sound.playWheelTick();
+        }
+
+        drawWheel(state.wheelAngle);
+
+        if (t < 1) {
+          requestAnimationFrame(stepWheel);
+        } else {
+          state.wheelAngle = finalAngle;
+          state.wheelSpinning = false;
+          state.wheelSpunOnce = true;
+          drawWheel(state.wheelAngle);
+          applyWheelSliceEffect(WHEEL_SLICES[targetIndex]);
+        }
+      }
+
+      requestAnimationFrame(stepWheel);
+    }
+
+    // =========================================================================
+    // 8. SIMULATION UPDATE LOOP
+    // =========================================================================
+    function updateSimulation(dt) {
+      state.elapsed += dt;
+
+      // Rotate friend speech bubble occasionally
+      activeFriendBubble.timer -= dt;
+      if (activeFriendBubble.timer <= 0) {
+        activeFriendBubble.index = (activeFriendBubble.index + 1) % friendsRoster.length;
+        activeFriendBubble.timer = 5.5;
+      }
+
+      const bounds = getWaterBounds();
+
+      // Swim decorative healthy fish even on start/wheel screens
+      for (let i = state.healthyFish.length - 1; i >= 0; i--) {
+        const hf = state.healthyFish[i];
+        hf.phase += dt * 7;
+        hf.x += hf.vx * dt;
+        hf.y += Math.sin(hf.phase) * 8 * dt;
+        if (hf.x < -30) hf.x = bounds.width + 30;
+        if (hf.x > bounds.width + 30) hf.x = -30;
+      }
+
+      // Update particles & popups
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pop = state.popups[i];
+        pop.y += pop.vy * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) state.popups.splice(i, 1);
+      }
+
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rip = state.ripples[i];
+        rip.r += 110 * dt;
+        rip.alpha -= 2.2 * dt;
+        if (rip.alpha <= 0) state.ripples.splice(i, 1);
+      }
+
+      if (state.phase !== 'playing') return;
+
+      // Spawn floating leaves & plastic bags periodically
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnFloatingItem();
+        // Slightly faster spawn rate as time goes on, bounded nicely
+        const pace = Math.max(0.72, 1.55 - state.elapsed * 0.008);
+        state.spawnTimer = pace / Math.sqrt(state.driftMultiplier);
+        updateHUD();
+        if (checkLoseCondition()) return;
+      }
+
+      // Spawn trapped fish periodically (10s countdown!)
+      state.fishSpawnTimer -= dt;
+      if (state.fishSpawnTimer <= 0 && state.trappedFish.length < 2) {
+        spawnTrappedFish();
+        state.fishSpawnTimer = 11.5;
+      }
+
+      // Move floating items
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const item = state.items[i];
+        item.bobPhase += dt * 3.1;
+        item.x += item.vx * dt;
+        item.y += (item.vy + Math.cos(item.bobPhase) * 9) * dt;
+        item.rot += item.vRot * dt;
+
+        // Keep gently inside vertical water bounds
+        if (item.y < bounds.waterTop + 24) {
+          item.y = bounds.waterTop + 24;
+          item.vy = Math.abs(item.vy) + 6;
+        } else if (item.y > bounds.waterBottom - 20) {
+          item.y = bounds.waterBottom - 20;
+          item.vy = -Math.abs(item.vy) - 6;
+        }
+
+        // Wrap around horizontal edges so trash remains in the body of water
+        if (item.vx > 0 && item.x > bounds.width + 32) {
+          item.x = -28;
+        } else if (item.vx < 0 && item.x < -32) {
+          item.x = bounds.width + 28;
+        }
+      }
+
+      // Update trapped fish & 10-second timers
+      for (let i = state.trappedFish.length - 1; i >= 0; i--) {
+        const fish = state.trappedFish[i];
+        fish.timeLeft -= dt;
+        fish.phase += dt * 11;
+        fish.x += fish.vx * dt;
+        fish.y += Math.sin(fish.phase * 0.5) * 10 * dt;
+
+        if (fish.x < 36) {
+          fish.x = 36;
+          fish.vx = Math.abs(fish.vx);
+        } else if (fish.x > bounds.width - 36) {
+          fish.x = bounds.width - 36;
+          fish.vx = -Math.abs(fish.vx);
+        }
+
+        if (fish.timeLeft <= 0) {
+          // Failed to save within 10 seconds -> add +3 pieces of trash!
+          state.trappedFish.splice(i, 1);
+          for (let t = 0; t < 3; t++) {
+            spawnFloatingItem();
+          }
+          addParticles(fish.x, fish.y, '#f43f5e', 14);
+          addPopup(fish.x, fish.y - 10, 'Missed Fish! +3 Trash', '#fb7185');
+          sound.playTrashAlert();
+          showAlert('⚠️ Trapped fish wasn\'t saved in 10s! +3 pieces of trash added to the river!', 'danger');
+          updateHUD();
+          if (checkLoseCondition()) return;
+        }
+      }
+
+      // Helper worker boats automatically collect nearby trash
+      for (const boat of state.helperBoats) {
+        boat.bobPhase += dt * 3.4;
+        boat.x += boat.dir * 58 * dt;
+        boat.y += Math.sin(boat.bobPhase) * 8 * dt;
+        boat.scoopCooldown -= dt;
+
+        if (boat.x < 60) {
+          boat.x = 60;
+          boat.dir = 1;
+        } else if (boat.x > bounds.width - 60) {
+          boat.x = bounds.width - 60;
+          boat.dir = -1;
+        }
+
+        if (boat.scoopCooldown <= 0 && state.items.length > 0) {
+          // Find nearest item within 72px
+          let nearest = null;
+          let minD = 72;
+          for (const it of state.items) {
+            const d = Math.hypot(boat.x - it.x, boat.y - it.y);
+            if (d < minD) {
+              minD = d;
+              nearest = it;
+            }
+          }
+          if (nearest) {
+            collectFloatingItem(nearest, true);
+            boat.scoopCooldown = 1.35;
+          }
+        }
+      }
+
+      updateHUD();
+      checkLoseCondition();
+    }
+
+    // =========================================================================
+    // 9. SCENE RENDERING (SHORE, FRIENDS, RIVER, ITEMS, TRAPPED FISH)
+    // =========================================================================
+    function drawBackgroundAndFriends() {
+      const bounds = getWaterBounds();
+      const { width: w, waterTop, waterBottom } = bounds;
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, waterTop);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, waterTop + 8);
+
+      // Distant green hills & trees along the shore
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(0, waterTop + 4);
+      for (let x = 0; x <= w + 60; x += 60) {
+        const hillY = waterTop - 16 - Math.sin(x * 0.012 + state.elapsed * 0.25) * 9;
+        ctx.lineTo(x, hillY);
+      }
+      ctx.lineTo(w, waterTop + 8);
+      ctx.lineTo(0, waterTop + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // River / Lake water body
+      const waterGrad = ctx.createLinearGradient(0, waterTop, 0, waterBottom);
+      waterGrad.addColorStop(0, '#0284c7');
+      waterGrad.addColorStop(0.55, '#0369a1');
+      waterGrad.addColorStop(1, '#0f4c81');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterTop, w, waterBottom - waterTop + 10);
+
+      // Animated water wave lines
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = 2;
+      for (let row = 0; row < 5; row++) {
+        const yBase = waterTop + 26 + row * ((waterBottom - waterTop - 36) / 4);
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 28) {
+          const wy = yBase + Math.sin(x * 0.02 + state.elapsed * 1.8 + row) * 3.5;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+
+      // Wooden Pier / Shore Edge where the group of friends stands
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, waterTop - 4, w, 12);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(0, waterTop - 6, w, 5);
+
+      // Draw the group of friends along the riverbank
+      const groupSpan = Math.min(w - 80, 420);
+      const startX = Math.max(40, (w - groupSpan) / 2);
+      const spacing = friendsRoster.length > 1 ? groupSpan / (friendsRoster.length - 1) : 0;
+
+      friendsRoster.forEach((friend, idx) => {
+        const fx = startX + idx * spacing;
+        const fy = waterTop - 6 + Math.sin(state.elapsed * 3 + idx) * 1.5;
+
+        // Aim slightly toward cursor if active
+        let aimAngle = Math.PI / 2;
+        if (state.cursor.active) {
+          aimAngle = Math.atan2(state.cursor.y - fy, state.cursor.x - fx);
+        }
+
+        ctx.save();
+        ctx.translate(fx, fy);
+
+        // Cleanup grabber pole / net held by friend
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(Math.cos(aimAngle) * 20, -14 + Math.sin(aimAngle) * 20);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = friend.shirt;
+        ctx.beginPath();
+        ctx.roundRect(-8, -22, 16, 15, 5);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -30, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        ctx.fillStyle = friend.hair;
+        ctx.beginPath();
+        ctx.arc(0, -32, 8.5, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Optional cap/hat
+        if (friend.hat) {
+          ctx.fillStyle = friend.hat;
+          ctx.beginPath();
+          ctx.arc(0, -34, 8, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-10, -34, 20, 3);
+        }
+
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-2.8, -29.5, 1.4, 0, Math.PI * 2);
+        ctx.arc(2.8, -29.5, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Speech bubble for active friend
+        if (idx === activeFriendBubble.index && state.phase === 'playing') {
+          const msg = friend.speech;
+          ctx.save();
+          ctx.font = '600 11px Inter, sans-serif';
+          const textW = ctx.measureText(msg).width;
+          const boxW = textW + 18;
+          const boxH = 24;
+          const bx = Math.min(w - boxW / 2 - 8, Math.max(boxW / 2 + 8, fx));
+          const by = Math.max(22, fy - 54);
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.beginPath();
+          ctx.roundRect(bx - boxW / 2, by - boxH / 2, boxW, boxH, 10);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(110, 231, 183, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ecfdf5';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(msg, bx, by + 0.5);
+          ctx.restore();
+        }
+      });
+    }
+
+    function drawHealthyFish() {
+      state.healthyFish.forEach((hf) => {
+        ctx.save();
+        ctx.translate(hf.x, hf.y);
+        if (hf.vx < 0) ctx.scale(-1, 1);
+
+        // Tail
+        ctx.fillStyle = hf.color;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(-17, -6);
+        ctx.lineTo(-17, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(5, -1.5, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      });
+    }
+
+    function drawFloatingItems() {
+      state.items.forEach((item) => {
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        ctx.rotate(item.rot);
+
+        if (item.kind === 'leaf') {
+          // Vibrant river leaf (+1 pt)
+          ctx.fillStyle = '#84cc16';
+          ctx.strokeStyle = '#365314';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 7.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Leaf vein
+          ctx.strokeStyle = '#ecfccb';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-11, 0);
+          ctx.lineTo(11, 0);
+          ctx.stroke();
+        } else {
+          // Plastic bag debris (+2 pts)
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-12, -9, 24, 21, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Bag handles
+          ctx.beginPath();
+          ctx.moveTo(-8, -9);
+          ctx.lineTo(-6, -15);
+          ctx.moveTo(8, -9);
+          ctx.lineTo(6, -15);
+          ctx.stroke();
+
+          // Subtle recycling/waste mark
+          ctx.fillStyle = '#0284c7';
+          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('BAG', 0, 2);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawTrappedFish() {
+      state.trappedFish.forEach((fish) => {
+        const ratio = Math.max(0, fish.timeLeft / fish.maxTime);
+        const urgent = fish.timeLeft <= 3.5;
+
+        ctx.save();
+        ctx.translate(fish.x, fish.y);
+
+        // Countdown ring around trapped fish
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.beginPath();
+        ctx.arc(0, 0, fish.r + 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = urgent ? '#f43f5e' : '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, fish.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+        ctx.stroke();
+
+        // Fish body
+        ctx.save();
+        if (fish.vx < 0) ctx.scale(-1, 1);
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-13, 0);
+        ctx.lineTo(-22, -8);
+        ctx.lineTo(-22, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(7, -2, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Netting / tangle lines trapping the fish
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-14, -10);
+        ctx.lineTo(14, 10);
+        ctx.moveTo(14, -10);
+        ctx.lineTo(-14, 10);
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(16, 0);
+        ctx.stroke();
+
+        // Timer text badge above fish
+        ctx.fillStyle = urgent ? '#be123c' : 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(-24, -42, 48, 18, 7);
+        ctx.fill();
+        ctx.strokeStyle = urgent ? '#fda4af' : '#fde047';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.ceil(fish.timeLeft)}s`, 0, -33);
+
+        ctx.restore();
+      });
+    }
+
+    function drawHelperBoats() {
+      state.helperBoats.forEach((boat, i) => {
+        ctx.save();
+        ctx.translate(boat.x, boat.y);
+        if (boat.dir < 0) ctx.scale(-1, 1);
+
+        // Little cleanup boat hull
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-22, 4);
+        ctx.lineTo(22, 4);
+        ctx.lineTo(16, 13);
+        ctx.lineTo(-16, 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fff7ed';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Helper character in boat
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(-2, -4, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(-7, 1, 10, 5);
+
+        // Net ring on bow
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(24, 5, 7, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Worker #${i + 1}`, boat.x, boat.y - 16);
+      });
+    }
+
+    function drawEffectsAndCursor() {
+      // Right-click ripples
+      state.ripples.forEach((rip) => {
+        ctx.save();
+        ctx.strokeStyle = `rgba(125, 211, 252, ${Math.max(0, rip.alpha)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Particles
+      state.particles.forEach((p) => {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Floating score/alert popups
+      state.popups.forEach((pop) => {
+        const alpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = 'bold 14px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      });
+
+      // Subtle right-click aim reticle when playing
+      if (state.phase === 'playing' && state.cursor.active) {
+        const bounds = getWaterBounds();
+        if (state.cursor.y >= bounds.waterTop) {
+          ctx.save();
+          ctx.translate(state.cursor.x, state.cursor.y);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          ctx.beginPath();
+          ctx.roundRect(-24, 19, 48, 15, 5);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('R-CLICK', 0, 26.5);
+          ctx.restore();
+        }
+      }
+    }
+
+    function render() {
+      drawBackgroundAndFriends();
+      drawHealthyFish();
+      drawFloatingItems();
+      drawTrappedFish();
+      drawHelperBoats();
+      drawEffectsAndCursor();
+    }
+
+    // =========================================================================
+    // 10. MAIN LOOP & EVENT LISTENERS
+    // =========================================================================
+    let lastTimestamp = performance.now();
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+      lastTimestamp = now;
+
+      updateSimulation(dt);
+      render();
+
+      requestAnimationFrame(loop);
+    }
+
+    // Button & Modal Bindings
+    document.getElementById('startGameBtn').addEventListener('click', () => {
+      sound.ensureContext();
+      resetGame(true);
+    });
+
+    document.getElementById('losePlayAgainBtn').addEventListener('click', () => {
+      sound.ensureContext();
+      resetGame(true);
+    });
+
+    document.getElementById('restartTopBtn').addEventListener('click', () => {
+      sound.ensureContext();
+      resetGame(true);
+    });
+
+    spinWheelBtn.addEventListener('click', () => {
+      sound.ensureContext();
+      startWheelSpin();
+    });
+
+    continueAfterWheelBtn.addEventListener('click', () => {
+      winWheelModal.classList.add('hidden');
+      state.phase = 'playing';
+      updateHUD();
+      if (checkLoseCondition()) return;
+      showAlert('Cleanup continues! Keep trash ≤ 35 and enjoy your wheel effect!', 'good');
+    });
+
+    wheelNewGameBtn.addEventListener('click', () => {
+      sound.ensureContext();
+      resetGame(true);
+    });
+
+    document.getElementById('howToPlayBtn').addEventListener('click', () => {
+      guideModal.classList.remove('hidden');
+    });
+
+    document.getElementById('closeGuideBtn').addEventListener('click', () => {
+      guideModal.classList.add('hidden');
+    });
+
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+
+    soundToggleBtn.addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      if (sound.muted) {
+        soundIcon.textContent = '🔇';
+        soundLabel.textContent = 'Muted';
+      } else {
+        soundIcon.textContent = '🔊';
+        soundLabel.textContent = 'Sound On';
+        sound.ensureContext();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      seedInitialScene();
+      updateHUD();
+      drawWheel(state.wheelAngle);
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

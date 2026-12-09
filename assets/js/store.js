@@ -3,6 +3,7 @@
 
   const grid = document.getElementById("game-grid");
   const searchInput = document.getElementById("search");
+  const folder = document.body.dataset.folder || "";
   let games = [];
 
   function escapeHtml(value) {
@@ -98,6 +99,9 @@
       if (!res.ok) throw new Error(`Failed to load games (${res.status})`);
       const data = await res.json();
       games = Array.isArray(data) ? data : [];
+      if (folder) {
+        games = games.filter((g) => (g.playUrl || "").startsWith(`${folder}/`));
+      }
       applyFilter();
     } catch (err) {
       console.error(err);
