@@ -1,5 +1,61 @@
 [
   {
+    "id": "save-your-breath",
+    "name": "Save Your Breath",
+    "tagline": "Plant trees. Stock up. Survive El Niño.",
+    "description": "An eco survival game about a kid with a shovel and seeds who races the clock to plant trees in empty spaces, earning points to trade for supplies needed during El Niño.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/save-your-breath/",
+    "cover": "assets/covers/save-your-breath.png",
+    "accent": "#16A34A",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "rain-run",
+    "name": "Rain Run",
+    "tagline": "Catch every drop. Save every drop.",
+    "description": "Guide a monkey with a pail to catch falling raindrops, grab golden banana power-ups, and pick Easy, Medium or Hard. A game about saving water during El Niño.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/rain-run/",
+    "cover": "assets/covers/rain-run.png",
+    "accent": "#0EA5E9",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "lake-run",
+    "name": "Lake Run",
+    "tagline": "Clean the river. Rescue the fish.",
+    "description": "A group of friends cleans up a dirty river by collecting leaves and plastic bags, and rescues trapped fish before time runs out. A lesson in taking care of our bodies of water.",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/lake-run/",
+    "cover": "assets/covers/lake-run.png",
+    "accent": "#14B8A6",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": "light-fades-to-rain",
+    "name": "Light Fades to Rain",
+    "tagline": "The radio warns: El Niño hits in 5 days. Get ready.",
+    "description": "The emergency weather radio interrupts your morning TV: a 5-day El Niño heatwave is coming. Shop for water and rations, earn money with odd jobs, and prepare your home before the scorch arrives. Started as “Light Fades to Rain” and grew into “El Niño // 5 Days Before the Scorch.”",
+    "creators": [
+      "Pasig"
+    ],
+    "school": "Students of Pasig Elementary School",
+    "playUrl": "Pasig/light-fades-to-rain/",
+    "cover": "assets/covers/light-fades-to-rain.png",
+    "accent": "#F97316",
+    "createdAt": "2026-12-09"
+  },
+  {
     "id": "aqua-harvest",
     "name": "Aqua Harvest",
     "tagline": "Water wisely. Grow a thriving farm.",

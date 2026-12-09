@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rain Run - Save Every Drop!</title>
+    <!-- Tailwind CSS for responsive layout and UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural sound effects without external URLs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Fredoka for a playful, friendly game feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden; /* Prevent scrolling during gameplay */
+            touch-action: none; /* Prevent default touch actions like pull-to-refresh */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Custom animated gradient background */
+        .sky-gradient {
+            background: linear-gradient(180deg, #1e3a8a 0%, #3b82f6 45%, #93c5fd 85%, #fde68a 100%);
+            transition: background 1.5s ease;
+        }
+
+        /* Dry El Nino background state when lives are low */
+        .drought-gradient {
+            background: linear-gradient(180deg, #7c2d12 0%, #c2410c 45%, #fb923c 85%, #fef08a 100%);
+        }
+
+        /* Floating animation for clouds and UI elements */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Game button styling with 3D press effect */
+        .game-btn {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 3px solid #e0f2fe;
+            box-shadow: 0 6px 0 #0369a1, 0 10px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.1s ease;
+        }
+        .game-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #0369a1, 0 12px 20px rgba(0, 0, 0, 0.35);
+            filter: brightness(1.05);
+        }
+        .game-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0369a1, 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-btn-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border: 3px solid #fef3c7;
+            box-shadow: 0 6px 0 #b45309, 0 10px 15px rgba(0, 0, 0, 0.3);
+        }
+        .game-btn-amber:hover {
+            box-shadow: 0 8px 0 #b45309, 0 12px 20px rgba(0, 0, 0, 0.35);
+        }
+        .game-btn-amber:active {
+            box-shadow: 0 2px 0 #b45309, 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Difficulty selector button styles */
+        .diff-btn {
+            transition: all 0.15s ease;
+        }
+        .diff-btn.active {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+        }
+
+        /* Canvas full container fit */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none; /* Hide default cursor inside canvas during active play */
+        }
+        #gameCanvas.show-cursor {
+            cursor: default;
+        }
+    </style>
+</head>
+<body class="sky-gradient h-screen w-screen flex flex-col justify-between items-center relative" id="mainBody">
+
+    <!-- Top HUD (Heads-Up Display) -->
+    <header class="w-full max-w-5xl px-4 pt-3 pb-2 flex flex-wrap justify-between items-center z-20 gap-2 pointer-events-none">
+        <!-- Score & High Score Pill -->
+        <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-lg border-2 border-sky-300 pointer-events-auto">
+            <div class="flex items-center gap-1.5">
+                <span class="text-2xl">💧</span>
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-sky-700 leading-none">Water Score</p>
+                    <p id="scoreDisplay" class="text-2xl font-bold text-sky-900 leading-tight">0</p>
+                </div>
+            </div>
+            <div class="h-8 w-[2px] bg-sky-200"></div>
+            <div>
+                <p class="text-[10px] uppercase font-bold text-amber-600 leading-none">Best</p>
+                <p id="highScoreDisplay" class="text-lg font-bold text-amber-700 leading-tight">0</p>
+            </div>
+            <div class="h-8 w-[2px] bg-sky-200"></div>
+            <div>
+                <p class="text-[10px] uppercase font-bold text-purple-600 leading-none">Level</p>
+                <p id="levelBadgeDisplay" class="text-xs font-bold text-purple-800 uppercase leading-tight bg-purple-100 px-2 py-0.5 rounded-md mt-0.5">Easy</p>
+            </div>
+        </div>
+
+        <!-- Goal Progress Bar & Power-Up Status -->
+        <div class="flex-1 max-w-xs mx-2 flex flex-col gap-1.5 hidden sm:flex">
+            <div class="bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-lg border-2 border-emerald-300">
+                <div class="flex justify-between text-xs font-bold text-emerald-800 mb-1">
+                    <span>Reservoir Goal</span>
+                    <span id="goalText">0 / 150 pts</span>
+                </div>
+                <div class="w-full bg-emerald-100 rounded-full h-3 overflow-hidden border border-emerald-300">
+                    <div id="goalProgressBar" class="bg-gradient-to-r from-sky-400 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Active Banana Power-Up Timer Bar -->
+            <div id="powerupHudBar" class="hidden bg-amber-400/95 backdrop-blur-md px-3 py-1 rounded-xl shadow-md border-2 border-yellow-200 flex items-center gap-2">
+                <span class="text-sm">🍌</span>
+                <div class="flex-1 bg-amber-700/30 rounded-full h-2 overflow-hidden">
+                    <div id="powerupProgressFill" class="bg-white h-full rounded-full transition-all duration-75" style="width: 100%"></div>
+                </div>
+                <span id="powerupTimeText" class="text-[11px] font-bold text-amber-950">5.0s</span>
+            </div>
+        </div>
+
+        <!-- Drops Allowed to Miss (Lives) & Audio Control -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-white/90 backdrop-blur-md px-3 py-2 rounded-2xl shadow-lg border-2 border-rose-200 flex items-center gap-1" title="Don't let raindrops hit the dry ground!">
+                <span class="text-xs font-bold text-slate-600 mr-1 hidden md:inline">Drops Left:</span>
+                <div id="livesContainer" class="flex gap-1 text-xl">
+                    <span>💧</span><span>💧</span><span>💧</span><span>💧</span><span>💧</span>
+                </div>
+            </div>
+            <button id="soundToggleBtn" class="bg-white/90 hover:bg-white p-2.5 rounded-2xl shadow-lg border-2 border-sky-300 text-xl transition active:scale-95" title="Toggle Sound">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Container -->
+    <main class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center">
+        <canvas id="gameCanvas" class="show-cursor"></canvas>
+
+        <!-- Start Screen Overlay -->
+        <div id="startModal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-sky-400 animate-float">
+                <div class="inline-block bg-sky-100 text-sky-700 font-bold text-xs px-3 py-1 rounded-full mb-2 uppercase tracking-wider">
+                    El Niño Water Conservation Mission
+                </div>
+                <h1 class="text-4xl sm:text-5xl font-bold text-sky-900 mb-2 tracking-tight">
+                    🐒 Rain Run 🪣
+                </h1>
+                <p class="text-slate-600 text-sm sm:text-base mb-5 leading-relaxed">
+                    El Niño is bringing scorching heat and drought! Help <span class="font-bold text-amber-700">Momo the Monkey</span> catch every precious raindrop in his pail before it dries up on the ground.
+                </p>
+
+                <!-- Difficulty Level Selector -->
+                <div class="mb-4">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Select Difficulty Level</p>
+                    <div class="grid grid-cols-3 gap-2" id="difficultySelector">
+                        <button type="button" data-level="easy" class="diff-btn active py-2 px-2 rounded-xl font-bold text-sm border-2 border-emerald-500 bg-emerald-500 text-white cursor-pointer">
+                            🌱 Easy
+                        </button>
+                        <button type="button" data-level="medium" class="diff-btn py-2 px-2 rounded-xl font-bold text-sm border-2 border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer">
+                            ☀️ Medium
+                        </button>
+                        <button type="button" data-level="hard" class="diff-btn py-2 px-2 rounded-xl font-bold text-sm border-2 border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 cursor-pointer">
+                            🔥 Hard
+                        </button>
+                    </div>
+                    <p id="difficultyDesc" class="text-xs text-slate-500 mt-1.5 font-medium">Gentle rain speed • 150 pts goal</p>
+                </div>
+
+                <!-- Game Rules Box -->
+                <div class="bg-sky-50 rounded-2xl p-3.5 mb-5 text-left border border-sky-200 space-y-1.5 text-xs sm:text-sm">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base">🖱️</span>
+                        <span class="text-slate-700"><strong>Move Mouse / Touch:</strong> Run left & right with the pail.</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base">💧</span>
+                        <span class="text-slate-700"><strong>Catch Raindrops:</strong> Earn <span class="font-bold text-emerald-600">+5 points</span> per drop!</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base">🍌</span>
+                        <span class="text-slate-700"><strong>Golden Bananas:</strong> Super-size your pail & speed for <span class="font-bold text-amber-600">5 seconds</span>!</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base">☀️</span>
+                        <span class="text-slate-700"><strong>Save Every Drop:</strong> Missing 5 droplets dries up the reservoir!</span>
+                    </div>
+                </div>
+
+                <button id="startBtn" class="game-btn w-full py-4 rounded-2xl text-white font-bold text-xl tracking-wide cursor-pointer">
+                    Start Catching Rain! 🌧️
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Over / Win Modal -->
+        <div id="endModal" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-400">
+                <div id="endEmoji" class="text-6xl mb-2">🏜️</div>
+                <h2 id="endTitle" class="text-3xl sm:text-4xl font-bold text-slate-900 mb-1">Drought Strike!</h2>
+                <p id="endSubtitle" class="text-slate-600 text-sm mb-4">Too many raindrops evaporated on the dry earth.</p>
+
+                <!-- Final Score Card -->
+                <div class="bg-slate-100 rounded-2xl p-4 mb-4 flex justify-around items-center border border-slate-200">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase">Your Score</p>
+                        <p id="finalScore" class="text-3xl font-bold text-sky-700">0</p>
+                    </div>
+                    <div class="h-10 w-[2px] bg-slate-300"></div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase">Drops Saved</p>
+                        <p id="dropsSavedCount" class="text-3xl font-bold text-emerald-600">0</p>
+                    </div>
+                </div>
+
+                <!-- Educational El Nino Water Tip -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-6 text-left">
+                    <div class="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wider mb-1">
+                        <span>💡 El Niño Water-Saving Tip</span>
+                    </div>
+                    <p id="waterTipText" class="text-slate-700 text-sm leading-snug">
+                        Collect rainwater in clean pails and drums to water plants and flush toilets during dry El Niño months!
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="restartBtn" class="game-btn flex-1 py-3.5 px-6 rounded-2xl text-white font-bold text-lg cursor-pointer">
+                        Play Again 🔄
+                    </button>
+                    <button id="menuBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-3.5 px-5 rounded-2xl font-bold text-base cursor-pointer transition">
+                        Levels 🎚️
+                    </button>
+                    <button id="continueEndlessBtn" class="hidden game-btn-amber flex-1 py-3.5 px-6 rounded-2xl text-white font-bold text-lg cursor-pointer">
+                        Endless 🌊
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Control Bar (Outside Canvas as instructed) -->
+    <footer class="w-full max-w-5xl px-4 py-2.5 flex justify-center items-center gap-3 sm:gap-4 z-20">
+        <button id="pauseBtn" class="bg-white/90 hover:bg-white text-sky-900 font-bold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-md border-2 border-sky-300 transition active:scale-95 cursor-pointer">
+            ⏸️ Pause
+        </button>
+        <button id="quickRestartBtn" class="bg-white/90 hover:bg-white text-amber-900 font-bold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-md border-2 border-amber-300 transition active:scale-95 cursor-pointer">
+            🔄 Restart
+        </button>
+        <button id="changeLevelBtn" class="bg-white/90 hover:bg-white text-purple-900 font-bold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-md border-2 border-purple-300 transition active:scale-95 cursor-pointer">
+            🎚️ Levels
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * RAIN RUN - El Niño Water Conservation Game
+         * Single-file HTML5 Canvas Game with procedural vector art & Tone.js audio
+         */
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const mainBody = document.getElementById('mainBody');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const levelBadgeDisplay = document.getElementById('levelBadgeDisplay');
+        const goalText = document.getElementById('goalText');
+        const goalProgressBar = document.getElementById('goalProgressBar');
+        const livesContainer = document.getElementById('livesContainer');
+        const powerupHudBar = document.getElementById('powerupHudBar');
+        const powerupProgressFill = document.getElementById('powerupProgressFill');
+        const powerupTimeText = document.getElementById('powerupTimeText');
+
+        const startModal = document.getElementById('startModal');
+        const endModal = document.getElementById('endModal');
+        const endEmoji = document.getElementById('endEmoji');
+        const endTitle = document.getElementById('endTitle');
+        const endSubtitle = document.getElementById('endSubtitle');
+        const finalScoreEl = document.getElementById('finalScore');
+        const dropsSavedCountEl = document.getElementById('dropsSavedCount');
+        const waterTipText = document.getElementById('waterTipText');
+
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const continueEndlessBtn = document.getElementById('continueEndlessBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const quickRestartBtn = document.getElementById('quickRestartBtn');
+        const changeLevelBtn = document.getElementById('changeLevelBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const difficultyBtns = document.querySelectorAll('.diff-btn');
+        const difficultyDesc = document.getElementById('difficultyDesc');
+
+        // --- Difficulty Level Configurations ---
+        const LEVELS = {
+            easy: {
+                name: 'Easy',
+                desc: 'Gentle rain speed • 150 pts goal',
+                winScore: 150,
+                baseDropSpeed: 195,
+                spawnInterval: 1150,
+                minSpawnInterval: 560,
+                speedScaling: 220,
+                bananaInterval: 9.5, // seconds between banana spawns
+                badgeClass: 'bg-emerald-100 text-emerald-800'
+            },
+            medium: {
+                name: 'Medium',
+                desc: 'Faster rain & more drops • 250 pts goal',
+                winScore: 250,
+                baseDropSpeed: 265,
+                spawnInterval: 900,
+                minSpawnInterval: 410,
+                speedScaling: 185,
+                bananaInterval: 11.0,
+                badgeClass: 'bg-amber-100 text-amber-800'
+            },
+            hard: {
+                name: 'Hard',
+                desc: 'El Niño storm rush! • 350 pts goal',
+                winScore: 350,
+                baseDropSpeed: 345,
+                spawnInterval: 700,
+                minSpawnInterval: 310,
+                speedScaling: 155,
+                bananaInterval: 12.5,
+                badgeClass: 'bg-rose-100 text-rose-800'
+            }
+        };
+
+        let currentLevelKey = 'easy';
+
+        // --- Educational Water Conservation Tips for El Niño ---
+        const waterTips = [
+            "Use a pail and dipper (tabo) instead of a running shower to save up to 50 liters of water every bath!",
+            "Turn off the faucet tightly while brushing your teeth or soaping your hands—every drop counts during El Niño!",
+            "Collect rainwater in covered pails and buckets to water your garden plants early in the morning.",
+            "Reuse water from washing fruits, vegetables, or laundry rinse cycles to clean outdoor pavements and plants.",
+            "Check faucets and pipes regularly for small drips—a slow leak can waste over 20 liters of clean water a day!",
+            "Only run washing machines with full loads to maximize water efficiency during dry seasons."
+        ];
+
+        // --- Audio Controller (Tone.js) ---
+        let soundEnabled = true;
+        let synth = null;
+        let missSynth = null;
+
+        function initAudio() {
+            try {
+                if (!synth && window.Tone) {
+                    Tone.start();
+                    // Pleasant water droplet plink synthesizer
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.005, decay: 0.15, sustain: 0.02, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -6;
+
+                    // Soft low thud when a drop hits dry ground
+                    missSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.05,
+                        octaves: 2,
+                        envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    missSynth.volume.value = -10;
+                }
+            } catch (e) {
+                console.warn("Audio initialization skipped:", e);
+            }
+        }
+
+        function playCatchSound(combo) {
+            if (!soundEnabled || !synth) return;
+            try {
+                // Ascending pentatonic notes based on streak
+                const notes = ["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"];
+                const note = notes[Math.min(combo % notes.length, notes.length - 1)];
+                synth.triggerAttackRelease(note, "16n");
+            } catch (e) {}
+        }
+
+        function playMissSound() {
+            if (!soundEnabled || !missSynth) return;
+            try {
+                missSynth.triggerAttackRelease("G2", "8n");
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (!soundEnabled || !synth) return;
+            try {
+                const now = Tone.now();
+                synth.triggerAttackRelease("C5", "8n", now);
+                synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                synth.triggerAttackRelease("C6", "4n", now + 0.3);
+            } catch (e) {}
+        }
+
+        function playPowerupSound() {
+            if (!soundEnabled || !synth) return;
+            try {
+                const now = Tone.now();
+                synth.triggerAttackRelease("E5", "16n", now);
+                synth.triggerAttackRelease("G#5", "16n", now + 0.07);
+                synth.triggerAttackRelease("B5", "16n", now + 0.14);
+                synth.triggerAttackRelease("E6", "8n", now + 0.21);
+            } catch (e) {}
+        }
+
+        // --- Game State Variables ---
+        const MAX_LIVES = 5;
+        const POWERUP_DURATION = 5.0; // 5 seconds super pail & speed boost
+
+        let gameState = 'START'; // 'START', 'PLAYING', 'PAUSED', 'GAMEOVER', 'WIN'
+        let endlessMode = false;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('rainRunHighScore') || '0', 10);
+        let lives = MAX_LIVES;
+        let streak = 0;
+        let animationFrameId = null;
+        let lastTimestamp = 0;
+        let spawnTimer = 0;
+        let spawnInterval = 1100; // ms between raindrops
+        let bananaSpawnTimer = 0;
+        let screenShake = 0;
+
+        // Entities
+        let raindrops = [];
+        let bananas = [];
+        let particles = [];
+        let shockwaves = [];
+        let afterimages = [];
+        let floatingTexts = [];
+        let clouds = [];
+
+        // Player (Momo the Monkey holding a Pail)
+        const player = {
+            x: 0,
+            y: 0,
+            targetX: 0,
+            width: 110,
+            height: 115,
+            pailOffsetX: 34, // Pail is held to the right/front of monkey
+            pailOffsetY: 18,
+            basePailWidth: 46,
+            basePailHeight: 40,
+            pailWidth: 46,
+            pailHeight: 40,
+            pailScale: 1,
+            facing: 1, // 1 = right, -1 = left
+            runCycle: 0,
+            vx: 0,
+            waterLevel: 0, // Visual fill level inside the pail (0 to 1)
+            powerupTimer: 0 // > 0 when banana power-up is active
+        };
+
+        // --- Responsive Canvas Resizing ---
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            // Ground height is 55px from bottom
+            const groundY = canvas.height - 55;
+            player.y = groundY - player.height + 12;
+
+            if (player.x === 0) {
+                player.x = canvas.width / 2;
+                player.targetX = canvas.width / 2;
+            } else {
+                player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+                player.targetX = player.x;
+            }
+
+            initClouds();
+        }
+
+        function initClouds() {
+            clouds = [];
+            const count = Math.max(3, Math.floor(canvas.width / 260));
+            for (let i = 0; i < count; i++) {
+                clouds.push({
+                    x: (canvas.width / count) * i + Math.random() * 80,
+                    y: 35 + Math.random() * 55,
+                    scale: 0.75 + Math.random() * 0.45,
+                    speed: 12 + Math.random() * 15
+                });
+            }
+        }
+
+        // --- Input Handling (Mouse & Touch) ---
+        function updateTargetPosition(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const relativeX = clientX - rect.left;
+            // Clamp within playable bounds so the pail reaches edges easily
+            const halfW = player.width * 0.45;
+            player.targetX = Math.max(halfW, Math.min(canvas.width - halfW, relativeX));
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (gameState === 'PLAYING') {
+                updateTargetPosition(e.clientX);
+            }
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState === 'PLAYING' && e.touches.length > 0) {
+                updateTargetPosition(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameState === 'PLAYING' && e.touches.length > 0) {
+                updateTargetPosition(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        // --- Core Game Lifecycle ---
+        function resetGame(isEndless = false) {
+            const lvl = LEVELS[currentLevelKey];
+            endlessMode = isEndless;
+            score = 0;
+            lives = MAX_LIVES;
+            streak = 0;
+            spawnTimer = 0;
+            spawnInterval = lvl.spawnInterval;
+            bananaSpawnTimer = lvl.bananaInterval * 0.45; // First banana arrives fairly soon
+            screenShake = 0;
+
+            raindrops = [];
+            bananas = [];
+            particles = [];
+            shockwaves = [];
+            afterimages = [];
+            floatingTexts = [];
+
+            player.waterLevel = 0;
+            player.powerupTimer = 0;
+            player.pailScale = 1;
+            player.pailWidth = player.basePailWidth;
+            player.pailHeight = player.basePailHeight;
+            player.x = canvas.width / 2;
+            player.targetX = canvas.width / 2;
+
+            mainBody.classList.remove('drought-gradient');
+            mainBody.classList.add('sky-gradient');
+            powerupHudBar.classList.add('hidden');
+
+            // Update level badge
+            levelBadgeDisplay.textContent = lvl.name;
+            levelBadgeDisplay.className = `text-xs font-bold uppercase leading-tight px-2 py-0.5 rounded-md mt-0.5 ${lvl.badgeClass}`;
+
+            updateHUD();
+            startModal.classList.add('hidden');
+            endModal.classList.add('hidden');
+            canvas.classList.remove('show-cursor');
+
+            gameState = 'PLAYING';
+            pauseBtn.innerHTML = '⏸️ Pause';
+            lastTimestamp = performance.now();
+
+            // Spawn initial drop right away
+            spawnRaindrop();
+        }
+
+        function updateHUD() {
+            const lvl = LEVELS[currentLevelKey];
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('rainRunHighScore', highScore.toString());
+            }
+            highScoreDisplay.textContent = highScore;
+
+            // Goal Progress
+            if (endlessMode) {
+                goalText.textContent = `${score} pts (Endless)`;
+                goalProgressBar.style.width = '100%';
+            } else {
+                const pct = Math.min(100, (score / lvl.winScore) * 100);
+                goalText.textContent = `${score} / ${lvl.winScore} pts`;
+                goalProgressBar.style.width = `${pct}%`;
+            }
+
+            // Lives display (water droplets)
+            let heartsHTML = '';
+            for (let i = 0; i < MAX_LIVES; i++) {
+                if (i < lives) {
+                    heartsHTML += '<span class="transition-transform duration-200 inline-block">💧</span>';
+                } else {
+                    heartsHTML += '<span class="opacity-25 grayscale inline-block">💧</span>';
+                }
+            }
+            livesContainer.innerHTML = heartsHTML;
+
+            // Visual drought warning when low on lives
+            if (lives <= 2) {
+                mainBody.classList.remove('sky-gradient');
+                mainBody.classList.add('drought-gradient');
+            } else {
+                mainBody.classList.remove('drought-gradient');
+                mainBody.classList.add('sky-gradient');
+            }
+        }
+
+        function triggerEndGame(isWin) {
+            gameState = isWin ? 'WIN' : 'GAMEOVER';
+            canvas.classList.add('show-cursor');
+
+            finalScoreEl.textContent = score;
+            dropsSavedCountEl.textContent = Math.floor(score / 5);
+            waterTipText.textContent = waterTips[Math.floor(Math.random() * waterTips.length)];
+
+            if (isWin) {
+                playWinSound();
+                endEmoji.textContent = '🎉';
+                endTitle.textContent = 'Reservoir Full!';
+                endTitle.className = 'text-3xl sm:text-4xl font-bold text-emerald-700 mb-1';
+                endSubtitle.textContent = 'Amazing job! Momo saved enough rainwater to help the village survive El Niño!';
+                continueEndlessBtn.classList.remove('hidden');
+            } else {
+                endEmoji.textContent = '🏜️';
+                endTitle.textContent = score === 0 ? 'No Raindrops Caught!' : 'The Earth Dried Up!';
+                endTitle.className = 'text-3xl sm:text-4xl font-bold text-rose-700 mb-1';
+                endSubtitle.textContent = 'Every drop of water is precious during El Niño. Let’s try again and catch them all!';
+                continueEndlessBtn.classList.add('hidden');
+            }
+
+            endModal.classList.remove('hidden');
+        }
+
+        // --- Spawning & Physics ---
+        function spawnRaindrop() {
+            const lvl = LEVELS[currentLevelKey];
+            const margin = 65;
+            const x = margin + Math.random() * (canvas.width - margin * 2);
+            // Difficulty scales smoothly with score and level settings
+            const difficultyFactor = Math.min(2.3, 1 + score / lvl.speedScaling);
+            const baseSpeed = (lvl.baseDropSpeed + Math.random() * 75) * difficultyFactor;
+
+            raindrops.push({
+                x: x,
+                y: -25,
+                radius: 13,
+                speed: baseSpeed,
+                wobbleOffset: Math.random() * Math.PI * 2
+            });
+        }
+
+        function spawnBanana() {
+            const margin = 75;
+            const x = margin + Math.random() * (canvas.width - margin * 2);
+            bananas.push({
+                x: x,
+                y: -30,
+                radius: 18,
+                speed: 215 + Math.random() * 45,
+                angle: 0,
+                spinSpeed: (Math.random() > 0.5 ? 1 : -1) * 3.2
+            });
+        }
+
+        function createShockwave(x, y, color) {
+            shockwaves.push({
+                x: x,
+                y: y,
+                radius: 10,
+                maxRadius: 95,
+                color: color,
+                alpha: 0.9
+            });
+        }
+
+        function createSplash(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = -Math.PI + Math.random() * Math.PI;
+                const speed = 70 + Math.random() * 160;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 40,
+                    radius: 3 + Math.random() * 3.5,
+                    color: color,
+                    alpha: 1,
+                    life: 0.45 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                alpha: 1,
+                vy: -65
+            });
+        }
+
+        function update(dt) {
+            if (gameState !== 'PLAYING') return;
+
+            const lvl = LEVELS[currentLevelKey];
+
+            // Decay screen shake
+            if (screenShake > 0) {
+                screenShake = Math.max(0, screenShake - dt * 28);
+            }
+
+            // 1. Update Clouds
+            clouds.forEach(cloud => {
+                cloud.x += cloud.speed * dt;
+                if (cloud.x > canvas.width + 120) {
+                    cloud.x = -120;
+                }
+            });
+
+            // 2. Update Banana Power-Up State (5-second Big Bucket + Super Speed)
+            const isPoweredUp = player.powerupTimer > 0;
+            if (isPoweredUp) {
+                player.powerupTimer = Math.max(0, player.powerupTimer - dt);
+                // Smoothly scale pail up to 1.85x size!
+                player.pailScale += (1.85 - player.pailScale) * Math.min(1, dt * 12);
+
+                // Update Power-Up HUD bar
+                powerupHudBar.classList.remove('hidden');
+                const pct = (player.powerupTimer / POWERUP_DURATION) * 100;
+                powerupProgressFill.style.width = `${pct}%`;
+                powerupTimeText.textContent = `${player.powerupTimer.toFixed(1)}s`;
+
+                if (player.powerupTimer <= 0) {
+                    powerupHudBar.classList.add('hidden');
+                    createFloatingText(player.x, player.y - 10, 'Power-Up Ended', '#f59e0b');
+                }
+            } else {
+                // Smoothly return pail to normal size
+                player.pailScale += (1.0 - player.pailScale) * Math.min(1, dt * 10);
+            }
+
+            player.pailWidth = player.basePailWidth * player.pailScale;
+            player.pailHeight = player.basePailHeight * player.pailScale;
+
+            // 3. Smooth Player Movement toward Mouse/Touch (Much faster & snappier during Banana Power-Up!)
+            const prevX = player.x;
+            const followRate = isPoweredUp ? 0.0000005 : 0.0004;
+            const lerpFactor = 1 - Math.pow(followRate, dt);
+            player.x += (player.targetX - player.x) * lerpFactor;
+            player.vx = (player.x - prevX) / (dt || 0.016);
+
+            // Spawn golden speed afterimages when moving fast during power-up
+            if (isPoweredUp && Math.abs(player.vx) > 120 && Math.random() < 0.45) {
+                afterimages.push({
+                    x: player.x,
+                    y: player.y,
+                    facing: player.facing,
+                    alpha: 0.42
+                });
+            }
+
+            // Determine facing direction & running animation speed
+            if (Math.abs(player.vx) > 15) {
+                player.facing = player.vx > 0 ? 1 : -1;
+                player.runCycle += Math.abs(player.vx) * dt * (isPoweredUp ? 0.06 : 0.045);
+            } else {
+                // Gently return run cycle to idle
+                player.runCycle *= 0.85;
+            }
+
+            // Calculate Pail Hitbox in World Coordinates (scales dynamically with big bucket!)
+            const dynamicOffsetX = player.pailOffsetX + (player.pailWidth - player.basePailWidth) * 0.35;
+            const pailCenterX = player.x + (player.facing * dynamicOffsetX);
+            const pailTopY = player.y + player.pailOffsetY - (player.pailHeight - player.basePailHeight) * 0.4;
+            const catchLeft = pailCenterX - player.pailWidth * 0.68;
+            const catchRight = pailCenterX + player.pailWidth * 0.68;
+            const catchTop = pailTopY - 10;
+            const catchBottom = pailTopY + player.pailHeight * 0.65;
+
+            // 4. Spawn Raindrops & Bananas
+            spawnTimer += dt * 1000;
+            if (spawnTimer >= spawnInterval) {
+                spawnTimer = 0;
+                spawnRaindrop();
+                // Gradually decrease spawn interval based on level settings
+                spawnInterval = Math.max(lvl.minSpawnInterval, lvl.spawnInterval - score * 2.2);
+            }
+
+            bananaSpawnTimer += dt;
+            if (bananaSpawnTimer >= lvl.bananaInterval) {
+                bananaSpawnTimer = 0;
+                spawnBanana();
+            }
+
+            // 5. Update Falling Bananas (Power-Ups)
+            const groundY = canvas.height - 55;
+            for (let i = bananas.length - 1; i >= 0; i--) {
+                const b = bananas[i];
+                b.y += b.speed * dt;
+                b.angle += b.spinSpeed * dt;
+
+                // Can be caught by either the pail OR Momo himself!
+                const hitPail = (
+                    b.x >= catchLeft - 10 &&
+                    b.x <= catchRight + 10 &&
+                    b.y + b.radius >= catchTop - 10 &&
+                    b.y - b.radius <= catchBottom + 10
+                );
+                const hitMonkey = (
+                    Math.abs(b.x - player.x) < 45 &&
+                    b.y >= player.y &&
+                    b.y <= player.y + player.height
+                );
+
+                if (hitPail || hitMonkey) {
+                    // Activate 5-Second Banana Power-Up!
+                    player.powerupTimer = POWERUP_DURATION;
+                    score += 10;
+                    playPowerupSound();
+                    screenShake = 7;
+                    createShockwave(pailCenterX, pailTopY, '#facc15');
+                    createSplash(pailCenterX, pailTopY, '#fde047', 22);
+                    createFloatingText(pailCenterX, pailTopY - 25, '🍌 SUPER PAIL & SPEED! +10', '#f59e0b');
+
+                    bananas.splice(i, 1);
+                    updateHUD();
+
+                    if (!endlessMode && score >= lvl.winScore) {
+                        triggerEndGame(true);
+                        return;
+                    }
+                    continue;
+                }
+
+                // Remove banana quietly if it hits the ground (no life penalty for missing power-ups)
+                if (b.y + b.radius >= groundY) {
+                    createSplash(b.x, groundY, '#fef08a', 6);
+                    bananas.splice(i, 1);
+                }
+            }
+
+            // 6. Update Raindrops & Check Collisions
+            for (let i = raindrops.length - 1; i >= 0; i--) {
+                const drop = raindrops[i];
+                drop.y += drop.speed * dt;
+
+                // Check if caught inside the pail!
+                if (
+                    drop.x >= catchLeft &&
+                    drop.x <= catchRight &&
+                    drop.y + drop.radius >= catchTop &&
+                    drop.y - drop.radius <= catchBottom
+                ) {
+                    // Caught! +5 points
+                    score += 5;
+                    streak += 1;
+                    player.waterLevel = Math.min(1, (score % lvl.winScore) / lvl.winScore || (score > 0 ? 1 : 0));
+
+                    playCatchSound(streak);
+                    createSplash(pailCenterX, pailTopY, isPoweredUp ? '#fde047' : '#38bdf8', isPoweredUp ? 16 : 12);
+                    if (isPoweredUp) {
+                        createShockwave(pailCenterX, pailTopY, '#38bdf8');
+                    }
+                    createFloatingText(pailCenterX, pailTopY - 15, '+5', '#10b981');
+
+                    raindrops.splice(i, 1);
+                    updateHUD();
+
+                    // Check Win Condition
+                    if (!endlessMode && score >= lvl.winScore) {
+                        triggerEndGame(true);
+                        return;
+                    }
+                    continue;
+                }
+
+                // Check if missed and hit the dry ground
+                if (drop.y + drop.radius >= groundY) {
+                    lives -= 1;
+                    streak = 0;
+                    screenShake = 8;
+                    playMissSound();
+                    createSplash(drop.x, groundY, '#fb923c', 12);
+                    createFloatingText(drop.x, groundY - 20, 'Wasted!', '#ef4444');
+
+                    raindrops.splice(i, 1);
+                    updateHUD();
+
+                    if (lives <= 0) {
+                        triggerEndGame(false);
+                        return;
+                    }
+                }
+            }
+
+            // 7. Update Splash Particles, Shockwaves & Speed Afterimages
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 450 * dt; // Gravity
+                p.life -= dt;
+                p.alpha = Math.max(0, p.life * 1.8);
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.radius += 260 * dt;
+                sw.alpha -= dt * 2.1;
+                if (sw.alpha <= 0) {
+                    shockwaves.splice(i, 1);
+                }
+            }
+
+            for (let i = afterimages.length - 1; i >= 0; i--) {
+                const ai = afterimages[i];
+                ai.alpha -= dt * 1.6;
+                if (ai.alpha <= 0) {
+                    afterimages.splice(i, 1);
+                }
+            }
+
+            // 8. Update Floating Score Popups
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.alpha -= dt * 1.3;
+                if (ft.alpha <= 0) {
+                    floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        // --- Rendering Engine ---
+        function drawSun() {
+            const sunX = canvas.width - 85;
+            const sunY = 75;
+            const pulse = Math.sin(performance.now() * 0.003) * 5;
+
+            // El Niño glowing heat halo
+            const grad = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 75 + pulse);
+            grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            grad.addColorStop(0.5, 'rgba(251, 146, 60, 0.45)');
+            grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 75 + pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sun core
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawCloud(cloud) {
+            ctx.save();
+            ctx.translate(cloud.x, cloud.y);
+            ctx.scale(cloud.scale, cloud.scale);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 28, 0, Math.PI * 2);
+            ctx.arc(25, -10, 34, 0, Math.PI * 2);
+            ctx.arc(55, 0, 26, 0, Math.PI * 2);
+            ctx.arc(25, 10, 24, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawGround() {
+            const groundY = canvas.height - 55;
+
+            // Dry cracked earth base (El Niño theme)
+            const groundGrad = ctx.createLinearGradient(0, groundY, 0, canvas.height);
+            groundGrad.addColorStop(0, '#d97706');
+            groundGrad.addColorStop(0.3, '#b45309');
+            groundGrad.addColorStop(1, '#78350f');
+
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, groundY, canvas.width, 55);
+
+            // Top crust highlight
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(0, groundY, canvas.width, 6);
+
+            // Subtle dry soil cracks
+            ctx.strokeStyle = 'rgba(69, 26, 3, 0.35)';
+            ctx.lineWidth = 2;
+            for (let x = 30; x < canvas.width; x += 95) {
+                ctx.beginPath();
+                ctx.moveTo(x, groundY + 12);
+                ctx.lineTo(x + 12, groundY + 26);
+                ctx.lineTo(x + 4, groundY + 42);
+                ctx.stroke();
+            }
+        }
+
+        function drawMonkeyAndPail() {
+            const isPoweredUp = player.powerupTimer > 0;
+
+            // Draw golden speed afterimages when powered up
+            afterimages.forEach(ai => {
+                ctx.save();
+                ctx.globalAlpha = ai.alpha * 0.45;
+                ctx.translate(ai.x, ai.y + 45);
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 28, 42, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            ctx.save();
+            const bobY = Math.abs(Math.sin(player.runCycle)) * -6;
+            ctx.translate(player.x, player.y + bobY);
+
+            // Golden Power-Up Aura behind Momo
+            if (isPoweredUp) {
+                const pulse = Math.sin(performance.now() * 0.015) * 6;
+                const auraGrad = ctx.createRadialGradient(12 * player.facing, 45, 10, 12 * player.facing, 45, 78 + pulse);
+                auraGrad.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
+                auraGrad.addColorStop(0.6, 'rgba(251, 146, 60, 0.25)');
+                auraGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(12 * player.facing, 45, 78 + pulse, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, player.height - 10 - bobY, 42 + (player.pailScale - 1) * 18, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Flip horizontally based on movement direction
+            ctx.save();
+            ctx.scale(player.facing, 1);
+
+            // 1. Curly Monkey Tail
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-16, 62);
+            ctx.bezierCurveTo(-48, 55, -52, 20, -32, 18);
+            ctx.stroke();
+
+            // 2. Animated Running Legs
+            const legSwing = Math.sin(player.runCycle) * 14;
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 10;
+            // Back leg
+            ctx.beginPath();
+            ctx.moveTo(-6, 72);
+            ctx.lineTo(-10 - legSwing, 98);
+            ctx.stroke();
+            // Front leg
+            ctx.beginPath();
+            ctx.moveTo(8, 72);
+            ctx.lineTo(12 + legSwing, 98);
+            ctx.stroke();
+
+            // 3. Monkey Torso
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.ellipse(0, 56, 22, 26, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tan Belly Patch
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.ellipse(5, 58, 13, 18, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Monkey Head & Ears
+            // Back Ear
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.arc(-16, 22, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fcd34d';
+            ctx.beginPath();
+            ctx.arc(-16, 22, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main Head
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.arc(0, 22, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Face Mask (Tan)
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.ellipse(6, 25, 16, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(4, 20, 3, 0, Math.PI * 2);
+            ctx.arc(14, 20, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye sparkles
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(5, 19, 1.1, 0, Math.PI * 2);
+            ctx.arc(15, 19, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Happy Smile
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(9, 27, 6, 0.1 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            // 5. Arms reaching forward to hold the Pail
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(8, 46);
+            ctx.lineTo(26, 42);
+            ctx.stroke();
+
+            // 6. The Water Pail (Scales up dynamically during Banana Power-Up!)
+            const pw = player.pailWidth;
+            const ph = player.pailHeight;
+            const px = player.pailOffsetX + (pw - player.basePailWidth) * 0.35;
+            const py = player.pailOffsetY - (ph - player.basePailHeight) * 0.4;
+
+            // Golden glow outline around Super Pail
+            if (isPoweredUp) {
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = 16;
+            }
+
+            // Pail Body (Trapezoid - turns golden-trimmed when powered up!)
+            ctx.fillStyle = isPoweredUp ? '#0369a1' : '#0284c7';
+            ctx.beginPath();
+            ctx.moveTo(px - pw / 2, py);
+            ctx.lineTo(px + pw / 2, py);
+            ctx.lineTo(px + pw * 0.38, py + ph);
+            ctx.lineTo(px - pw * 0.38, py + ph);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+
+            // Pail Highlight Stripe
+            ctx.fillStyle = isPoweredUp ? '#fde047' : '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(px - pw * 0.25, py + 3);
+            ctx.lineTo(px - pw * 0.08, py + 3);
+            ctx.lineTo(px - pw * 0.06, py + ph - 3);
+            ctx.lineTo(px - pw * 0.2, py + ph - 3);
+            ctx.closePath();
+            ctx.fill();
+
+            // Pail Top Rim
+            ctx.fillStyle = isPoweredUp ? '#fef08a' : '#e0f2fe';
+            ctx.beginPath();
+            ctx.ellipse(px, py, pw / 2 + 2, 5 * player.pailScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Water inside Pail rim (shows collected water!)
+            if (score > 0) {
+                ctx.fillStyle = '#0ea5e9';
+                ctx.beginPath();
+                ctx.ellipse(px, py + 1, pw / 2 - 2, 3.5 * player.pailScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Pail Handle
+            ctx.strokeStyle = isPoweredUp ? '#facc15' : '#cbd5e1';
+            ctx.lineWidth = 3 * Math.sqrt(player.pailScale);
+            ctx.beginPath();
+            ctx.arc(px, py + 2, pw * 0.48, Math.PI, Math.PI * 1.85);
+            ctx.stroke();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function drawBanana(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.angle);
+
+            // Radiant golden sparkle halo
+            const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
+            halo.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+            halo.addColorStop(0.6, 'rgba(250, 204, 21, 0.35)');
+            halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(0, 0, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Curved Banana Shape
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-14, -10);
+            ctx.quadraticCurveTo(4, -6, 14, 12);
+            ctx.quadraticCurveTo(-4, 14, -14, -10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner bright banana highlight
+            ctx.strokeStyle = '#fef9c3';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-9, -6);
+            ctx.quadraticCurveTo(2, -2, 9, 8);
+            ctx.stroke();
+
+            // Brown Banana Tips
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath();
+            ctx.arc(-14, -10, 2.5, 0, Math.PI * 2);
+            ctx.arc(14, 12, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawRaindrop(drop) {
+            ctx.save();
+            ctx.translate(drop.x, drop.y);
+
+            // Teardrop shape
+            const r = drop.radius;
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.2, 2, 0, 0, r * 1.4);
+            grad.addColorStop(0, '#e0f2fe');
+            grad.addColorStop(0.45, '#38bdf8');
+            grad.addColorStop(1, '#0284c7');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.45);
+            ctx.bezierCurveTo(r * 1.1, -r * 0.2, r * 1.1, r, 0, r);
+            ctx.bezierCurveTo(-r * 1.1, r, -r * 1.1, -r * 0.2, 0, -r * 1.45);
+            ctx.fill();
+
+            // Glossy white reflection dot
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.32, r * 0.1, r * 0.2, r * 0.38, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+
+            // Apply subtle camera shake on power-up or drop impact
+            if (screenShake > 0.2) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
+
+            // 1. Background Elements
+            drawSun();
+            clouds.forEach(drawCloud);
+            drawGround();
+
+            // 2. Player (Monkey with Pail)
+            drawMonkeyAndPail();
+
+            // 3. Falling Raindrops & Golden Bananas
+            raindrops.forEach(drawRaindrop);
+            bananas.forEach(drawBanana);
+
+            // 4. Expanding Shockwave Rings
+            shockwaves.forEach(sw => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, sw.alpha);
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 5. Splash Particles
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 6. Floating Score Texts (+5 / +10 / Wasted!)
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = 'bold 22px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#ffffff';
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            // 7. Pause Overlay Text
+            if (gameState === 'PAUSED') {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 42px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+            }
+
+            ctx.restore();
+        }
+
+        // --- Main Animation Loop ---
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render();
+
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Button Event Listeners ---
+        difficultyBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentLevelKey = btn.dataset.level;
+                difficultyDesc.textContent = LEVELS[currentLevelKey].desc;
+
+                // Reset visual styling on all difficulty buttons
+                difficultyBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'text-white', 'border-emerald-500', 'border-amber-500', 'border-rose-500');
+                    const lvlKey = b.dataset.level;
+                    if (lvlKey === 'easy') {
+                        b.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-300');
+                    } else if (lvlKey === 'medium') {
+                        b.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-300');
+                    } else {
+                        b.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-300');
+                    }
+                });
+
+                // Highlight selected difficulty button
+                btn.classList.add('active', 'text-white');
+                if (currentLevelKey === 'easy') {
+                    btn.classList.remove('bg-emerald-50', 'text-emerald-800', 'border-emerald-300');
+                    btn.classList.add('bg-emerald-500', 'border-emerald-500');
+                } else if (currentLevelKey === 'medium') {
+                    btn.classList.remove('bg-amber-50', 'text-amber-800', 'border-amber-300');
+                    btn.classList.add('bg-amber-500', 'border-amber-500');
+                } else {
+                    btn.classList.remove('bg-rose-50', 'text-rose-800', 'border-rose-300');
+                    btn.classList.add('bg-rose-500', 'border-rose-500');
+                }
+            });
+        });
+
+        function openLevelMenu() {
+            gameState = 'START';
+            canvas.classList.add('show-cursor');
+            endModal.classList.add('hidden');
+            powerupHudBar.classList.add('hidden');
+            startModal.classList.remove('hidden');
+        }
+
+        startBtn.addEventListener('click', () => {
+            initAudio();
+            resetGame(false);
+        });
+
+        restartBtn.addEventListener('click', () => {
+            initAudio();
+            resetGame(false);
+        });
+
+        menuBtn.addEventListener('click', openLevelMenu);
+        changeLevelBtn.addEventListener('click', openLevelMenu);
+
+        continueEndlessBtn.addEventListener('click', () => {
+            initAudio();
+            resetGame(true);
+        });
+
+        quickRestartBtn.addEventListener('click', () => {
+            if (gameState !== 'START') {
+                initAudio();
+                resetGame(endlessMode);
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                pauseBtn.innerHTML = '▶️ Resume';
+                canvas.classList.add('show-cursor');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                lastTimestamp = performance.now();
+                pauseBtn.innerHTML = '⏸️ Pause';
+                canvas.classList.remove('show-cursor');
+            }
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            initAudio();
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // --- Initialization on Window Load ---
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            resizeCanvas();
+            updateHUD();
+            lastTimestamp = performance.now();
+            animationFrameId = requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

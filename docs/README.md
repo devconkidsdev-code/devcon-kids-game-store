@@ -72,3 +72,14 @@ Add an entry at the top of [`games.json`](../games.json) (newest first is fine �
 Serve `devconkids/` via XAMPP and open `index.html`. Click a card → details → **Play Game**.
 
 **Note:** Parent [`.htaccess`](../../.htaccess) may gate `/devconkids/` behind login. Add a bypass rule if the store should be public.
+
+## Gemini Canvas games (single HTML file)
+
+Games made in Gemini Canvas need no build step. In Gemini, open the canvas
+(**Try Gemini Canvas** on a shared canvas link), then **Export → Download code**.
+Save the file as `<School>/<slug>/index.html` and set `playUrl` to
+`<School>/<slug>/`. See `Pasig/` for examples.
+
+To give a school its own page, copy `pasig.html` and change `data-folder` on `<body>`
+plus the hero copy. `store.js` then shows only games whose `playUrl` starts with
+that folder.
