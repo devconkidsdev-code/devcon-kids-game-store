@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A Raft to Pasig River</title>
+    <!-- Tailwind CSS for responsive layout & UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Cinzel for atmospheric title, Inter for crisp HUD -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom Game Styling & Atmospheric Effects */
+        :root {
+            --water-deep: #04121f;
+            --lantern-glow: #fbbf24;
+            --danger-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-title {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Responsive Canvas Container */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 10;
+            min-height: 360px;
+            max-height: 68vh;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(56, 189, 248, 0.25);
+            background-color: var(--water-deep);
+        }
+
+        @media (max-width: 640px) {
+            #game-wrapper {
+                aspect-ratio: 4 / 5;
+                max-height: 62vh;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Styled Game Buttons */
+        .game-btn {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 4px 0 #020617, 0 8px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+        }
+
+        .game-btn:hover {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border-color: rgba(56, 189, 248, 0.6);
+        }
+
+        .game-btn:active, .game-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #020617, 0 3px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-btn-primary {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border: 1px solid #fde68a;
+            color: #1e1b4b;
+            box-shadow: 0 4px 0 #78350f, 0 10px 20px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+
+        .game-btn-primary:hover {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+        }
+
+        .game-btn-net {
+            background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%);
+            border: 1px solid #a5f3fc;
+            color: #ffffff;
+            box-shadow: 0 4px 0 #164e63, 0 8px 16px rgba(6, 182, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        .game-btn-net:hover {
+            background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%);
+        }
+
+        /* Pulse animation for Dawn danger */
+        @keyframes pulseDanger {
+            0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(239, 68, 68, 0.25); }
+            50% { box-shadow: 0 0 40px rgba(239, 68, 68, 0.9), inset 0 0 45px rgba(239, 68, 68, 0.55); }
+        }
+
+        .dawn-alert {
+            animation: pulseDanger 0.7s infinite;
+            border-color: #ef4444 !important;
+        }
+
+        /* Modal backdrop */
+        .overlay-panel {
+            background: rgba(2, 6, 23, 0.84);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Big Golden Victory Typography */
+        .golden-victory-text {
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 48%, #b45309 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.55)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-5">
+
+    <!-- Top Header & HUD Bar (Outside Canvas) -->
+    <header class="w-full max-w-[960px] mb-3 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl" aria-hidden="true">🛶</span>
+                <div>
+                    <h1 class="font-title text-lg sm:text-2xl font-extrabold tracking-wide text-amber-300 leading-tight">
+                        A Raft to Pasig River
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">
+                        Escape the lake before dawn breaks. Avoid waves &amp; trash. Catch glowing fish &amp; valuables!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Top Utility Buttons (Outside Canvas) -->
+            <div class="flex items-center gap-2">
+                <button id="btn-sound" class="game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 flex items-center gap-1.5" title="Toggle Sound">
+                    <span id="sound-icon">🔊</span>
+                    <span class="hidden sm:inline">Sound</span>
+                </button>
+                <button id="btn-pause" class="game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 flex items-center gap-1.5" title="Pause Game">
+                    <span>⏸️</span>
+                    <span class="hidden sm:inline">Pause</span>
+                </button>
+                <button id="btn-restart-top" class="game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-amber-300 flex items-center gap-1.5" title="Restart Voyage">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Restart</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats & Progress Strip -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-slate-900/80 border border-slate-700/70 rounded-2xl p-2.5 sm:p-3 shadow-lg">
+            <!-- Countdown Clock to Dawn -->
+            <div class="flex flex-col justify-center bg-slate-950/70 rounded-xl px-3 py-1.5 border border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Time Until Dawn</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="hud-timer" class="text-lg sm:text-2xl font-extrabold font-mono text-sky-300">05:00</span>
+                    <span id="hud-time-penalty" class="text-xs font-bold text-rose-400 opacity-0 transition-opacity duration-300">-15s</span>
+                </div>
+            </div>
+
+            <!-- Score & Catch Counter -->
+            <div class="flex flex-col justify-center bg-slate-950/70 rounded-xl px-3 py-1.5 border border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Points</span>
+                <div class="flex items-baseline gap-2">
+                    <span id="hud-score" class="text-lg sm:text-2xl font-extrabold text-amber-300">0</span>
+                    <span id="hud-catch-count" class="text-xs text-cyan-300 hidden sm:inline">🐟 0</span>
+                </div>
+            </div>
+
+            <!-- Escape Progress to Pasig River -->
+            <div class="flex flex-col justify-center bg-slate-950/70 rounded-xl px-3 py-1.5 border border-slate-800">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Pasig River</span>
+                    <span id="hud-progress-pct" class="text-xs sm:text-sm font-bold text-emerald-400">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Container -->
+    <main id="game-wrapper">
+        <canvas id="gameCanvas" aria-label="A Raft to Pasig River game canvas"></canvas>
+
+        <!-- Dawn Warning Banner (Appears when 00:00 hits and Monster chases) -->
+        <div id="dawn-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md bg-red-950/90 border-2 border-red-500 rounded-2xl px-4 py-2 text-center shadow-2xl">
+            <p class="font-title text-sm sm:text-base font-extrabold text-red-200 tracking-wider">
+                ⚠️ DAWN HAS BROKEN — THE SHADOW HUNTS YOU!
+            </p>
+            <p class="text-xs sm:text-sm text-red-300 font-bold mt-0.5">
+                Caught in: <span id="monster-countdown" class="text-white text-base font-mono">5.0</span>s
+            </p>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <div id="screen-start" class="overlay-panel absolute inset-0 z-30 flex flex-col items-center justify-center p-5 text-center">
+            <div class="max-w-lg w-full bg-slate-900/90 border border-amber-400/30 rounded-3xl p-5 sm:p-7 shadow-2xl">
+                <div class="text-4xl mb-2">🛶🌊🐟</div>
+                <h2 class="font-title text-2xl sm:text-3xl font-extrabold text-amber-300 mb-2">
+                    A Raft to Pasig River
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                    You are a lone fisherman crossing the dark lake on a bamboo raft. Reach the mouth of the <strong class="text-emerald-300">Pasig River</strong> within <strong class="text-sky-300">5 minutes</strong> before dawn breaks!
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-xs bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 mb-5">
+                    <div class="flex items-start gap-2">
+                        <span class="text-base">🌊</span>
+                        <span><strong class="text-rose-300">Waves &amp; Trash:</strong> Crashing costs precious time (-15s to -20s) and slows your raft.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="text-base">✨</span>
+                        <span><strong class="text-cyan-300">Glowing Fish &amp; Valuables:</strong> Sail over them or cast your net (<kbd class="px-1 bg-slate-800 rounded">Space</kbd>) for points.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="text-base">👁️</span>
+                        <span><strong class="text-red-400">Dawn Monster:</strong> If time hits 00:00, a dark shadow with red eyes chases you—you lose 5 seconds later!</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="text-base">🧭</span>
+                        <span><strong class="text-amber-200">Controls:</strong> Arrow Keys / WASD, drag on water, or use the control buttons below.</span>
+                    </div>
+                </div>
+
+                <button id="btn-start" class="game-btn-primary w-full sm:w-auto px-8 py-3 rounded-2xl font-extrabold text-base tracking-wide cursor-pointer">
+                    Set Sail Before Dawn
+                </button>
+            </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="screen-pause" class="hidden overlay-panel absolute inset-0 z-30 flex flex-col items-center justify-center p-5 text-center">
+            <div class="max-w-sm w-full bg-slate-900/95 border border-slate-700 rounded-3xl p-6 shadow-2xl">
+                <h2 class="font-title text-2xl font-extrabold text-sky-300 mb-2">Voyage Paused</h2>
+                <p class="text-sm text-slate-400 mb-5">The night waters wait for no fisherman.</p>
+                <div class="flex flex-col gap-3">
+                    <button id="btn-resume" class="game-btn-primary w-full py-3 rounded-2xl font-extrabold text-sm">
+                        Resume Sailing
+                    </button>
+                    <button id="btn-restart-pause" class="game-btn w-full py-2.5 rounded-2xl font-bold text-sm text-slate-200">
+                        Restart Voyage
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Victory Overlay -->
+        <div id="screen-win" class="hidden overlay-panel absolute inset-0 z-30 flex flex-col items-center justify-center p-5 text-center">
+            <div class="max-w-lg w-full bg-slate-900/90 border-2 border-amber-400/70 rounded-3xl p-6 shadow-2xl">
+                <div class="text-5xl mb-2">🌅🛶🏆</div>
+                <h2 class="font-title golden-victory-text text-3xl sm:text-5xl font-extrabold uppercase tracking-wider leading-tight mb-3">
+                    YOU ESCAPED TO PASIG RIVER
+                </h2>
+                <p class="text-xs sm:text-sm text-amber-100/90 mb-4">
+                    Your bamboo raft glides smoothly into the Pasig River ahead of dawn—safe from the shadow!
+                </p>
+                <div class="grid grid-cols-2 gap-2.5 bg-slate-950/80 rounded-2xl p-3.5 mb-5 border border-amber-500/30 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-400">Final Score</div>
+                        <div id="win-score" class="text-xl font-extrabold text-amber-300">0</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Time Remaining</div>
+                        <div id="win-time" class="text-xl font-extrabold text-sky-300">00:00</div>
+                    </div>
+                </div>
+                <button id="btn-play-again-win" class="game-btn-primary w-full py-3 rounded-2xl font-extrabold text-base">
+                    Sail Again
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Over Overlay (Caught by Dawn Shadow Monster) -->
+        <div id="screen-gameover" class="hidden overlay-panel absolute inset-0 z-30 flex flex-col items-center justify-center p-5 text-center">
+            <div class="max-w-md w-full bg-slate-950/95 border-2 border-red-600/70 rounded-3xl p-6 shadow-2xl">
+                <!-- Inline SVG Icon of the Dark Shadow with Red Eyes -->
+                <div class="flex justify-center mb-3">
+                    <svg width="84" height="64" viewBox="0 0 84 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M12 56C6 42 10 20 26 12C36 7 48 7 58 12C74 20 78 42 72 56C64 50 58 58 50 54C42 50 38 58 30 54C22 50 18 58 12 56Z" fill="#09090b" stroke="#7f1d1d" stroke-width="2"/>
+                        <ellipse cx="31" cy="31" rx="6" ry="3.5" fill="#ef4444"/>
+                        <ellipse cx="53" cy="31" rx="6" ry="3.5" fill="#ef4444"/>
+                        <circle cx="31" cy="31" r="1.8" fill="#fef2f2"/>
+                        <circle cx="53" cy="31" r="1.8" fill="#fef2f2"/>
+                    </svg>
+                </div>
+                <h2 class="font-title text-2xl sm:text-3xl font-extrabold text-red-500 mb-2">
+                    Consumed by the Dawn Shadow
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                    Dawn broke over the lake and the red-eyed shadow dragged your raft beneath the waves.
+                </p>
+                <div class="grid grid-cols-2 gap-2.5 bg-slate-900/80 rounded-2xl p-3.5 mb-5 border border-red-900/50 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-400">Points Collected</div>
+                        <div id="lose-score" class="text-xl font-extrabold text-amber-300">0</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Lake Escaped</div>
+                        <div id="lose-progress" class="text-xl font-extrabold text-rose-400">0%</div>
+                    </div>
+                </div>
+                <button id="btn-play-again-lose" class="game-btn-primary w-full py-3 rounded-2xl font-extrabold text-base">
+                    Try Escaping Again
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Controls Bar (Placed Outside the Game Canvas) -->
+    <footer class="w-full max-w-[960px] mt-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Steering Buttons for Touch / Mouse -->
+        <div class="flex items-center gap-2">
+            <button id="ctrl-left" class="game-btn px-5 py-3 rounded-2xl font-bold text-slate-100 text-base active:scale-95" aria-label="Steer Left">
+                ◀ Left
+            </button>
+            <button id="ctrl-right" class="game-btn px-5 py-3 rounded-2xl font-bold text-slate-100 text-base active:scale-95" aria-label="Steer Right">
+                Right ▶
+            </button>
+        </div>
+
+        <!-- Action Button: Cast Fishing Net -->
+        <div class="flex items-center gap-2">
+            <button id="ctrl-net" class="game-btn-net px-5 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2">
+                <span>🕸️</span>
+                <span>Cast Net</span>
+                <span class="text-xs opacity-80 hidden sm:inline">(Space)</span>
+            </button>
+            <button id="ctrl-boost" class="game-btn px-4 py-3 rounded-2xl font-bold text-amber-300 text-sm sm:text-base" title="Hold to Paddle Faster (Up / W)">
+                🚣 Paddle Fast
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * A RAFT TO PASIG RIVER
+         * ============================================================================
+         * Complete single-file HTML5 Canvas survival-fishing game.
+         * - 10-minute (600s) countdown to escape the lake to the Pasig River.
+         * - Waves and floating trash deduct time & knock the raft back.
+         * - Glowing fish and floating valuables award points (auto-catch or Cast Net).
+         * - When 00:00 hits, dawn breaks and a dark shadow monster with glowing red eyes
+         *   chases the raft for 5 seconds before engulfing you (Game Over).
+         */
+
+        // --- DOM Element References ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameWrapper = document.getElementById('game-wrapper');
+
+        const hudTimer = document.getElementById('hud-timer');
+        const hudTimePenalty = document.getElementById('hud-time-penalty');
+        const hudScore = document.getElementById('hud-score');
+        const hudCatchCount = document.getElementById('hud-catch-count');
+        const hudProgressPct = document.getElementById('hud-progress-pct');
+        const hudProgressBar = document.getElementById('hud-progress-bar');
+
+        const dawnBanner = document.getElementById('dawn-banner');
+        const monsterCountdownEl = document.getElementById('monster-countdown');
+
+        const screenStart = document.getElementById('screen-start');
+        const screenPause = document.getElementById('screen-pause');
+        const screenWin = document.getElementById('screen-win');
+        const screenGameover = document.getElementById('screen-gameover');
+
+        const winScoreEl = document.getElementById('win-score');
+        const winTimeEl = document.getElementById('win-time');
+        const loseScoreEl = document.getElementById('lose-score');
+        const loseProgressEl = document.getElementById('lose-progress');
+
+        // --- Game Configuration Constants ---
+        const TOTAL_TIME_SECONDS = 300;       // 5 minutes to escape the lake
+        const ESCAPE_DISTANCE = 22000;        // Distance units to reach Pasig River
+        const MONSTER_CHASE_DURATION = 5.0;   // Exact 5 seconds after dawn monster appears -> lose
+        const WAVE_TIME_PENALTY = 15;         // Seconds lost when hitting a wave
+        const TRASH_TIME_PENALTY = 20;        // Seconds lost when hitting trash
+
+        // --- Audio Engine (Tone.js Procedural Synthesizers) ---
+        const SoundEngine = {
+            enabled: true,
+            initialized: false,
+            catchSynth: null,
+            crashSynth: null,
+            netSynth: null,
+            monsterSynth: null,
+            winSynth: null,
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    Tone.start();
+
+                    // Bright chime for glowing fish & valuables
+                    this.catchSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.25, sustain: 0.1, release: 0.4 }
+                    }).toDestination();
+                    this.catchSynth.volume.value = -10;
+
+                    // Thud/splash noise for crashing into trash or waves
+                    this.crashSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.08,
+                        octaves: 3,
+                        envelope: { attack: 0.005, decay: 0.28, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    this.crashSynth.volume.value = -6;
+
+                    // Soft swoosh for casting net
+                    this.netSynth = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0 }
+                    }).toDestination();
+                    this.netSynth.volume.value = -18;
+
+                    // Ominous low drone for the Dawn Shadow Monster
+                    this.monsterSynth = new Tone.FMSynth({
+                        harmonicity: 1.5,
+                        modulationIndex: 8,
+                        oscillator: { type: 'sawtooth' },
+                        envelope: { attack: 0.2, decay: 0.5, sustain: 0.8, release: 1.0 }
+                    }).toDestination();
+                    this.monsterSynth.volume.value = -10;
+
+                    // Victory fanfare
+                    this.winSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    this.winSynth.volume.value = -8;
+
+                    this.initialized = true;
+                } catch (err) {
+                    console.warn('Audio initialization skipped:', err);
+                }
+            },
+
+            playCatch(isValuable = false) {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    if (isValuable) {
+                        this.catchSynth.triggerAttackRelease(['E5', 'G#5', 'B5'], '16n');
+                    } else {
+                        this.catchSynth.triggerAttackRelease(['C5', 'G5'], '16n');
+                    }
+                } catch (e) {}
+            },
+
+            playCrash() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    this.crashSynth.triggerAttackRelease('C2', '8n');
+                } catch (e) {}
+            },
+
+            playNet() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    this.netSynth.triggerAttackRelease('16n');
+                } catch (e) {}
+            },
+
+            playMonsterRoar() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    this.monsterSynth.triggerAttackRelease('D1', '2n');
+                } catch (e) {}
+            },
+
+            playWin() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.winSynth.triggerAttackRelease(['C4', 'E4', 'G4'], '8n', now);
+                    this.winSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '8n', now + 0.18);
+                    this.winSynth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '2n', now + 0.36);
+                } catch (e) {}
+            }
+        };
+
+        // --- Game State Object ---
+        const state = {
+            mode: 'start', // 'start' | 'playing' | 'paused' | 'chase' | 'win' | 'gameover'
+            width: 800,
+            height: 500,
+            timeRemaining: TOTAL_TIME_SECONDS,
+            distance: 0,
+            score: 0,
+            catches: 0,
+            speed: 130,          // Base forward sailing speed (units/sec)
+            boostActive: false,
+            shakeTimer: 0,
+            shakeIntensity: 0,
+            invulnTimer: 0,      // Brief grace period after crashing
+            penaltyFadeTimer: 0,
+            waterScroll: 0,
+            riverTransition: 0,  // 0 = lake, 1 = gliding inside Pasig River channel
+
+            // Dawn Monster Chase State
+            monsterTimer: MONSTER_CHASE_DURATION,
+            monsterPulse: 0,
+            monsterY: 0,
+            monsterX: 0,
+            lastRoarSec: 6,
+
+            // Raft (Player) State
+            raft: {
+                x: 400,
+                y: 360,
+                vx: 0,
+                width: 48,
+                height: 76,
+                tilt: 0,
+                paddlePhase: 0,
+                netCooldown: 0,
+                netActiveTimer: 0,
+                netRadius: 95
+            },
+
+            // Input tracking
+            keys: {
+                left: false,
+                right: false,
+                up: false,
+                down: false
+            },
+            pointer: {
+                active: false,
+                targetX: null
+            },
+
+            // Dynamic World Entities
+            obstacles: [],       // Waves & Trash
+            collectibles: [],    // Glowing Fish & Valuables
+            particles: [],       // Water splashes, sparkles, shadow smoke
+            floatingTexts: [],   // "+100", "-20s", etc.
+            ripples: [],         // Ambient water streaks
+            stars: [],           // Sky reflection sparkles
+
+            // Spawner timers
+            obstacleSpawnTimer: 0,
+            collectibleSpawnTimer: 0
+        };
+
+        // --- Canvas Resizing & Responsiveness ---
+        function resizeCanvas() {
+            const rect = gameWrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const prevW = state.width || rect.width;
+            state.width = rect.width;
+            state.height = rect.height;
+
+            // Keep raft proportionally positioned on resize
+            if (prevW > 0) {
+                state.raft.x = (state.raft.x / prevW) * state.width;
+            }
+            state.raft.x = Math.max(40, Math.min(state.width - 40, state.raft.x));
+            state.raft.y = state.height * 0.72;
+
+            // Re-seed ambient ripples if empty
+            if (state.ripples.length === 0) {
+                initAmbientWater();
+            }
+        }
+
+        function initAmbientWater() {
+            state.ripples = [];
+            for (let i = 0; i < 36; i++) {
+                state.ripples.push({
+                    x: Math.random() * state.width,
+                    y: Math.random() * state.height,
+                    len: 18 + Math.random() * 32,
+                    speed: 0.4 + Math.random() * 0.5,
+                    alpha: 0.08 + Math.random() * 0.14
+                });
+            }
+            state.stars = [];
+            for (let i = 0; i < 28; i++) {
+                state.stars.push({
+                    x: Math.random() * state.width,
+                    y: Math.random() * state.height,
+                    r: 0.8 + Math.random() * 1.4,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // --- Reset & Start New Voyage ---
+        function resetGame() {
+            state.timeRemaining = TOTAL_TIME_SECONDS;
+            state.distance = 0;
+            state.score = 0;
+            state.catches = 0;
+            state.speed = 135;
+            state.shakeTimer = 0;
+            state.invulnTimer = 0;
+            state.penaltyFadeTimer = 0;
+            state.riverTransition = 0;
+            state.monsterTimer = MONSTER_CHASE_DURATION;
+            state.lastRoarSec = 6;
+
+            state.raft.x = state.width / 2;
+            state.raft.y = state.height * 0.72;
+            state.raft.vx = 0;
+            state.raft.tilt = 0;
+            state.raft.netCooldown = 0;
+            state.raft.netActiveTimer = 0;
+
+            state.obstacles = [];
+            state.collectibles = [];
+            state.particles = [];
+            state.floatingTexts = [];
+            state.obstacleSpawnTimer = 0.6;
+            state.collectibleSpawnTimer = 0.4;
+
+            // Reset UI overlays
+            dawnBanner.classList.add('hidden');
+            gameWrapper.classList.remove('dawn-alert');
+            screenStart.classList.add('hidden');
+            screenPause.classList.add('hidden');
+            screenWin.classList.add('hidden');
+            screenGameover.classList.add('hidden');
+
+            updateHUD();
+        }
+
+        function startGame() {
+            SoundEngine.init();
+            resetGame();
+            state.mode = 'playing';
+        }
+
+        // --- Utility: Format MM:SS ---
+        function formatTime(sec) {
+            const clamped = Math.max(0, Math.ceil(sec));
+            const m = Math.floor(clamped / 60);
+            const s = clamped % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // --- Update HUD DOM Elements ---
+        function updateHUD() {
+            hudTimer.textContent = formatTime(state.timeRemaining);
+
+            // Color-code timer as dawn approaches
+            if (state.timeRemaining <= 60) {
+                hudTimer.className = 'text-lg sm:text-2xl font-extrabold font-mono text-red-400 animate-pulse';
+            } else if (state.timeRemaining <= 180) {
+                hudTimer.className = 'text-lg sm:text-2xl font-extrabold font-mono text-amber-300';
+            } else {
+                hudTimer.className = 'text-lg sm:text-2xl font-extrabold font-mono text-sky-300';
+            }
+
+            hudScore.textContent = state.score.toLocaleString();
+            hudCatchCount.textContent = `🐟 ${state.catches}`;
+
+            const pct = Math.min(100, Math.floor((state.distance / ESCAPE_DISTANCE) * 100));
+            hudProgressPct.textContent = `${pct}%`;
+            hudProgressBar.style.width = `${pct}%`;
+        }
+
+        // --- Floating Text & Particle Spawners ---
+        function addFloatingText(x, y, text, color = '#fbbf24') {
+            state.floatingTexts.push({
+                x, y, text, color,
+                life: 1.15,
+                maxLife: 1.15
+            });
+        }
+
+        function spawnSplash(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 30 + Math.random() * 110;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: 2 + Math.random() * 3.5,
+                    color,
+                    life: 0.4 + Math.random() * 0.4,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        // --- Cast Fishing Net Action ---
+        function castFishingNet() {
+            if (state.mode !== 'playing' && state.mode !== 'chase') return;
+            if (state.raft.netCooldown > 0) return;
+
+            state.raft.netActiveTimer = 0.42;
+            state.raft.netCooldown = 1.1;
+            SoundEngine.playNet();
+            spawnSplash(state.raft.x, state.raft.y, 'rgba(103, 232, 249, 0.7)', 12);
+        }
+
+        // --- Entity Spawners ---
+        function spawnObstacle() {
+            const margin = 48;
+            const x = margin + Math.random() * (state.width - margin * 2);
+            const isWave = Math.random() < 0.48;
+
+            if (isWave) {
+                // Rolling Lake Wave
+                const w = 74 + Math.random() * 58;
+                state.obstacles.push({
+                    type: 'wave',
+                    x,
+                    y: -40,
+                    width: w,
+                    height: 26,
+                    speedMult: 1.12 + Math.random() * 0.25,
+                    driftX: (Math.random() - 0.5) * 28,
+                    phase: Math.random() * Math.PI * 2
+                });
+            } else {
+                // Floating Trash (plastic bottle cluster, old tire, plastic bag, driftwood)
+                const trashKinds = ['tire', 'bottles', 'bag', 'log'];
+                const kind = trashKinds[Math.floor(Math.random() * trashKinds.length)];
+                state.obstacles.push({
+                    type: 'trash',
+                    kind,
+                    x,
+                    y: -36,
+                    radius: kind === 'log' ? 24 : 20,
+                    speedMult: 0.85 + Math.random() * 0.2,
+                    driftX: (Math.random() - 0.5) * 18,
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 1.4
+                });
+            }
+        }
+
+        function spawnCollectible() {
+            const margin = 44;
+            const x = margin + Math.random() * (state.width - margin * 2);
+            const roll = Math.random();
+
+            if (roll < 0.68) {
+                // Glowing Bioluminescent Fish swimming through water
+                const isRare = Math.random() < 0.22;
+                state.collectibles.push({
+                    type: 'fish',
+                    rare: isRare,
+                    points: isRare ? 250 : 100,
+                    x,
+                    y: -30,
+                    radius: 17,
+                    vx: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 45),
+                    speedMult: 0.72 + Math.random() * 0.25,
+                    phase: Math.random() * Math.PI * 2
+                });
+            } else {
+                // Valuable Floating Treasure (Pearl shell, Antique Coin Pouch, Golden Lantern)
+                const valKinds = [
+                    { name: 'pearl', points: 200, color: '#f0abfc' },
+                    { name: 'chest', points: 300, color: '#fbbf24' },
+                    { name: 'relic', points: 175, color: '#34d399' }
+                ];
+                const pick = valKinds[Math.floor(Math.random() * valKinds.length)];
+                state.collectibles.push({
+                    type: 'valuable',
+                    kind: pick.name,
+                    color: pick.color,
+                    points: pick.points,
+                    x,
+                    y: -30,
+                    radius: 18,
+                    vx: (Math.random() - 0.5) * 14,
+                    speedMult: 0.82,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // --- Trigger Dawn & Shadow Monster Chase ---
+        function triggerDawnChase() {
+            state.mode = 'chase';
+            state.timeRemaining = 0;
+            state.monsterTimer = MONSTER_CHASE_DURATION;
+            state.monsterX = state.raft.x;
+            state.monsterY = state.height + 110;
+            state.lastRoarSec = 6;
+
+            dawnBanner.classList.remove('hidden');
+            gameWrapper.classList.add('dawn-alert');
+            SoundEngine.playMonsterRoar();
+            updateHUD();
+        }
+
+        // --- Trigger Game Over ---
+        function triggerGameOver() {
+            state.mode = 'gameover';
+            dawnBanner.classList.add('hidden');
+            loseScoreEl.textContent = state.score.toLocaleString();
+            const pct = Math.min(100, Math.floor((state.distance / ESCAPE_DISTANCE) * 100));
+            loseProgressEl.textContent = `${pct}%`;
+            screenGameover.classList.remove('hidden');
+        }
+
+        // --- Trigger Victory ---
+        function triggerWin() {
+            state.mode = 'win';
+            state.riverTransition = 1;
+            state.obstacles = [];
+            dawnBanner.classList.add('hidden');
+            gameWrapper.classList.remove('dawn-alert');
+            winScoreEl.textContent = state.score.toLocaleString();
+            winTimeEl.textContent = formatTime(state.timeRemaining);
+            screenWin.classList.remove('hidden');
+            SoundEngine.playWin();
+        }
+
+        // --- Main Physics & Logic Update ---
+        function update(dt) {
+            // Smoothly glide into the Pasig River channel when won
+            if (state.mode === 'win') {
+                dt = Math.min(dt, 0.05);
+                state.riverTransition = Math.min(1, state.riverTransition + dt * 1.4);
+                state.raft.x += (state.width / 2 - state.raft.x) * Math.min(1, dt * 3);
+                state.raft.vx = 0;
+                state.raft.tilt *= Math.pow(0.05, dt);
+                state.raft.paddlePhase += dt * 4.5;
+                state.waterScroll += 150 * dt;
+                for (const r of state.ripples) {
+                    r.y += 150 * r.speed * dt * 1.4;
+                    if (r.y > state.height + 20) {
+                        r.y = -20;
+                        r.x = Math.random() * state.width;
+                    }
+                }
+                return;
+            }
+
+            if (state.mode !== 'playing' && state.mode !== 'chase') return;
+
+            // Clamp dt to avoid huge jumps on tab switch
+            dt = Math.min(dt, 0.05);
+
+            // 1. Timer & Dawn Progression
+            if (state.mode === 'playing') {
+                state.timeRemaining -= dt;
+                if (state.timeRemaining <= 0) {
+                    triggerDawnChase();
+                    return;
+                }
+            } else if (state.mode === 'chase') {
+                // 5-second frantic chase sequence before losing
+                state.monsterTimer -= dt;
+                state.monsterPulse += dt * 7;
+                monsterCountdownEl.textContent = Math.max(0, state.monsterTimer).toFixed(1);
+
+                // Periodic eerie roar & screen shake
+                const wholeSec = Math.ceil(state.monsterTimer);
+                if (wholeSec < state.lastRoarSec && wholeSec > 0) {
+                    state.lastRoarSec = wholeSec;
+                    if (wholeSec === 3 || wholeSec === 1) {
+                        SoundEngine.playMonsterRoar();
+                    }
+                }
+                state.shakeTimer = 0.1;
+                state.shakeIntensity = 3 + (1 - state.monsterTimer / MONSTER_CHASE_DURATION) * 7;
+
+                // Monster closes the gap from behind the raft over 5 seconds
+                const progress = 1 - Math.max(0, state.monsterTimer / MONSTER_CHASE_DURATION);
+                state.monsterX += (state.raft.x - state.monsterX) * Math.min(1, dt * 4.2);
+                const startY = state.height + 90;
+                const targetY = state.raft.y + 12;
+                state.monsterY = startY + (targetY - startY) * Math.pow(progress, 0.85);
+
+                // Dark shadow smoke particles trailing behind monster
+                if (Math.random() < 0.7) {
+                    state.particles.push({
+                        x: state.monsterX + (Math.random() - 0.5) * 90,
+                        y: state.monsterY + (Math.random() - 0.5) * 50,
+                        vx: (Math.random() - 0.5) * 40,
+                        vy: 30 + Math.random() * 50,
+                        r: 8 + Math.random() * 14,
+                        color: 'rgba(9, 9, 11, 0.65)',
+                        life: 0.5,
+                        maxLife: 0.5
+                    });
+                }
+
+                if (state.monsterTimer <= 0) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // 2. Raft Movement & Steering
+            const isBoosting = state.keys.up || state.boostActive;
+            const isBraking = state.keys.down;
+            const targetSpeed = isBoosting ? 210 : (isBraking ? 90 : 140);
+            state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 5);
+
+            // Advance distance toward Pasig River (only while escaping before dawn)
+            if (state.mode === 'playing') {
+                state.distance += state.speed * dt;
+                if (state.distance >= ESCAPE_DISTANCE) {
+                    state.distance = ESCAPE_DISTANCE;
+                    updateHUD();
+                    triggerWin();
+                    return;
+                }
+            }
+
+            // Horizontal steering via keyboard or touch/mouse pointer
+            const steerAccel = 1150;
+            const maxVx = 310;
+            if (state.keys.left) {
+                state.raft.vx -= steerAccel * dt;
+            } else if (state.keys.right) {
+                state.raft.vx += steerAccel * dt;
+            } else if (state.pointer.active && state.pointer.targetX !== null) {
+                const diff = state.pointer.targetX - state.raft.x;
+                state.raft.vx = Math.max(-maxVx, Math.min(maxVx, diff * 6.5));
+            } else {
+                // Water drag
+                state.raft.vx *= Math.pow(0.06, dt);
+            }
+
+            state.raft.vx = Math.max(-maxVx, Math.min(maxVx, state.raft.vx));
+            state.raft.x += state.raft.vx * dt;
+
+            // Keep raft inside water bounds
+            const pad = 34;
+            if (state.raft.x < pad) {
+                state.raft.x = pad;
+                state.raft.vx = 0;
+            } else if (state.raft.x > state.width - pad) {
+                state.raft.x = state.width - pad;
+                state.raft.vx = 0;
+            }
+
+            // Visual tilt & paddling animation
+            state.raft.tilt = (state.raft.vx / maxVx) * 0.24;
+            state.raft.paddlePhase += dt * (isBoosting ? 9 : 5.5);
+
+            // Cooldowns & timers
+            if (state.raft.netCooldown > 0) state.raft.netCooldown = Math.max(0, state.raft.netCooldown - dt);
+            if (state.raft.netActiveTimer > 0) state.raft.netActiveTimer = Math.max(0, state.raft.netActiveTimer - dt);
+            if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+            if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+            if (state.penaltyFadeTimer > 0) {
+                state.penaltyFadeTimer -= dt;
+                if (state.penaltyFadeTimer <= 0) {
+                    hudTimePenalty.style.opacity = '0';
+                }
+            }
+
+            // 3. Ambient Water Scroll & Wake Particles
+            state.waterScroll += state.speed * dt;
+            for (const r of state.ripples) {
+                r.y += state.speed * r.speed * dt * 1.4;
+                if (r.y > state.height + 20) {
+                    r.y = -20;
+                    r.x = Math.random() * state.width;
+                }
+            }
+            if (Math.random() < 0.45) {
+                state.particles.push({
+                    x: state.raft.x + (Math.random() - 0.5) * 26,
+                    y: state.raft.y + 34,
+                    vx: (Math.random() - 0.5) * 22,
+                    vy: 50 + Math.random() * 40,
+                    r: 2 + Math.random() * 2.5,
+                    color: 'rgba(186, 230, 253, 0.35)',
+                    life: 0.45,
+                    maxLife: 0.45
+                });
+            }
+
+            // 4. Spawn Obstacles & Collectibles
+            const progressRatio = state.distance / ESCAPE_DISTANCE;
+            const obstacleInterval = Math.max(0.55, 1.25 - progressRatio * 0.45);
+            state.obstacleSpawnTimer -= dt;
+            if (state.obstacleSpawnTimer <= 0) {
+                spawnObstacle();
+                state.obstacleSpawnTimer = obstacleInterval * (0.7 + Math.random() * 0.6);
+            }
+
+            state.collectibleSpawnTimer -= dt;
+            if (state.collectibleSpawnTimer <= 0) {
+                spawnCollectible();
+                state.collectibleSpawnTimer = 0.85 + Math.random() * 0.9;
+            }
+
+            // 5. Update Obstacles & Check Collisions
+            for (let i = state.obstacles.length - 1; i >= 0; i--) {
+                const ob = state.obstacles[i];
+                ob.y += state.speed * ob.speedMult * dt * 1.35;
+                ob.x += (ob.driftX || 0) * dt;
+                if (ob.type === 'wave') {
+                    ob.phase += dt * 4.5;
+                } else {
+                    ob.rot += ob.rotSpeed * dt;
+                }
+
+                // Remove off-screen
+                if (ob.y > state.height + 60) {
+                    state.obstacles.splice(i, 1);
+                    continue;
+                }
+
+                // Collision Check with Raft
+                if (state.invulnTimer <= 0 && state.mode === 'playing') {
+                    let hit = false;
+                    if (ob.type === 'wave') {
+                        const dx = Math.abs(state.raft.x - ob.x);
+                        const dy = Math.abs(state.raft.y - ob.y);
+                        if (dx < ob.width * 0.44 + 18 && dy < ob.height * 0.45 + 24) {
+                            hit = true;
+                        }
+                    } else {
+                        const dx = state.raft.x - ob.x;
+                        const dy = state.raft.y - ob.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < ob.radius + 22) {
+                            hit = true;
+                        }
+                    }
+
+                    if (hit) {
+                        const penalty = ob.type === 'wave' ? WAVE_TIME_PENALTY : TRASH_TIME_PENALTY;
+                        state.timeRemaining = Math.max(0, state.timeRemaining - penalty);
+                        state.speed = 65; // Knockback slowdown
+                        state.invulnTimer = 1.15;
+                        state.shakeTimer = 0.35;
+                        state.shakeIntensity = 7;
+
+                        // Show HUD time penalty flash
+                        hudTimePenalty.textContent = `-${penalty}s`;
+                        hudTimePenalty.style.opacity = '1';
+                        state.penaltyFadeTimer = 1.4;
+
+                        const label = ob.type === 'wave' ? `WAVE! -${penalty}s` : `TRASH! -${penalty}s`;
+                        addFloatingText(state.raft.x, state.raft.y - 35, label, '#fb7185');
+                        spawnSplash(ob.x, ob.y, ob.type === 'wave' ? '#bae6fd' : '#94a3b8', 16);
+                        SoundEngine.playCrash();
+
+                        // Remove hit obstacle so it doesn't linger
+                        state.obstacles.splice(i, 1);
+
+                        // Immediately check if time hit 0 from the crash
+                        if (state.timeRemaining <= 0) {
+                            triggerDawnChase();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 6. Update Collectibles (Glowing Fish & Valuables)
+            const catchRadius = state.raft.netActiveTimer > 0 ? state.raft.netRadius : 38;
+            for (let i = state.collectibles.length - 1; i >= 0; i--) {
+                const c = state.collectibles[i];
+                c.y += state.speed * c.speedMult * dt * 1.25;
+                c.x += c.vx * dt;
+                c.phase += dt * 5;
+
+                // Bounce fish gently off horizontal edges
+                if (c.x < 24 || c.x > state.width - 24) {
+                    c.vx *= -1;
+                }
+
+                if (c.y > state.height + 50) {
+                    state.collectibles.splice(i, 1);
+                    continue;
+                }
+
+                // Check if caught by raft or cast net
+                const dist = Math.hypot(state.raft.x - c.x, state.raft.y - c.y);
+                if (dist < catchRadius + c.radius) {
+                    state.score += c.points;
+                    state.catches += 1;
+                    const color = c.type === 'valuable' ? c.color : (c.rare ? '#fde047' : '#22d3ee');
+                    addFloatingText(c.x, c.y - 16, `+${c.points}`, color);
+                    spawnSplash(c.x, c.y, color, 14);
+                    SoundEngine.playCatch(c.type === 'valuable' || c.rare);
+                    state.collectibles.splice(i, 1);
+                }
+            }
+
+            // 7. Update Particles & Floating Texts
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y -= 42 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // --- Rendering Helpers ---
+
+        /**
+         * Draws the dynamic lake water background that gradually shifts
+         * from midnight deep blue toward an ominous orange-red dawn as time runs out.
+         */
+        function drawWaterBackground() {
+            // Dawn ratio: 0 = midnight (10:00), 1 = dawn (0:00)
+            const dawnRatio = 1 - Math.max(0, state.timeRemaining / TOTAL_TIME_SECONDS);
+            const isChase = state.mode === 'chase' || state.mode === 'gameover';
+            const isRiver = state.mode === 'win';
+
+            const grad = ctx.createLinearGradient(0, 0, 0, state.height);
+            if (isRiver) {
+                // Calm golden-emerald Pasig River waters at daybreak
+                grad.addColorStop(0, '#0f766e');
+                grad.addColorStop(0.45, '#115e59');
+                grad.addColorStop(1, '#042f2e');
+            } else if (isChase) {
+                // Ominous Blood-Orange & Dark Crimson Dawn Water
+                grad.addColorStop(0, '#7c2d12');
+                grad.addColorStop(0.35, '#451a03');
+                grad.addColorStop(1, '#09090b');
+            } else if (dawnRatio > 0.72) {
+                // Pre-dawn violet & amber horizon creeping in
+                const t = (dawnRatio - 0.72) / 0.28;
+                grad.addColorStop(0, `rgb(${Math.floor(15 + t * 115)}, ${Math.floor(23 + t * 40)}, ${Math.floor(62 - t * 20)})`);
+                grad.addColorStop(0.5, '#0c1e35');
+                grad.addColorStop(1, '#040d1a');
+            } else {
+                // Deep nocturnal lake water
+                grad.addColorStop(0, '#0b1e38');
+                grad.addColorStop(0.5, '#07172b');
+                grad.addColorStop(1, '#030b16');
+            }
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, state.width, state.height);
+
+            // Distant Pasig River Mouth / Bridge Lights appearing as progress > 75%
+            const progressRatio = state.distance / ESCAPE_DISTANCE;
+            if (progressRatio > 0.72 && !isChase) {
+                const glowAlpha = ((progressRatio - 0.72) / 0.28) * 0.55;
+                const riverGrad = ctx.createRadialGradient(
+                    state.width / 2, 0, 10,
+                    state.width / 2, 0, state.width * 0.55
+                );
+                riverGrad.addColorStop(0, `rgba(52, 211, 153, ${glowAlpha})`);
+                riverGrad.addColorStop(0.5, `rgba(251, 191, 36, ${glowAlpha * 0.45})`);
+                riverGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = riverGrad;
+                ctx.fillRect(0, 0, state.width, state.height * 0.45);
+            }
+
+            // Subtle reflected starlight sparkles
+            const now = performance.now() * 0.002;
+            for (const s of state.stars) {
+                const a = (0.12 + 0.14 * Math.sin(now + s.phase)) * (1 - dawnRatio * 0.7);
+                if (a > 0.02) {
+                    ctx.fillStyle = `rgba(224, 242, 254, ${a})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Moving water current streaks
+            ctx.lineCap = 'round';
+            for (const r of state.ripples) {
+                ctx.strokeStyle = isRiver
+                    ? `rgba(153, 246, 228, ${r.alpha * 1.15})`
+                    : (isChase
+                        ? `rgba(248, 113, 113, ${r.alpha * 0.9})`
+                        : `rgba(125, 211, 252, ${r.alpha})`);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x, r.y + r.len);
+                ctx.stroke();
+            }
+
+            // Lush riverbanks framing the Pasig River when escaped
+            if (isRiver && state.riverTransition > 0) {
+                const bankWidth = Math.max(24, state.width * 0.14) * state.riverTransition;
+                const leftBank = ctx.createLinearGradient(0, 0, bankWidth, 0);
+                leftBank.addColorStop(0, '#14532d');
+                leftBank.addColorStop(0.75, '#166534');
+                leftBank.addColorStop(1, 'rgba(22, 101, 52, 0)');
+                ctx.fillStyle = leftBank;
+                ctx.fillRect(0, 0, bankWidth, state.height);
+
+                const rightBank = ctx.createLinearGradient(state.width, 0, state.width - bankWidth, 0);
+                rightBank.addColorStop(0, '#14532d');
+                rightBank.addColorStop(0.75, '#166534');
+                rightBank.addColorStop(1, 'rgba(22, 101, 52, 0)');
+                ctx.fillStyle = rightBank;
+                ctx.fillRect(state.width - bankWidth, 0, bankWidth, state.height);
+            }
+        }
+
+        /**
+         * Draws glowing fish & floating valuables beneath/on the water.
+         */
+        function drawCollectibles() {
+            for (const c of state.collectibles) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+
+                if (c.type === 'fish') {
+                    // Bioluminescent Aura
+                    const glowColor = c.rare ? 'rgba(253, 224, 71, 0.45)' : 'rgba(34, 211, 238, 0.42)';
+                    const bodyColor = c.rare ? '#fef08a' : '#67e8f9';
+                    const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+                    grad.addColorStop(0, glowColor);
+                    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Orient fish along swim direction
+                    const angle = Math.atan2(45, c.vx);
+                    ctx.rotate(angle);
+                    const wag = Math.sin(c.phase * 2.2) * 4;
+
+                    // Fish Body
+                    ctx.fillStyle = bodyColor;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 12, 5.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Swishing Tail
+                    ctx.beginPath();
+                    ctx.moveTo(-10, 0);
+                    ctx.lineTo(-19, -6 + wag);
+                    ctx.lineTo(-19, 6 + wag);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Bright eye
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(6, -1.5, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Floating Valuable (Pearl, Chest, Relic)
+                    const bob = Math.sin(c.phase) * 3;
+                    ctx.translate(0, bob);
+
+                    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+                    grad.addColorStop(0, c.color + '88');
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (c.kind === 'chest') {
+                        // Small wooden treasure box with gold trim
+                        ctx.fillStyle = '#92400e';
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(-11, -8, 22, 16, 4);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(-2, -2, 4, 5);
+                    } else if (c.kind === 'pearl') {
+                        // Glowing Pearl
+                        ctx.fillStyle = '#fae8ff';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(-3, -3, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        // Emerald Relic Gem
+                        ctx.fillStyle = '#34d399';
+                        ctx.strokeStyle = '#a7f3d0';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -11);
+                        ctx.lineTo(9, 0);
+                        ctx.lineTo(0, 11);
+                        ctx.lineTo(-9, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Draws obstacles: choppy foaming waves and floating river/lake trash.
+         */
+        function drawObstacles() {
+            for (const ob of state.obstacles) {
+                ctx.save();
+                ctx.translate(ob.x, ob.y);
+
+                if (ob.type === 'wave') {
+                    // Choppy Wave Crest
+                    const hw = ob.width / 2;
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    for (let x = -hw; x <= hw; x += 6) {
+                        const y = Math.sin((x / 12) + ob.phase) * 5;
+                        if (x === -hw) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+
+                    // White foam highlight on top
+                    ctx.strokeStyle = 'rgba(240, 249, 255, 0.9)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    for (let x = -hw + 6; x <= hw - 6; x += 6) {
+                        const y = Math.sin((x / 12) + ob.phase) * 5 - 3;
+                        if (x === -hw + 6) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                } else {
+                    // Floating Trash
+                    ctx.rotate(ob.rot);
+                    if (ob.kind === 'tire') {
+                        // Old rubber tire
+                        ctx.fillStyle = '#1e293b';
+                        ctx.strokeStyle = '#475569';
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                    } else if (ob.kind === 'bottles') {
+                        // Tangled plastic bottles
+                        ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+                        ctx.strokeStyle = '#cbd5e1';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.roundRect(-14, -7, 16, 8, 3);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(2, -5, 4, 4);
+
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+                        ctx.beginPath();
+                        ctx.roundRect(-6, 2, 16, 8, 3);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.fillRect(-10, 4, 4, 4);
+                    } else if (ob.kind === 'bag') {
+                        // Floating plastic bag
+                        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(-12, -8);
+                        ctx.quadraticCurveTo(0, -16, 12, -8);
+                        ctx.quadraticCurveTo(16, 6, 8, 12);
+                        ctx.quadraticCurveTo(0, 8, -10, 12);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    } else {
+                        // Debris log / broken crate
+                        ctx.fillStyle = '#573b26';
+                        ctx.strokeStyle = '#3f2a1b';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(-22, -7, 44, 14, 5);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Draws the Fisherman's Bamboo Raft (Balsa), Salakot Hat, Lantern Glow, & Cast Net.
+         */
+        function drawRaft() {
+            const r = state.raft;
+            ctx.save();
+            ctx.translate(r.x, r.y);
+
+            // Blinking transparency during brief post-crash invulnerability
+            if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 14) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+
+            // Warm Lantern Glow illuminating the surrounding dark water
+            const lanternGrad = ctx.createRadialGradient(0, -24, 6, 0, -10, 125);
+            lanternGrad.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+            lanternGrad.addColorStop(0.45, 'rgba(245, 158, 11, 0.12)');
+            lanternGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = lanternGrad;
+            ctx.beginPath();
+            ctx.arc(0, -10, 125, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cast Fishing Net Ripple Ring when active
+            if (r.netActiveTimer > 0) {
+                const progress = 1 - (r.netActiveTimer / 0.42);
+                const rad = 28 + progress * (r.netRadius - 28);
+                ctx.strokeStyle = `rgba(103, 232, 249, ${1 - progress * 0.7})`;
+                ctx.lineWidth = 3;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath();
+                ctx.arc(0, 0, rad, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.rotate(r.tilt);
+
+            // Wooden Paddle animating on the side
+            const paddleSweep = Math.sin(r.paddlePhase) * 14;
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(12, 4);
+            ctx.lineTo(32, 12 + paddleSweep);
+            ctx.stroke();
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.ellipse(34, 15 + paddleSweep, 5, 10, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bamboo Raft (Balsa) Logs
+            const logOffsets = [-16, -8, 0, 8, 16];
+            for (const ox of logOffsets) {
+                ctx.fillStyle = ox % 16 === 0 ? '#a16207' : '#ca8a04';
+                ctx.strokeStyle = '#713f12';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.roundRect(ox - 4, -34, 8, 68, 4);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Cross-tied bamboo lashing beams
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-20, -22, 40, 5);
+            ctx.fillRect(-20, 16, 40, 5);
+
+            // Bow Lantern at front of raft
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(0, -28, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Fisherman (shoulders + traditional conical Salakot hat)
+            ctx.fillStyle = '#1e3a8a'; // Fisherman shirt
+            ctx.beginPath();
+            ctx.ellipse(0, 6, 13, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Salakot Hat
+            ctx.fillStyle = '#eab308';
+            ctx.strokeStyle = '#854d0e';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 3, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Salakot peak
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(0, 3, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * Draws the Dawn Monster: A dark undulating shadow with glowing red eyes
+         * surging up behind the raft during the 5-second chase.
+         */
+        function drawDawnMonster() {
+            if (state.mode !== 'chase' && state.mode !== 'gameover') return;
+
+            const mx = state.monsterX;
+            const my = state.monsterY;
+            const pulse = Math.sin(state.monsterPulse) * 6;
+            const sizeScale = 1 + (1 - Math.max(0, state.monsterTimer / MONSTER_CHASE_DURATION)) * 0.65;
+
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.scale(sizeScale, sizeScale);
+
+            // Outer dark crimson dread aura
+            const dreadGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, 115);
+            dreadGrad.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+            dreadGrad.addColorStop(0.55, 'rgba(127, 29, 29, 0.55)');
+            dreadGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = dreadGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 115, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Writhing Dark Shadow Tendrils / Silhouette
+            ctx.fillStyle = '#050507';
+            ctx.beginPath();
+            ctx.moveTo(-65, 55);
+            ctx.quadraticCurveTo(-78, -10 + pulse, -45, -48);
+            ctx.quadraticCurveTo(-20, -68 - pulse, 0, -56);
+            ctx.quadraticCurveTo(20, -68 + pulse, 45, -48);
+            ctx.quadraticCurveTo(78, -10 - pulse, 65, 55);
+            ctx.quadraticCurveTo(30, 35 + pulse, 0, 58);
+            ctx.quadraticCurveTo(-30, 35 - pulse, -65, 55);
+            ctx.closePath();
+            ctx.fill();
+
+            // Menacing Glowing Red Eyes
+            const eyeOffsets = [-20, 20];
+            for (const ex of eyeOffsets) {
+                // Red glow halo
+                const eyeGlow = ctx.createRadialGradient(ex, -16, 2, ex, -16, 22);
+                eyeGlow.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
+                eyeGlow.addColorStop(0.5, 'rgba(220, 38, 38, 0.45)');
+                eyeGlow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+                ctx.fillStyle = eyeGlow;
+                ctx.beginPath();
+                ctx.arc(ex, -16, 22, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sharp menacing eye shape
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.ellipse(ex, -16, 10, 5.5, ex < 0 ? 0.2 : -0.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Piercing bright core
+                ctx.fillStyle = '#fef2f2';
+                ctx.beginPath();
+                ctx.arc(ex, -16, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Draws particles and floating score/penalty labels.
+         */
+        function drawEffects() {
+            for (const p of state.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.font = '800 15px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            for (const ft of state.floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.fillStyle = '#020617';
+                ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+        }
+
+        // --- Master Render Function ---
+        function render() {
+            ctx.save();
+
+            // Apply screen shake if active
+            if (state.shakeTimer > 0) {
+                const sx = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                const sy = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                ctx.translate(sx, sy);
+            }
+
+            drawWaterBackground();
+            drawCollectibles();
+            drawObstacles();
+            drawRaft();
+            drawDawnMonster();
+            drawEffects();
+
+            ctx.restore();
+        }
+
+        // --- Animation Loop ---
+        let lastFrameTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = (timestamp - lastFrameTime) / 1000;
+            lastFrameTime = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners: Keyboard, Touch, Mouse, & UI Buttons ---
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                castFishingNet();
+            }
+            if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                togglePause();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = false;
+        });
+
+        // Direct pointer/touch steering on the water canvas
+        function setPointerTarget(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            state.pointer.targetX = clientX - rect.left;
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.mode !== 'playing' && state.mode !== 'chase') return;
+            state.pointer.active = true;
+            setPointerTarget(e.clientX);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (state.pointer.active) setPointerTarget(e.clientX);
+        });
+        window.addEventListener('pointerup', () => {
+            state.pointer.active = false;
+            state.pointer.targetX = null;
+        });
+
+        // Helper for press-and-hold on-screen buttons
+        function bindHoldButton(btnId, onDown, onUp) {
+            const el = document.getElementById(btnId);
+            const start = (e) => {
+                e.preventDefault();
+                el.classList.add('pressed');
+                onDown();
+            };
+            const end = (e) => {
+                e.preventDefault();
+                el.classList.remove('pressed');
+                onUp();
+            };
+            el.addEventListener('pointerdown', start);
+            el.addEventListener('pointerup', end);
+            el.addEventListener('pointerleave', end);
+            el.addEventListener('pointercancel', end);
+        }
+
+        bindHoldButton('ctrl-left', () => { state.keys.left = true; }, () => { state.keys.left = false; });
+        bindHoldButton('ctrl-right', () => { state.keys.right = true; }, () => { state.keys.right = false; });
+        bindHoldButton('ctrl-boost', () => { state.boostActive = true; }, () => { state.boostActive = false; });
+
+        document.getElementById('ctrl-net').addEventListener('click', () => castFishingNet());
+
+        // Pause / Resume logic
+        function togglePause() {
+            if (state.mode === 'playing') {
+                state.mode = 'paused';
+                screenPause.classList.remove('hidden');
+            } else if (state.mode === 'paused') {
+                state.mode = 'playing';
+                screenPause.classList.add('hidden');
+            }
+        }
+
+        // UI Button Wiring
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-restart-top').addEventListener('click', startGame);
+        document.getElementById('btn-restart-pause').addEventListener('click', startGame);
+        document.getElementById('btn-play-again-win').addEventListener('click', startGame);
+        document.getElementById('btn-play-again-lose').addEventListener('click', startGame);
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            SoundEngine.enabled = !SoundEngine.enabled;
+            document.getElementById('sound-icon').textContent = SoundEngine.enabled ? '🔊' : '🔇';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- Start Game Engine on Window Load ---
+        window.onload = function () {
+            resizeCanvas();
+            initAmbientWater();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

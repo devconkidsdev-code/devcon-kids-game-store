@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PASIG OVERDRIVE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom typography and game styling */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #14532d;
+      touch-action: none;
+    }
+
+    .arcade-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .arcade-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .arcade-btn:active {
+      transform: translateY(2px);
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .warning-pulse {
+      animation: pulseWarning 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Top Navigation / Title Bar -->
+  <header class="w-full border-b border-slate-800/90 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/20 border border-amber-300/40">
+        <!-- Inline Jeepney Icon -->
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-slate-950 fill-current" aria-hidden="true">
+          <path d="M5 6h12l3 4v7h-2a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H2v-7l3-4zm1 2-1.5 2h12L15 8H6zm.5 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-lg sm:text-xl font-bold tracking-wider text-amber-400">PASIG OVERDRIVE</h1>
+          <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            PASIG CITY ROUTE
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">Drive safe • Pick up & drop off passengers • Obey traffic rules</p>
+      </div>
+    </div>
+
+    <!-- Top Controls & Modals Triggers -->
+    <div class="flex items-center gap-2">
+      <button id="btnViewMode" type="button" class="arcade-btn px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs font-semibold" title="Switch between Overhead and First-Person Cabin View">
+        <span id="viewModeLabel">👁️ 1st Person</span>
+      </button>
+      <button id="btnHorn" type="button" class="arcade-btn px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold" title="Honk Jeepney Horn (H)">
+        📯 Horn (H)
+      </button>
+      <button id="btnSound" type="button" class="arcade-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5" title="Toggle Sound Effects">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel" class="hidden sm:inline">Sound On</span>
+      </button>
+      <button id="btnLesson" type="button" class="arcade-btn px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+        Driver's Lesson
+      </button>
+      <button id="btnRestart" type="button" class="arcade-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+        Reset Shift
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-4 items-stretch">
+
+    <!-- Left / Primary Game Viewport -->
+    <section class="flex-1 flex flex-col gap-3 min-w-0">
+
+      <!-- Live Telemetry / HUD Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- Points -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Points</div>
+            <div id="hudPoints" class="font-display text-2xl font-bold text-amber-400">0</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] text-slate-400">Dropped</div>
+            <div id="hudDropped" class="text-sm font-bold text-emerald-400">0</div>
+          </div>
+        </div>
+
+        <!-- Passengers Onboard -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Passengers</div>
+            <div id="hudPassengers" class="font-display text-2xl font-bold text-sky-400">0 / 6</div>
+          </div>
+          <div class="text-xs text-slate-400 text-right leading-tight">
+            <div>Arrows / WASD</div>
+            <div>to Drive</div>
+          </div>
+        </div>
+
+        <!-- Speed & Zone -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Speed</div>
+          <div class="font-display text-xl font-bold text-slate-100"><span id="hudSpeed">0</span> <span class="text-xs font-normal text-slate-400">km/h</span></div>
+        </div>
+        <div class="text-right">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Area / Weather</div>
+          <div id="hudZone" class="text-xs font-semibold text-amber-200 truncate max-w-[110px]">Ortigas Center</div>
+          <div id="hudWeather" class="text-[10px] font-semibold text-sky-300 truncate max-w-[110px]">☀️ Clear</div>
+        </div>
+      </div>
+
+      <!-- Warnings (3 Warnings = 3-Minute Jail) -->
+        <div id="warningCard" class="rounded-2xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Warnings</div>
+            <div id="hudWarnings" class="font-display text-2xl font-bold text-emerald-400">0 / 3</div>
+          </div>
+          <div id="warningDots" class="flex items-center gap-1.5" aria-label="Warning indicators">
+            <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-600"></span>
+            <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-600"></span>
+            <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-600"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="relative w-full h-[62vh] sm:h-[66vh] lg:h-[70vh] min-h-[420px] rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-900">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Toast / Violation & Passenger Event Banner -->
+        <div id="eventBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 max-w-[92%] w-max transition-all duration-200 opacity-0 -translate-y-2">
+          <div id="eventBannerBox" class="px-4 py-2 rounded-xl bg-slate-950/90 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 backdrop-blur">
+            <span id="eventIcon">🚏</span>
+            <span id="eventText">Ready to drive in Pasig!</span>
+          </div>
+        </div>
+
+        <!-- Start / Title Overlay -->
+        <div id="startOverlay" class="absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="max-w-lg w-full rounded-2xl bg-slate-900 border border-slate-700/80 p-6 shadow-2xl text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold mb-3">
+              <span>🇵🇭</span> PASIG CITY JEEPNEY SIMULATOR
+            </div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-wide mb-2">PASIG OVERDRIVE</h2>
+            <p class="text-sm text-slate-300 leading-relaxed mb-5">
+              Navigate the streets of <strong class="text-amber-300">Pasig City</strong>, pick up commuters at stops, drop them at their destinations to earn points, and follow traffic rules.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-xs mb-5">
+              <div class="rounded-xl bg-slate-800/80 border border-slate-700/70 p-3">
+                <div class="font-bold text-amber-300 mb-1">Controls (Arrow Keys / WASD)</div>
+                <p class="text-slate-300"><kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">↑</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">W</kbd> Accelerate • <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">↓</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">S</kbd> Brake/Rev<br><kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">←</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">A</kbd> Left • <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">→</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">D</kbd> Right • <kbd class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">H</kbd> Horn</p>
+              </div>
+              <div class="rounded-xl bg-slate-800/80 border border-slate-700/70 p-3">
+                <div class="font-bold text-rose-400 mb-1">Traffic Rules & Jail</div>
+                <p class="text-slate-300">Avoid hitting barriers, cones, or obstacles, and stop at <strong class="text-red-400">RED</strong> traffic lights. <strong class="text-white">3 Warnings = 3-Minute Jail!</strong></p>
+              </div>
+            </div>
+
+            <button id="btnStartGame" type="button" class="arcade-btn w-full py-3 px-6 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-display font-bold text-lg tracking-wider shadow-lg shadow-amber-500/25">
+              START SHIFT IN PASIG
+            </button>
+          </div>
+        </div>
+
+        <!-- 5-Second Pre-Shift Countdown Overlay -->
+        <div id="countdownOverlay" class="hidden pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/45 backdrop-blur-[1px]">
+          <div class="rounded-3xl bg-slate-900/95 border-2 border-amber-400 px-8 py-5 text-center shadow-2xl">
+            <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">Get Ready Tsuper</div>
+            <div id="countdownNumber" class="font-display text-6xl font-bold text-white tabular-nums">5</div>
+          </div>
+        </div>
+
+        <!-- 3-Minute Jail Penalty Overlay -->
+        <div id="jailOverlay" class="hidden absolute inset-0 z-30 bg-red-950/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div class="max-w-md w-full rounded-2xl bg-slate-900 border-2 border-red-500/80 p-6 shadow-2xl text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-3xl">
+              🚨
+            </div>
+            <div class="text-xs uppercase tracking-widest font-bold text-red-400 mb-1">3 Traffic Warnings Reached</div>
+            <h2 class="font-display text-3xl font-bold text-white mb-2">SENT TO JAIL</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mb-4">
+              Repeated traffic violations put commuters and fellow Pasig motorists at risk. You must serve your mandatory detention sentence:
+            </p>
+
+            <div class="rounded-2xl bg-slate-950 border border-red-500/40 py-4 px-5 mb-5">
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Remaining Jail Time</div>
+              <div id="jailTimerDisplay" class="font-display text-4xl sm:text-5xl font-bold text-red-400 tabular-nums">03:00</div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button id="btnJailLesson" type="button" class="arcade-btn flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-amber-300">
+                Read Driver's Lesson
+              </button>
+              <button id="btnServeNewShift" type="button" class="arcade-btn flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white">
+                Restart Shift (Reset Timer)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch / On-Screen Controls for Mobile & Tablet -->
+      <div class="lg:hidden rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <button id="touchLeft" type="button" aria-label="Steer Left" class="arcade-btn w-14 h-14 rounded-2xl bg-slate-800 active:bg-amber-500 active:text-slate-950 border border-slate-700 font-display font-bold text-2xl flex items-center justify-center">←</button>
+          <button id="touchRight" type="button" aria-label="Steer Right" class="arcade-btn w-14 h-14 rounded-2xl bg-slate-800 active:bg-amber-500 active:text-slate-950 border border-slate-700 font-display font-bold text-2xl flex items-center justify-center">→</button>
+        </div>
+        <div class="text-center text-[11px] text-slate-400">
+          <div class="font-semibold text-slate-200">Arrow Pad</div>
+          <div>Steer & Pedal</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="touchBrake" type="button" aria-label="Brake or Reverse" class="arcade-btn w-14 h-14 rounded-2xl bg-slate-800 active:bg-rose-500 active:text-white border border-slate-700 font-display font-bold text-2xl flex items-center justify-center">↓</button>
+          <button id="touchGas" type="button" aria-label="Accelerate" class="arcade-btn w-14 h-14 rounded-2xl bg-amber-500/20 active:bg-amber-400 active:text-slate-950 border border-amber-400/50 text-amber-300 font-display font-bold text-2xl flex items-center justify-center">↑</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Active Trips, Pasig Map & Driver Lesson -->
+    <aside class="w-full lg:w-80 xl:w-96 flex flex-col gap-3 shrink-0">
+
+      <!-- Mini Pasig Map Radar -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-display text-sm font-bold tracking-wider uppercase text-amber-300">Pasig City Map</h3>
+          <span class="text-[11px] text-slate-400">Stops & Destinations</span>
+        </div>
+        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+          <canvas id="minimapCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Jeepney</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Pickup Stop</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Drop-off</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Hazard</span>
+        </div>
+      </div>
+
+      <!-- Active Passengers & Drop-off Targets -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 flex-1 flex flex-col min-h-[190px]">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-display text-sm font-bold tracking-wider uppercase text-sky-300">Passenger Manifest</h3>
+          <span id="manifestCount" class="text-xs font-semibold text-slate-400">0 onboard</span>
+        </div>
+        <div id="passengerManifest" class="space-y-2 text-xs overflow-y-auto max-h-48 pr-1">
+          <div class="rounded-xl bg-slate-800/60 border border-slate-800 p-3 text-slate-400">
+            Pull up near glowing <span class="text-emerald-400 font-semibold">green pickup zones</span> around Pasig to pick up commuters!
+          </div>
+        </div>
+      </div>
+
+      <!-- The Lesson Box -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 border border-amber-500/25 p-3.5">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="text-base">🛣️</span>
+          <h3 class="font-display text-sm font-bold tracking-wider uppercase text-amber-300">Why We Drive Safe</h3>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Every <strong class="text-white">tsuper</strong> (jeepney driver) navigates tight corners, busy intersections, and long hours to keep Pasig moving. Exploring safely and respecting traffic rules protects lives, avoids penalties, and honors the everyday grind of jeepney driving.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Driver's Lesson Modal -->
+  <div id="lessonModal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display text-xl font-bold text-amber-400">PASIG JEEPNEY DRIVER'S LESSON</h2>
+        <button id="btnCloseLesson" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p>
+          <strong class="text-amber-300">1. Explore Pasig Safely:</strong> From Ortigas Center and Kapitolyo to Pasig Palengke and Pinagbuhatan, careful speed and awareness help you spot waiting passengers and road hazards early.
+        </p>
+        <p>
+          <strong class="text-sky-300">2. What a Jeepney Driver Goes Through:</strong> Real jeepney drivers face narrow roads, sudden stops, heavy traffic, roadwork cones, and strict enforcement while keeping fares affordable and commuters on schedule.
+        </p>
+        <p>
+          <strong class="text-rose-400">3. Three Warnings = 3-Minute Jail:</strong> Hitting obstacles or beating a red light triggers a warning. Reaching <strong class="text-white">3 warnings</strong> puts you in jail for <strong class="text-red-400">3 minutes</strong>.
+        </p>
+      </div>
+      <button id="btnGotItLesson" type="button" class="arcade-btn mt-5 w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-display font-bold tracking-wide">
+        GOT IT — BACK TO THE ROAD
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PASIG OVERDRIVE
+     * Pure procedural 2D driving & passenger-transport game set in Pasig City.
+     * Controls: W (Accelerate), S (Brake/Reverse), A (Steer Left), D (Steer Right).
+     * Zero AI features: all traffic lights, obstacles, pickups, and drop-offs are deterministic/procedural.
+     */
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. AUDIO SYNTHESIZER (Web Audio API - No external sound files required)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.engineOsc = null;
+          this.engineGain = null;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          if (this.ctx && !this.engineOsc) {
+            try {
+              this.engineOsc = this.ctx.createOscillator();
+              this.engineGain = this.ctx.createGain();
+              this.engineOsc.type = "sawtooth";
+              this.engineOsc.frequency.setValueAtTime(52, this.ctx.currentTime);
+              this.engineGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+              this.engineOsc.connect(this.engineGain);
+              this.engineGain.connect(this.ctx.destination);
+              this.engineOsc.start();
+            } catch (_) {
+              // Ignore audio oscillator errors
+            }
+          }
+          return this.ctx;
+        }
+
+        updateEngineHum(speedAbs, active) {
+          if (!this.ctx || !this.engineOsc || !this.engineGain) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (!this.enabled || !active) {
+              this.engineGain.gain.setTargetAtTime(0.0001, now, 0.08);
+              return;
+            }
+            const normSpeed = Math.min(1, speedAbs / 310);
+            const targetFreq = 48 + normSpeed * 82;
+            const targetVol = 0.012 + normSpeed * 0.022;
+            this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.06);
+            this.engineGain.gain.setTargetAtTime(targetVol, now, 0.08);
+          } catch (_) {
+            // Ignore audio errors
+          }
+        }
+
+        setEnabled(val) {
+          this.enabled = val;
+          if (!val && this.ctx && this.engineGain) {
+            try {
+              this.engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+            } catch (_) {}
+          } else if (val) {
+            this.ensureContext();
+          }
+        }
+
+        playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {
+            // Ignore audio errors on restricted devices
+          }
+        }
+
+        horn() {
+          this.playTone(392.0, 0.16, "sawtooth", 0.09, 0);
+          this.playTone(493.88, 0.22, "sawtooth", 0.09, 0.06);
+        }
+
+        steerTick() {
+          this.playTone(190, 0.035, "triangle", 0.025, 0);
+        }
+
+        pickup() {
+          this.playTone(523.25, 0.11, "triangle", 0.09, 0);
+          this.playTone(659.25, 0.14, "triangle", 0.09, 0.08);
+        }
+
+        dropoff() {
+          this.playTone(587.33, 0.1, "triangle", 0.1, 0);
+          this.playTone(783.99, 0.12, "triangle", 0.1, 0.08);
+          this.playTone(1046.5, 0.2, "triangle", 0.1, 0.16);
+        }
+
+        warning() {
+          this.playTone(210, 0.18, "sawtooth", 0.1, 0);
+          this.playTone(155, 0.24, "sawtooth", 0.1, 0.15);
+        }
+
+        jailAlarm() {
+          this.playTone(440, 0.2, "square", 0.08, 0);
+          this.playTone(330, 0.25, "square", 0.08, 0.18);
+          this.playTone(220, 0.35, "square", 0.08, 0.36);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 2. PASIG CITY WORLD LAYOUT & DATA DEFINITIONS
+      // =========================================================================
+      const WORLD_WIDTH = 3200;
+      const WORLD_HEIGHT = 2400;
+      const ROAD_WIDTH = 170;
+      const LANE_OFFSET = 42; // Single-lane centerline offset from road centerline
+      const JAIL_DURATION_SECONDS = 180; // 3 minutes = 180 seconds
+      const MAX_WARNINGS = 3;
+      const MAX_PASSENGERS = 6;
+
+      // Grid of avenues & streets across Pasig City
+      const HORIZONTAL_ROADS = [
+        { y: 360, name: "Ortigas Ave" },
+        { y: 920, name: "Shaw Blvd Extension" },
+        { y: 1480, name: "Caruncho Ave" },
+        { y: 2040, name: "Elisco / Pinagbuhatan Rd" }
+      ];
+
+      const VERTICAL_ROADS = [
+        { x: 520, name: "F. Ortigas Jr. Rd" },
+        { x: 1220, name: "Meralco Ave" },
+        { x: 1960, name: "A. Mabini St" },
+        { x: 2680, name: "C. Raymundo Ave" }
+      ];
+
+      // Named districts / landmarks in Pasig City
+      const PASIG_LANDMARKS = [
+        { x: 520, y: 360, name: "Ortigas Center", color: "#38bdf8" },
+        { x: 1220, y: 360, name: "San Antonio", color: "#34d399" },
+        { x: 1960, y: 360, name: "Caniogan", color: "#fbbf24" },
+        { x: 2680, y: 360, name: "Rosario / Lifeguard", color: "#f472b6" },
+        { x: 520, y: 920, name: "Kapitolyo", color: "#a78bfa" },
+        { x: 1220, y: 920, name: "Ugong / Valle Verde", color: "#2dd4bf" },
+        { x: 1960, y: 920, name: "Pasig Palengke", color: "#fb923c" },
+        { x: 2680, y: 920, name: "San Miguel", color: "#60a5fa" },
+        { x: 520, y: 1480, name: "Brixton / West", color: "#4ade80" },
+        { x: 1220, y: 1480, name: "Pasig City Hall", color: "#facc15" },
+        { x: 1960, y: 1480, name: "Bagong Ilog", color: "#c084fc" },
+        { x: 2680, y: 1480, name: "Kalawaan", color: "#38bdf8" },
+        { x: 520, y: 2040, name: "Pineda", color: "#fb7185" },
+        { x: 1220, y: 2040, name: "Sta. Rosa", color: "#34d399" },
+        { x: 1960, y: 2040, name: "Sumilang", color: "#fbbf24" },
+        { x: 2680, y: 2040, name: "Pinagbuhatan", color: "#f97316" }
+      ];
+
+      // Pickup / Drop-off stops positioned neatly beside roads
+      const PASSENGER_STOPS = [
+        { id: "ortigas", name: "Ortigas Center Stop", x: 635, y: 360 },
+        { id: "san_antonio", name: "San Antonio Terminal", x: 1335, y: 360 },
+        { id: "caniogan", name: "Caniogan Corner", x: 1960, y: 475 },
+        { id: "rosario", name: "Rosario Crossing", x: 2565, y: 360 },
+        { id: "kapitolyo", name: "Kapitolyo Food Strip", x: 635, y: 920 },
+        { id: "ugong", name: "Ugong Road Stop", x: 1105, y: 920 },
+        { id: "palengke", name: "Pasig Palengke", x: 1845, y: 920 },
+        { id: "san_miguel", name: "San Miguel Plaza", x: 2680, y: 1035 },
+        { id: "west_pasig", name: "West Pasig Stop", x: 520, y: 1595 },
+        { id: "city_hall", name: "Pasig City Hall", x: 1335, y: 1480 },
+        { id: "bagong_ilog", name: "Bagong Ilog Stop", x: 2075, y: 1480 },
+        { id: "kalawaan", name: "Kalawaan Ave Stop", x: 2565, y: 1480 },
+        { id: "pineda", name: "Pineda Corner", x: 635, y: 2040 },
+        { id: "sta_rosa", name: "Sta. Rosa Stop", x: 1220, y: 1925 },
+        { id: "sumilang", name: "Sumilang Riverfront", x: 1845, y: 2040 },
+        { id: "pinagbuhatan", name: "Pinagbuhatan Terminal", x: 2565, y: 2040 }
+      ];
+
+      const COMMUTER_NAMES = [
+        "Ate Marites", "Kuya Jun", "Manong Boy", "Lola Ising",
+        "JM (Student)", "Tita Beth", "Rico (Office)", "Nena (Market)",
+        "Carlo", "Doris", "Bong", "Mila"
+      ];
+
+      // =========================================================================
+      // 3. DOM REFERENCES & STATE
+      // =========================================================================
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const minimapCanvas = document.getElementById("minimapCanvas");
+      const miniCtx = minimapCanvas.getContext("2d");
+
+      const hudPoints = document.getElementById("hudPoints");
+      const hudDropped = document.getElementById("hudDropped");
+      const hudPassengers = document.getElementById("hudPassengers");
+      const hudSpeed = document.getElementById("hudSpeed");
+      const hudZone = document.getElementById("hudZone");
+      const hudWeather = document.getElementById("hudWeather");
+      const hudWarnings = document.getElementById("hudWarnings");
+      const warningDots = document.getElementById("warningDots");
+      const warningCard = document.getElementById("warningCard");
+      const passengerManifest = document.getElementById("passengerManifest");
+      const manifestCount = document.getElementById("manifestCount");
+
+      const eventBanner = document.getElementById("eventBanner");
+      const eventBannerBox = document.getElementById("eventBannerBox");
+      const eventIcon = document.getElementById("eventIcon");
+      const eventText = document.getElementById("eventText");
+
+      const startOverlay = document.getElementById("startOverlay");
+      const countdownOverlay = document.getElementById("countdownOverlay");
+      const countdownNumber = document.getElementById("countdownNumber");
+      const jailOverlay = document.getElementById("jailOverlay");
+      const jailTimerDisplay = document.getElementById("jailTimerDisplay");
+      const lessonModal = document.getElementById("lessonModal");
+
+      // Input state (W, A, S, D + touch buttons)
+      const keys = {
+        w: false,
+        a: false,
+        s: false,
+        d: false
+      };
+
+      // Game mutable state
+      const state = {
+        mode: "title", // "title" | "countdown" | "playing" | "jailed"
+        countdownRemaining: 5,
+        viewMode: "firstPerson", // "firstPerson" | "overhead"
+        points: 0,
+        droppedCount: 0,
+        warnings: 0,
+        jailRemaining: JAIL_DURATION_SECONDS,
+        bannerTimeout: null,
+        violationCooldown: 0,
+        steerTickCooldown: 0,
+        jeep: {
+          x: 620,
+          y: 360,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          speed: 0,
+          visualSteerAngle: 0,
+          axis: "x", // "x" (horizontal road) or "y" (vertical road)
+          roadCoord: 360,
+          laneSign: 1, // -1 or +1 lane offset from road centerline
+          laneSwitchCooldown: 0,
+          width: 48,
+          height: 26,
+          invulnTimer: 0
+        },
+        camera: {
+          x: 620,
+          y: 360
+        },
+        weather: {
+          type: "clear", // "clear" | "rain" | "flood_rain"
+          timer: 26,
+          rainDrops: [],
+          floodZones: [] // { x, y, w, h, label }
+        },
+        passengersOnboard: [], // { id, name, fare, destStopId, destName }
+        waitingPassengers: [], // { id, name, fare, stopId, destStopId, destName }
+        trafficLights: [], // { id, x, y, phase, state: 'GREEN' | 'YELLOW' | 'RED' }
+        structures: [], // { id, x, y, w, h, roofColor, wallColor, kind, tag }
+        pedestrians: [], // { id, x, y, anchorX, anchorY, rangeX, rangeY, speed, phase, shirtColor, pantsColor, hatColor }
+        trees: [], // { x, y, r, canopyColor }
+        crosswalks: [], // { x, y, w, h, orientation }
+        bridges: [], // { id, name, x, y, w, h, orientation }
+        otherVehicles: [], // { id, kind, color, accentColor, axis, coord, minCoord, maxCoord, dir, speed, x, y, angle }
+        particles: [] // visual feedback sparks/dust
+      };
+
+      // =========================================================================
+      // 4. INITIALIZATION & WORLD BUILDERS
+      // =========================================================================
+      function buildTrafficLights() {
+        const lights = [];
+        let id = 1;
+        HORIZONTAL_ROADS.forEach((hRoad, rIdx) => {
+          VERTICAL_ROADS.forEach((vRoad, cIdx) => {
+            lights.push({
+              id: id++,
+              x: vRoad.x,
+              y: hRoad.y,
+              cycleOffset: (rIdx * 2.3 + cIdx * 3.1) % 12,
+              state: "GREEN",
+              penalizedThisRed: false
+            });
+          });
+        });
+        return lights;
+      }
+
+      function buildPasigStructures() {
+        // Architectural blocks, commercial hubs, markets, and civic structures inside Pasig blocks
+        const palette = [
+          { wall: "#334155", roof: "#0284c7", kind: "tower", tag: "BIZ" },
+          { wall: "#3f3f46", roof: "#d97706", kind: "market", tag: "PALENGKE" },
+          { wall: "#27272a", roof: "#059669", kind: "civic", tag: "HALL" },
+          { wall: "#312e81", roof: "#e11d48", kind: "retail", tag: "HUB" }
+        ];
+
+        const structures = [];
+        const allX = [0, ...VERTICAL_ROADS.map((r) => r.x), WORLD_WIDTH];
+        const allY = [0, ...HORIZONTAL_ROADS.map((r) => r.y), WORLD_HEIGHT];
+        const blockPad = ROAD_WIDTH / 2 + 22;
+
+        let id = 1;
+        for (let ix = 0; ix < allX.length - 1; ix++) {
+          for (let iy = 0; iy < allY.length - 1; iy++) {
+            const left = allX[ix] + (ix === 0 ? 24 : blockPad);
+            const right = allX[ix + 1] - (ix === allX.length - 2 ? 24 : blockPad);
+            const top = allY[iy] + (iy === 0 ? 24 : blockPad);
+            const bottom = allY[iy + 1] - (iy === allY.length - 2 ? 24 : blockPad);
+
+            const blockW = right - left;
+            const blockH = bottom - top;
+            if (blockW < 140 || blockH < 140) continue;
+
+            const theme = palette[(ix * 3 + iy * 5) % palette.length];
+
+            // Primary structure placed near the upper-left/center of each block
+            const w1 = Math.min(150, Math.max(96, blockW * 0.36));
+            const h1 = Math.min(115, Math.max(76, blockH * 0.34));
+            const x1 = left + 26;
+            const y1 = top + 34;
+
+            structures.push({
+              id: id++,
+              x: x1,
+              y: y1,
+              w: w1,
+              h: h1,
+              wallColor: theme.wall,
+              roofColor: theme.roof,
+              kind: theme.kind,
+              tag: theme.tag
+            });
+
+            // Secondary structure placed on the lower-right side of larger blocks
+            if (blockW > 220 && blockH > 200) {
+              const altTheme = palette[(ix + iy * 2 + 1) % palette.length];
+              const w2 = Math.min(125, Math.max(84, blockW * 0.28));
+              const h2 = Math.min(95, Math.max(68, blockH * 0.26));
+              const x2 = right - w2 - 22;
+              const y2 = bottom - h2 - 20;
+
+              structures.push({
+                id: id++,
+                x: x2,
+                y: y2,
+                w: w2,
+                h: h2,
+                wallColor: altTheme.wall,
+                roofColor: altTheme.roof,
+                kind: altTheme.kind,
+                tag: altTheme.tag
+              });
+            }
+
+            // Mid-block high-rise / commercial building for richer Pasig skyline depth
+            if (blockW > 280 && blockH > 260) {
+              const midTheme = palette[(ix * 2 + iy + 2) % palette.length];
+              const w3 = Math.min(110, Math.max(78, blockW * 0.24));
+              const h3 = Math.min(88, Math.max(64, blockH * 0.22));
+              const x3 = left + (blockW - w3) * 0.52;
+              const y3 = top + 24;
+
+              structures.push({
+                id: id++,
+                x: x3,
+                y: y3,
+                w: w3,
+                h: h3,
+                wallColor: midTheme.wall,
+                roofColor: midTheme.roof,
+                kind: "highrise",
+                tag: "TOWER"
+              });
+            }
+
+            // Additional lower-left civic / residential building for dense Pasig blocks
+            if (blockW > 200 && blockH > 190) {
+              const extraTheme = palette[(ix + iy * 3 + 2) % palette.length];
+              const w4 = Math.min(92, Math.max(66, blockW * 0.22));
+              const h4 = Math.min(72, Math.max(54, blockH * 0.2));
+              const x4 = left + 20;
+              const y4 = bottom - h4 - 16;
+
+              structures.push({
+                id: id++,
+                x: x4,
+                y: y4,
+                w: w4,
+                h: h4,
+                wallColor: extraTheme.wall,
+                roofColor: extraTheme.roof,
+                kind: "civic",
+                tag: "BLDG"
+              });
+            }
+
+            // Additional upper-right commercial annex
+            if (blockW > 240 && blockH > 210) {
+              const annexTheme = palette[(ix * 3 + iy + 1) % palette.length];
+              const w5 = Math.min(98, Math.max(68, blockW * 0.22));
+              const h5 = Math.min(76, Math.max(56, blockH * 0.2));
+              const x5 = right - w5 - 20;
+              const y5 = top + 22;
+
+              structures.push({
+                id: id++,
+                x: x5,
+                y: y5,
+                w: w5,
+                h: h5,
+                wallColor: annexTheme.wall,
+                roofColor: annexTheme.roof,
+                kind: "retail",
+                tag: "HUB"
+              });
+            }
+          }
+        }
+
+        return structures;
+      }
+// ... existing code ... -->
+      function buildBridges() {
+        // Elevated / river crossing bridges along Pasig avenues
+        return [
+          {
+            id: 1,
+            name: "Pasig River Bridge",
+            x: 780,
+            y: 920 - ROAD_WIDTH / 2 - 4,
+            w: 170,
+            h: ROAD_WIDTH + 8,
+            orientation: "horizontal"
+          },
+          {
+            id: 2,
+            name: "C. Raymundo Bridge",
+            x: 2680 - ROAD_WIDTH / 2 - 4,
+            y: 1120,
+            w: ROAD_WIDTH + 8,
+            h: 170,
+            orientation: "vertical"
+          },
+          {
+            id: 3,
+            name: "Pinagbuhatan Creek Bridge",
+            x: 2140,
+            y: 2040 - ROAD_WIDTH / 2 - 4,
+            w: 170,
+            h: ROAD_WIDTH + 8,
+            orientation: "horizontal"
+          }
+        ];
+      }
+
+      function buildFloodZones() {
+        // Low-lying spots around Pasig that only flood during rare heavy rain events
+        return [
+          { x: 1760, y: 855, w: 380, h: 130, label: "Palengke Low Spot" },
+          { x: 2480, y: 1975, w: 390, h: 130, label: "Pinagbuhatan Flood Pocket" },
+          { x: 1030, y: 1415, w: 360, h: 130, label: "City Hall Service Lane" }
+        ];
+      }
+
+      function initRainDrops() {
+        const drops = [];
+        for (let i = 0; i < 95; i++) {
+          drops.push({
+            xRatio: Math.random(),
+            yRatio: Math.random(),
+            speed: 520 + Math.random() * 260,
+            len: 10 + Math.random() * 10
+          });
+        }
+        return drops;
+      }
+
+      function pickNextWeather() {
+        // Unlikely flood rain: ~72% clear, ~20% rain, ~8% rare heavy rain with flood
+        const roll = Math.random();
+        if (roll < 0.08) {
+          state.weather.type = "flood_rain";
+          state.weather.timer = 18 + Math.random() * 8;
+          showBanner("🌧️", "Rare heavy rain & street flood in low spots! Drive carefully.", "danger");
+        } else if (roll < 0.28) {
+          state.weather.type = "rain";
+          state.weather.timer = 20 + Math.random() * 10;
+          showBanner("🌦️", "Light Pasig rain started. Watch your braking distance.", "info");
+        } else {
+          state.weather.type = "clear";
+          state.weather.timer = 26 + Math.random() * 14;
+          showBanner("☀️", "Skies cleared up over Pasig City.", "success");
+        }
+      }
+
+      function updateWeather(dt) {
+        state.weather.timer -= dt;
+        if (state.weather.timer <= 0) {
+          pickNextWeather();
+        }
+
+        if (state.weather.type !== "clear") {
+          const speedMult = state.weather.type === "flood_rain" ? 1.35 : 1.0;
+          for (const drop of state.weather.rainDrops) {
+            drop.xRatio -= 0.18 * speedMult * dt;
+            drop.yRatio += (drop.speed * speedMult * dt) / 600;
+            if (drop.yRatio > 1 || drop.xRatio < 0) {
+              drop.xRatio = (drop.xRatio + 1 + Math.random() * 0.25) % 1;
+              drop.yRatio = drop.yRatio > 1 ? 0 : Math.random() * 0.4;
+            }
+          }
+        }
+      }
+
+      function isInFloodWater(x, y) {
+        if (state.weather.type !== "flood_rain") return false;
+        return state.weather.floodZones.some(
+          (fz) => x >= fz.x && x <= fz.x + fz.w && y >= fz.y && y <= fz.y + fz.h
+        );
+      }
+
+      function buildCrosswalks() {
+        const walks = [];
+        HORIZONTAL_ROADS.forEach((hRoad) => {
+          VERTICAL_ROADS.forEach((vRoad) => {
+            const offset = ROAD_WIDTH / 2 + 12;
+            walks.push({ x: vRoad.x - 36, y: hRoad.y - offset - 10, w: 72, h: 20, orientation: "h-top" });
+            walks.push({ x: vRoad.x - 36, y: hRoad.y + offset - 10, w: 72, h: 20, orientation: "h-bottom" });
+            walks.push({ x: vRoad.x - offset - 10, y: hRoad.y - 36, w: 20, h: 72, orientation: "v-left" });
+            walks.push({ x: vRoad.x + offset - 10, y: hRoad.y - 36, w: 20, h: 72, orientation: "v-right" });
+          });
+        });
+        return walks;
+      }
+
+      function buildOtherVehicles() {
+        return [
+          {
+            id: 1,
+            kind: "tricycle",
+            color: "#38bdf8",
+            accentColor: "#facc15",
+            axis: "x",
+            coord: 332,
+            minCoord: 660,
+            maxCoord: 1850,
+            dir: 1,
+            speed: 92,
+            x: 740,
+            y: 332,
+            angle: 0
+          },
+          {
+            id: 2,
+            kind: "sedan",
+            color: "#e2e8f0",
+            accentColor: "#64748b",
+            axis: "x",
+            coord: 948,
+            minCoord: 660,
+            maxCoord: 2540,
+            dir: -1,
+            speed: 115,
+            x: 1720,
+            y: 948,
+            angle: Math.PI
+          },
+          {
+            id: 3,
+            kind: "van",
+            color: "#f8fafc",
+            accentColor: "#0ea5e9",
+            axis: "y",
+            coord: 1248,
+            minCoord: 480,
+            maxCoord: 1920,
+            dir: 1,
+            speed: 105,
+            x: 1248,
+            y: 680,
+            angle: Math.PI / 2
+          },
+          {
+            id: 4,
+            kind: "tricycle",
+            color: "#4ade80",
+            accentColor: "#f97316",
+            axis: "x",
+            coord: 1452,
+            minCoord: 660,
+            maxCoord: 2540,
+            dir: 1,
+            speed: 88,
+            x: 1120,
+            y: 1452,
+            angle: 0
+          },
+          {
+            id: 5,
+            kind: "sedan",
+            color: "#cbd5e1",
+            accentColor: "#475569",
+            axis: "y",
+            coord: 1932,
+            minCoord: 480,
+            maxCoord: 1920,
+            dir: -1,
+            speed: 118,
+            x: 1932,
+            y: 1320,
+            angle: -Math.PI / 2
+          },
+          {
+            id: 6,
+            kind: "truck",
+            color: "#fbbf24",
+            accentColor: "#b45309",
+            axis: "x",
+            coord: 2068,
+            minCoord: 660,
+            maxCoord: 2540,
+            dir: -1,
+            speed: 85,
+            x: 2240,
+            y: 2068,
+            angle: Math.PI
+          },
+          {
+            id: 7,
+            kind: "van",
+            color: "#f1f5f9",
+            accentColor: "#f43f5e",
+            axis: "y",
+            coord: 2708,
+            minCoord: 480,
+            maxCoord: 1920,
+            dir: 1,
+            speed: 102,
+            x: 2708,
+            y: 860,
+            angle: Math.PI / 2
+          }
+        ];
+      }
+
+      function buildPedestrians() {
+        const shirts = ["#f97316", "#38bdf8", "#a78bfa", "#34d399", "#fb7185", "#facc15", "#f472b6"];
+        const pants = ["#1e293b", "#334155", "#172554", "#3f3f46"];
+        const hats = ["#fef08a", "#e2e8f0", "#fed7aa", "#bae6fd"];
+        const peds = [];
+        let id = 1;
+
+        PASSENGER_STOPS.forEach((stop, idx) => {
+          for (let k = 0; k < 2; k++) {
+            const sideOffset = k === 0 ? -42 : 42;
+            const anchorX = stop.x + (k === 0 ? -24 : 24);
+            const anchorY = stop.y + sideOffset;
+            peds.push({
+              id: id++,
+              x: anchorX,
+              y: anchorY,
+              anchorX,
+              anchorY,
+              rangeX: 28 + ((idx + k) % 3) * 10,
+              rangeY: 10 + ((idx * 2 + k) % 3) * 5,
+              speed: 0.7 + ((idx + k) % 4) * 0.22,
+              phase: idx * 1.1 + k * 2.1,
+              shirtColor: shirts[(idx * 2 + k) % shirts.length],
+              pantsColor: pants[(idx + k) % pants.length],
+              hatColor: hats[(idx + k * 2) % hats.length]
+            });
+          }
+        });
+
+        for (let i = 0; i < 16; i++) {
+          const hRoad = HORIZONTAL_ROADS[i % HORIZONTAL_ROADS.length];
+          const vRoad = VERTICAL_ROADS[(i * 2) % VERTICAL_ROADS.length];
+          const anchorX = vRoad.x + ((i % 2 === 0 ? 1 : -1) * 115);
+          const anchorY = hRoad.y + ((i % 3 === 0 ? -1 : 1) * 105);
+          peds.push({
+            id: id++,
+            x: anchorX,
+            y: anchorY,
+            anchorX,
+            anchorY,
+            rangeX: 34,
+            rangeY: 14,
+            speed: 0.85 + (i % 3) * 0.2,
+            phase: i * 0.9,
+            shirtColor: shirts[i % shirts.length],
+            pantsColor: pants[i % pants.length],
+            hatColor: hats[i % hats.length]
+          });
+        }
+
+        return peds;
+      }
+
+      function buildTrees() {
+        const canopies = ["#15803d", "#166534", "#15803d", "#047857"];
+        const trees = [];
+        const allX = [0, ...VERTICAL_ROADS.map((r) => r.x), WORLD_WIDTH];
+        const allY = [0, ...HORIZONTAL_ROADS.map((r) => r.y), WORLD_HEIGHT];
+        const pad = ROAD_WIDTH / 2 + 18;
+
+        for (let ix = 0; ix < allX.length - 1; ix++) {
+          for (let iy = 0; iy < allY.length - 1; iy++) {
+            const left = allX[ix] + (ix === 0 ? 20 : pad);
+            const right = allX[ix + 1] - (ix === allX.length - 2 ? 20 : pad);
+            const top = allY[iy] + (iy === 0 ? 20 : pad);
+            const bottom = allY[iy + 1] - (iy === allY.length - 2 ? 20 : pad);
+
+            if (right - left < 120 || bottom - top < 120) continue;
+
+            trees.push({
+              x: right - 24,
+              y: top + 24,
+              r: 13 + ((ix + iy) % 3) * 3,
+              canopyColor: canopies[(ix + iy) % canopies.length]
+            });
+            trees.push({
+              x: left + 24,
+              y: bottom - 24,
+              r: 12 + ((ix * 2 + iy) % 3) * 3,
+              canopyColor: canopies[(ix * 2 + iy + 1) % canopies.length]
+            });
+          }
+        }
+        return trees;
+      }
+
+      function randomPassenger(excludeStopId = null, idNum = 1) {
+        const candidates = PASSENGER_STOPS.filter((s) => s.id !== excludeStopId);
+        const pickupStop = candidates[Math.floor(Math.random() * candidates.length)];
+        const destCandidates = PASSENGER_STOPS.filter((s) => s.id !== pickupStop.id);
+        const destStop = destCandidates[Math.floor(Math.random() * destCandidates.length)];
+        const name = COMMUTER_NAMES[Math.floor(Math.random() * COMMUTER_NAMES.length)];
+        const fare = 25 + Math.floor(Math.random() * 4) * 10;
+
+        return {
+          id: `pax_${Date.now()}_${idNum}_${Math.floor(Math.random() * 999)}`,
+          name,
+          fare,
+          stopId: pickupStop.id,
+          destStopId: destStop.id,
+          destName: destStop.name
+        };
+      }
+
+      function populateWaitingPassengers() {
+        state.waitingPassengers = [];
+        PASSENGER_STOPS.forEach((stop, idx) => {
+          if (idx % 2 === 0 || state.waitingPassengers.length < 7) {
+            const destCandidates = PASSENGER_STOPS.filter((s) => s.id !== stop.id);
+            const destStop = destCandidates[(idx * 3 + 1) % destCandidates.length];
+            state.waitingPassengers.push({
+              id: `init_pax_${stop.id}_${idx}`,
+              name: COMMUTER_NAMES[idx % COMMUTER_NAMES.length],
+              fare: 25 + (idx % 4) * 10,
+              stopId: stop.id,
+              destStopId: destStop.id,
+              destName: destStop.name
+            });
+          }
+        });
+      }
+
+      function resetWorldState(startAfterCountdown = false) {
+        state.points = 0;
+        state.droppedCount = 0;
+        state.warnings = 0;
+        state.jailRemaining = JAIL_DURATION_SECONDS;
+        state.violationCooldown = 0;
+        state.steerTickCooldown = 0;
+        state.passengersOnboard = [];
+        state.particles = [];
+
+        state.jeep.x = 620;
+        state.jeep.y = 360 + LANE_OFFSET;
+        state.jeep.vx = 0;
+        state.jeep.vy = 0;
+        state.jeep.angle = 0;
+        state.jeep.speed = 0;
+        state.jeep.axis = "x";
+        state.jeep.roadCoord = 360;
+        state.jeep.laneSign = 1;
+        state.jeep.laneSwitchCooldown = 0;
+        state.jeep.invulnTimer = 0;
+
+        state.camera.x = state.jeep.x;
+        state.camera.y = state.jeep.y;
+
+        state.trafficLights = buildTrafficLights();
+        state.structures = buildPasigStructures();
+        state.pedestrians = buildPedestrians();
+        state.trees = buildTrees();
+        state.crosswalks = buildCrosswalks();
+        state.bridges = buildBridges();
+        state.otherVehicles = buildOtherVehicles();
+        state.weather.type = "clear";
+        state.weather.timer = 24;
+        state.weather.rainDrops = initRainDrops();
+        state.weather.floodZones = buildFloodZones();
+        populateWaitingPassengers();
+
+        jailOverlay.classList.add("hidden");
+        updateWarningUI();
+        syncHudAndManifest();
+
+        if (startAfterCountdown) {
+          beginCountdownShift();
+        }
+      }
+
+      function beginCountdownShift() {
+        state.mode = "countdown";
+        state.countdownRemaining = 5;
+        countdownNumber.textContent = "5";
+        countdownOverlay.classList.remove("hidden");
+        showBanner("⏱️", "Shift starting in 5 seconds! Get ready on the road.", "info");
+      }
+
+      // =========================================================================
+      // 5. UI, BANNERS, WARNINGS & 3-MINUTE JAIL SYSTEM
+      // =========================================================================
+      function showBanner(icon, text, tone = "info") {
+        eventIcon.textContent = icon;
+        eventText.textContent = text;
+
+        eventBannerBox.className =
+          "px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 backdrop-blur ";
+
+        if (tone === "danger") {
+          eventBannerBox.className += "bg-red-950/95 border-red-500/70 text-red-200";
+        } else if (tone === "success") {
+          eventBannerBox.className += "bg-emerald-950/95 border-emerald-400/60 text-emerald-200";
+        } else {
+          eventBannerBox.className += "bg-slate-950/90 border-amber-400/50 text-amber-200";
+        }
+
+        eventBanner.classList.remove("opacity-0", "-translate-y-2");
+        eventBanner.classList.add("opacity-100", "translate-y-0");
+
+        if (state.bannerTimeout) {
+          clearTimeout(state.bannerTimeout);
+        }
+        state.bannerTimeout = setTimeout(() => {
+          eventBanner.classList.remove("opacity-100", "translate-y-0");
+          eventBanner.classList.add("opacity-0", "-translate-y-2");
+        }, 2800);
+      }
+
+      function updateWarningUI() {
+        hudWarnings.textContent = `${state.warnings} / ${MAX_WARNINGS}`;
+        const dots = warningDots.children;
+        for (let i = 0; i < dots.length; i++) {
+          if (i < state.warnings) {
+            dots[i].className = "w-3 h-3 rounded-full bg-red-500 border border-red-300 shadow-sm shadow-red-500/60";
+          } else {
+            dots[i].className = "w-3 h-3 rounded-full bg-slate-700 border border-slate-600";
+          }
+        }
+
+        if (state.warnings === 0) {
+          hudWarnings.className = "font-display text-2xl font-bold text-emerald-400";
+          warningCard.classList.remove("warning-pulse", "border-red-500/60");
+        } else if (state.warnings === 1) {
+          hudWarnings.className = "font-display text-2xl font-bold text-amber-400";
+          warningCard.classList.remove("warning-pulse", "border-red-500/60");
+        } else {
+          hudWarnings.className = "font-display text-2xl font-bold text-red-400";
+          warningCard.classList.add("warning-pulse", "border-red-500/60");
+        }
+      }
+
+      function triggerTrafficWarning(reason) {
+        if (state.mode !== "playing") return;
+        if (state.violationCooldown > 0 || state.jeep.invulnTimer > 0) return;
+
+        state.violationCooldown = 5.0;
+        state.jeep.invulnTimer = 5.0;
+        state.warnings += 1;
+        updateWarningUI();
+        spawnSparks(state.jeep.x, state.jeep.y, "#ef4444", 14);
+
+        if (state.warnings >= MAX_WARNINGS) {
+          sound.jailAlarm();
+          state.mode = "jailed";
+          state.jailRemaining = JAIL_DURATION_SECONDS;
+          formatJailTimer();
+          jailOverlay.classList.remove("hidden");
+          showBanner("🚨", "3rd Warning! Sent to jail for 3 minutes.", "danger");
+        } else {
+          sound.warning();
+          showBanner(
+            "⚠️",
+            `Warning ${state.warnings}/${MAX_WARNINGS}: ${reason} (5s grace • 3 = 3-min jail)`,
+            "danger"
+          );
+        }
+      }
+
+      function formatJailTimer() {
+        const sec = Math.max(0, Math.ceil(state.jailRemaining));
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        jailTimerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+      }
+
+      function getCurrentZoneName(x, y) {
+        let best = PASIG_LANDMARKS[0];
+        let bestDist = Infinity;
+        for (const lm of PASIG_LANDMARKS) {
+          const d = Math.hypot(x - lm.x, y - lm.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = lm;
+          }
+        }
+        return best.name;
+      }
+
+      function syncHudAndManifest() {
+        hudPoints.textContent = String(state.points);
+        hudDropped.textContent = String(state.droppedCount);
+        hudPassengers.textContent = `${state.passengersOnboard.length} / ${MAX_PASSENGERS}`;
+        const kmh = Math.round(Math.abs(state.jeep.speed) * 0.28);
+        hudSpeed.textContent = String(kmh);
+        hudZone.textContent = getCurrentZoneName(state.jeep.x, state.jeep.y);
+        if (hudWeather) {
+          if (state.weather.type === "flood_rain") {
+            hudWeather.textContent = "🌊 Rare Flood Rain";
+            hudWeather.className = "text-[10px] font-semibold text-amber-300 truncate max-w-[110px]";
+          } else if (state.weather.type === "rain") {
+            hudWeather.textContent = "🌧️ Rain";
+            hudWeather.className = "text-[10px] font-semibold text-sky-300 truncate max-w-[110px]";
+          } else {
+            hudWeather.textContent = "☀️ Clear";
+            hudWeather.className = "text-[10px] font-semibold text-emerald-300 truncate max-w-[110px]";
+          }
+        }
+        manifestCount.textContent = `${state.passengersOnboard.length} onboard`;
+
+        if (state.passengersOnboard.length === 0) {
+          passengerManifest.innerHTML = `
+            <div class="rounded-xl bg-slate-800/60 border border-slate-800 p-3 text-slate-400">
+              No passengers onboard yet. Drive near <span class="text-emerald-400 font-semibold">green pickup stops</span> to board commuters!
+            </div>
+          `;
+        } else {
+          passengerManifest.innerHTML = state.passengersOnboard
+            .map(
+              (pax) => `
+              <div class="rounded-xl bg-slate-800/90 border border-sky-500/30 p-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-100 truncate">${pax.name}</div>
+                  <div class="text-[11px] text-sky-300 truncate">Drop-off: ${pax.destName}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-display font-bold text-amber-400">+${pax.fare} pts</div>
+                  <div class="text-[10px] text-slate-400">Onboard</div>
+                </div>
+              </div>
+            `
+            )
+            .join("");
+        }
+      }
+
+      function spawnSparks(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+          const spd = 40 + Math.random() * 110;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color,
+            size: 2.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      // =========================================================================
+      // 6. PASSENGER PICKUP, DROP-OFF & GAMEPLAY SIMULATION
+      // =========================================================================
+      function handlePassengerInteractions() {
+        const jeep = state.jeep;
+        const pickupRadius = 62;
+
+        // 1. Drop off passengers whose destination stop is reached
+        if (state.passengersOnboard.length > 0) {
+          const remaining = [];
+          let droppedNow = 0;
+          let earnedNow = 0;
+
+          for (const pax of state.passengersOnboard) {
+            const destStop = PASSENGER_STOPS.find((s) => s.id === pax.destStopId);
+            if (destStop && Math.hypot(jeep.x - destStop.x, jeep.y - destStop.y) <= pickupRadius) {
+              state.points += pax.fare;
+              state.droppedCount += 1;
+              droppedNow += 1;
+              earnedNow += pax.fare;
+              spawnSparks(destStop.x, destStop.y, "#38bdf8", 12);
+
+              // Ensure there is a waiting passenger at this stop later
+              if (!state.waitingPassengers.some((w) => w.stopId === destStop.id)) {
+                state.waitingPassengers.push(randomPassenger(destStop.id, state.droppedCount + 10));
+              }
+            } else {
+              remaining.push(pax);
+            }
+          }
+
+          if (droppedNow > 0) {
+            state.passengersOnboard = remaining;
+            sound.dropoff();
+            showBanner(
+              "🎉",
+              `Dropped ${droppedNow} passenger${droppedNow > 1 ? "s" : ""} for +${earnedNow} pts!`,
+              "success"
+            );
+          }
+        }
+
+        // 2. Pick up waiting passengers if jeep has room
+        if (state.passengersOnboard.length < MAX_PASSENGERS && state.waitingPassengers.length > 0) {
+          const stillWaiting = [];
+          let boardedNow = 0;
+
+          for (const pax of state.waitingPassengers) {
+            const stop = PASSENGER_STOPS.find((s) => s.id === pax.stopId);
+            if (
+              stop &&
+              state.passengersOnboard.length < MAX_PASSENGERS &&
+              Math.hypot(jeep.x - stop.x, jeep.y - stop.y) <= pickupRadius
+            ) {
+              state.passengersOnboard.push({
+                id: pax.id,
+                name: pax.name,
+                fare: pax.fare,
+                destStopId: pax.destStopId,
+                destName: pax.destName
+              });
+              boardedNow += 1;
+              spawnSparks(stop.x, stop.y, "#34d399", 10);
+            } else {
+              stillWaiting.push(pax);
+            }
+          }
+
+          if (boardedNow > 0) {
+            state.waitingPassengers = stillWaiting;
+            sound.pickup();
+            const latest = state.passengersOnboard[state.passengersOnboard.length - 1];
+            showBanner(
+              "🙋",
+              `Picked up ${latest.name} → Heading to ${latest.destName} (+${latest.fare} pts)`,
+              "info"
+            );
+
+            // Keep Pasig stops supplied with waiting commuters
+            if (state.waitingPassengers.length < 6) {
+              state.waitingPassengers.push(randomPassenger(stopIdSafe(latest.destStopId), Date.now() % 97));
+            }
+          }
+        }
+      }
+
+      function stopIdSafe(id) {
+        return PASSENGER_STOPS.some((s) => s.id === id) ? id : null;
+      }
+
+      function updateTrafficLights(elapsedSec) {
+        for (const light of state.trafficLights) {
+          const t = (elapsedSec + light.cycleOffset) % 12;
+          let nextState = "GREEN";
+          if (t < 5.5) {
+            nextState = "GREEN";
+          } else if (t < 7.5) {
+            nextState = "YELLOW";
+          } else {
+            nextState = "RED";
+          }
+
+          if (light.state !== "RED" && nextState === "RED") {
+            light.penalizedThisRed = false;
+          }
+          light.state = nextState;
+
+          // Check if player drives across an active RED traffic light intersection
+          if (light.state === "RED" && !light.penalizedThisRed && Math.abs(state.jeep.speed) > 45) {
+            const dist = Math.hypot(state.jeep.x - light.x, state.jeep.y - light.y);
+            if (dist < 42) {
+              light.penalizedThisRed = true;
+              triggerTrafficWarning("Beat a RED traffic light!");
+            }
+          }
+        }
+      }
+
+      function updateOtherVehicles(dt) {
+        for (const veh of state.otherVehicles) {
+          if (veh.axis === "x") {
+            veh.x += veh.dir * veh.speed * dt;
+            if (veh.x > veh.maxCoord) {
+              veh.x = veh.maxCoord;
+              veh.dir = -1;
+              veh.angle = Math.PI;
+            } else if (veh.x < veh.minCoord) {
+              veh.x = veh.minCoord;
+              veh.dir = 1;
+              veh.angle = 0;
+            }
+          } else {
+            veh.y += veh.dir * veh.speed * dt;
+            if (veh.y > veh.maxCoord) {
+              veh.y = veh.maxCoord;
+              veh.dir = -1;
+              veh.angle = -Math.PI / 2;
+            } else if (veh.y < veh.minCoord) {
+              veh.y = veh.minCoord;
+              veh.dir = 1;
+              veh.angle = Math.PI / 2;
+            }
+          }
+
+          if (state.mode === "playing") {
+            const dist = Math.hypot(state.jeep.x - veh.x, state.jeep.y - veh.y);
+            if (dist < 34 && Math.abs(state.jeep.speed) > 25) {
+              state.jeep.speed *= -0.35;
+              triggerTrafficWarning(`Collided with a ${veh.kind} on the road!`);
+            }
+          }
+        }
+      }
+
+      function updatePedestrians(elapsedSec) {
+        for (const ped of state.pedestrians) {
+          ped.x = ped.anchorX + Math.sin(elapsedSec * ped.speed + ped.phase) * ped.rangeX;
+          ped.y = ped.anchorY + Math.cos(elapsedSec * ped.speed * 0.8 + ped.phase) * ped.rangeY;
+        }
+      }
+
+      function updateJeep(dt) {
+        const jeep = state.jeep;
+        if (jeep.invulnTimer > 0) {
+          jeep.invulnTimer = Math.max(0, jeep.invulnTimer - dt);
+        }
+        if (jeep.laneSwitchCooldown > 0) {
+          jeep.laneSwitchCooldown = Math.max(0, jeep.laneSwitchCooldown - dt);
+        }
+        if (state.violationCooldown > 0) {
+          state.violationCooldown = Math.max(0, state.violationCooldown - dt);
+        }
+        if (state.steerTickCooldown > 0) {
+          state.steerTickCooldown = Math.max(0, state.steerTickCooldown - dt);
+        }
+
+        const accelForce = 460;
+        const reverseForce = 320;
+        const inFlood = isInFloodWater(jeep.x, jeep.y);
+        const weatherSpeedScale = inFlood ? 0.62 : state.weather.type === "rain" ? 0.92 : 1.0;
+        const maxForwardSpeed = 300 * weatherSpeedScale;
+        const maxReverseSpeed = -130 * weatherSpeedScale;
+        const drag = inFlood ? 4.4 : 2.6;
+
+        if (keys.w) {
+          jeep.speed += accelForce * dt;
+        } else if (keys.s) {
+          jeep.speed -= reverseForce * dt;
+        } else {
+          // Natural rolling resistance
+          jeep.speed -= jeep.speed * Math.min(1, drag * dt);
+          if (Math.abs(jeep.speed) < 2) jeep.speed = 0;
+        }
+
+        jeep.speed = Math.max(maxReverseSpeed, Math.min(maxForwardSpeed, jeep.speed));
+
+        // Single-lane discipline: switch lanes cleanly or turn onto a crossing road at intersections
+        const steerLeft = keys.a;
+        const steerRight = keys.d;
+        const steerDir = (steerRight ? 1 : 0) - (steerLeft ? 1 : 0);
+
+        const targetVisualSteer =
+          steerDir !== 0
+            ? steerDir * 0.45
+            : Math.atan2(
+                jeep.axis === "x" ? jeep.roadCoord + jeep.laneSign * LANE_OFFSET - jeep.y : jeep.roadCoord + jeep.laneSign * LANE_OFFSET - jeep.x,
+                Math.max(45, Math.abs(jeep.speed) * 0.35)
+              ) * 0.65;
+        jeep.visualSteerAngle += (targetVisualSteer - jeep.visualSteerAngle) * Math.min(1, 14 * dt);
+
+        if (steerDir !== 0 && jeep.laneSwitchCooldown <= 0 && Math.abs(jeep.speed) > 12) {
+          const travelSign = jeep.speed >= 0 ? 1 : -1;
+
+          if (jeep.axis === "x") {
+            // Check if near a vertical road intersection to turn onto it
+            const nearV = VERTICAL_ROADS.find((v) => Math.abs(jeep.x - v.x) < 54);
+            if (nearV) {
+              // Screen-left (A) -> turn up (-Y), Screen-right (D) -> turn down (+Y)
+              jeep.axis = "y";
+              jeep.roadCoord = nearV.x;
+              jeep.laneSign = steerDir;
+              jeep.speed = Math.max(70, Math.abs(jeep.speed) * 0.92) * steerDir;
+              jeep.laneSwitchCooldown = 0.32;
+              sound.steerTick();
+            } else {
+              // Stay on horizontal road and step to the adjacent lane (-1 or +1)
+              const targetLane = steerDir * travelSign;
+              if (targetLane !== jeep.laneSign) {
+                jeep.laneSign = targetLane;
+                jeep.laneSwitchCooldown = 0.26;
+                sound.steerTick();
+              }
+            }
+          } else {
+            // Currently on a vertical road ("y")
+            const nearH = HORIZONTAL_ROADS.find((h) => Math.abs(jeep.y - h.y) < 54);
+            if (nearH) {
+              // Screen-left (A) -> turn left (-X), Screen-right (D) -> turn right (+X)
+              jeep.axis = "x";
+              jeep.roadCoord = nearH.y;
+              jeep.laneSign = steerDir;
+              jeep.speed = Math.max(70, Math.abs(jeep.speed) * 0.92) * steerDir;
+              jeep.laneSwitchCooldown = 0.32;
+              sound.steerTick();
+            } else {
+              // Stay on vertical road and step to the adjacent lane (-1 or +1)
+              const targetLane = steerDir * travelSign;
+              if (targetLane !== jeep.laneSign) {
+                jeep.laneSign = targetLane;
+                jeep.laneSwitchCooldown = 0.26;
+                sound.steerTick();
+              }
+            }
+          }
+        }
+
+        // Move along current road axis and smoothly curve onto the active single lane centerline
+        const prevX = jeep.x;
+        const prevY = jeep.y;
+        const laneLerp = 1 - Math.exp(-9.5 * dt);
+
+        if (jeep.axis === "x") {
+          jeep.x += jeep.speed * dt;
+          const targetY = jeep.roadCoord + jeep.laneSign * LANE_OFFSET;
+          jeep.y += (targetY - jeep.y) * laneLerp;
+        } else {
+          jeep.y += jeep.speed * dt;
+          const targetX = jeep.roadCoord + jeep.laneSign * LANE_OFFSET;
+          jeep.x += (targetX - jeep.x) * laneLerp;
+        }
+
+        jeep.vx = (jeep.x - prevX) / dt;
+        jeep.vy = (jeep.y - prevY) / dt;
+
+        // Smoothly rotate heading angle toward actual travel vector
+        if (Math.hypot(jeep.vx, jeep.vy) > 6) {
+          const desiredAngle = Math.atan2(jeep.vy, jeep.vx);
+          let deltaAngle = desiredAngle - jeep.angle;
+          while (deltaAngle > Math.PI) deltaAngle -= Math.PI * 2;
+          while (deltaAngle < -Math.PI) deltaAngle += Math.PI * 2;
+          jeep.angle += deltaAngle * (1 - Math.exp(-14 * dt));
+        }
+
+        // Keep inside Pasig City world bounds
+        const margin = 44;
+        if (jeep.x < margin) {
+          jeep.x = margin;
+          jeep.speed *= 0.2;
+        } else if (jeep.x > WORLD_WIDTH - margin) {
+          jeep.x = WORLD_WIDTH - margin;
+          jeep.speed *= 0.2;
+        }
+
+        if (jeep.y < margin) {
+          jeep.y = margin;
+          jeep.speed *= 0.2;
+        } else if (jeep.y > WORLD_HEIGHT - margin) {
+          jeep.y = WORLD_HEIGHT - margin;
+          jeep.speed *= 0.2;
+        }
+
+        // Smooth camera follow
+        const camLerp = 1 - Math.exp(-8.5 * dt);
+        state.camera.x += (jeep.x - state.camera.x) * camLerp;
+        state.camera.y += (jeep.y - state.camera.y) * camLerp;
+
+        handlePassengerInteractions();
+      }
+
+      function updateParticles(dt) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING (PASIG CITY MAP, STOPS, JEEPNEY & MINIMAP)
+      // =========================================================================
+      function resizeCanvases() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const miniRect = minimapCanvas.parentElement.getBoundingClientRect();
+        minimapCanvas.width = Math.max(1, Math.floor(miniRect.width * dpr));
+        minimapCanvas.height = Math.max(1, Math.floor(miniRect.height * dpr));
+        miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawStructure(s) {
+        ctx.save();
+        // Ground drop shadow
+        ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
+        ctx.fillRect(s.x + 6, s.y + 8, s.w, s.h);
+
+        // Building wall base
+        ctx.fillStyle = s.wallColor;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+        // Roof deck
+        const inset = 7;
+        ctx.fillStyle = s.roofColor;
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(s.x + inset, s.y + inset, Math.max(10, s.w - inset * 2), Math.max(10, s.h - inset * 2));
+        ctx.globalAlpha = 1;
+
+        // Roof / architectural details per category
+        ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+        if (s.kind === "tower" || s.kind === "highrise") {
+          for (let wx = s.x + 14; wx < s.x + s.w - 14; wx += 16) {
+            ctx.fillRect(wx, s.y + 12, 8, s.h - 24);
+          }
+        } else if (s.kind === "market") {
+          for (let wy = s.y + 13; wy < s.y + s.h - 12; wy += 12) {
+            ctx.fillRect(s.x + 11, wy, s.w - 22, 5);
+          }
+        } else {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(s.x + 14, s.y + 14, Math.max(8, s.w - 28), Math.max(8, s.h - 28));
+        }
+
+        // Small building label badge if space allows
+        if (s.w >= 88 && s.h >= 72) {
+          ctx.font = "700 9px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+          ctx.fillRect(s.x + s.w / 2 - 24, s.y + s.h / 2 - 7, 48, 14);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(s.tag, s.x + s.w / 2, s.y + s.h / 2);
+        }
+        ctx.restore();
+      }
+
+      function drawPedestrian(ped, elapsedSec) {
+        ctx.save();
+        const walkSwing = Math.sin(elapsedSec * 9 + ped.phase) * 3;
+
+        // Shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(ped.x, ped.y + 6, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs / stride
+        ctx.strokeStyle = ped.pantsColor;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(ped.x - 1.5, ped.y + 2);
+        ctx.lineTo(ped.x - 2.5 + walkSwing * 0.4, ped.y + 6);
+        ctx.moveTo(ped.x + 1.5, ped.y + 2);
+        ctx.lineTo(ped.x + 2.5 - walkSwing * 0.4, ped.y + 6);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = ped.shirtColor;
+        ctx.beginPath();
+        ctx.arc(ped.x, ped.y, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head / cap
+        ctx.fillStyle = ped.hatColor;
+        ctx.beginPath();
+        ctx.arc(ped.x, ped.y - 2.2, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawTree(tree) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+        ctx.beginPath();
+        ctx.arc(tree.x + 3, tree.y + 4, tree.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = tree.canopyColor;
+        ctx.beginPath();
+        ctx.arc(tree.x, tree.y, tree.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#4ade80";
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.arc(tree.x - tree.r * 0.25, tree.y - tree.r * 0.25, tree.r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCrosswalks() {
+        ctx.save();
+        for (const cw of state.crosswalks) {
+          ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+          if (cw.orientation === "h-top" || cw.orientation === "h-bottom") {
+            for (let x = cw.x; x < cw.x + cw.w - 6; x += 12) {
+              ctx.fillRect(x, cw.y, 6, cw.h);
+            }
+          } else {
+            for (let y = cw.y; y < cw.y + cw.h - 6; y += 12) {
+              ctx.fillRect(cw.x, y, cw.w, 6);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawBridges() {
+        ctx.save();
+        for (const br of state.bridges) {
+          // Subtle river/waterway strip under bridge ends
+          ctx.fillStyle = "rgba(14, 165, 233, 0.22)";
+          if (br.orientation === "horizontal") {
+            ctx.fillRect(br.x + br.w * 0.35, br.y - 24, br.w * 0.3, br.h + 48);
+          } else {
+            ctx.fillRect(br.x - 24, br.y + br.h * 0.35, br.w + 48, br.h * 0.3);
+          }
+
+          // Bridge deck
+          ctx.fillStyle = "#475569";
+          ctx.fillRect(br.x, br.y, br.w, br.h);
+
+          // Side guardrails / trusses
+          ctx.fillStyle = "#cbd5e1";
+          if (br.orientation === "horizontal") {
+            ctx.fillRect(br.x, br.y, br.w, 6);
+            ctx.fillRect(br.x, br.y + br.h - 6, br.w, 6);
+          } else {
+            ctx.fillRect(br.x, br.y, 6, br.h);
+            ctx.fillRect(br.x + br.w - 6, br.y, 6, br.h);
+          }
+
+          // Bridge label
+          ctx.font = "700 9px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          ctx.fillRect(br.x + br.w / 2 - 48, br.y + br.h / 2 - 8, 96, 16);
+          ctx.fillStyle = "#fde68a";
+          ctx.fillText(br.name, br.x + br.w / 2, br.y + br.h / 2);
+        }
+        ctx.restore();
+      }
+
+      function drawOtherVehicles() {
+        for (const veh of state.otherVehicles) {
+          ctx.save();
+          ctx.translate(veh.x, veh.y);
+          ctx.rotate(veh.angle);
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillRect(-16, -9, 34, 20);
+
+          if (veh.kind === "tricycle") {
+            // Sidecar + motorcycle body
+            ctx.fillStyle = veh.color;
+            ctx.fillRect(-12, -8, 22, 9);
+            ctx.fillStyle = veh.accentColor;
+            ctx.fillRect(-10, 2, 18, 7);
+          } else if (veh.kind === "truck") {
+            ctx.fillStyle = veh.color;
+            ctx.fillRect(-24, -11, 32, 22);
+            ctx.fillStyle = veh.accentColor;
+            ctx.fillRect(8, -10, 14, 20);
+          } else {
+            // Sedan or van
+            const len = veh.kind === "van" ? 38 : 32;
+            const wid = veh.kind === "van" ? 18 : 16;
+            ctx.fillStyle = veh.color;
+            ctx.fillRect(-len / 2, -wid / 2, len, wid);
+            ctx.fillStyle = veh.accentColor;
+            ctx.fillRect(-len / 4, -wid / 2 + 3, len / 2, wid - 6);
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawWorld(elapsedSec) {
+        const viewW = canvas.clientWidth || 800;
+        const viewH = canvas.clientHeight || 500;
+
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // Park / block ground base
+        ctx.fillStyle = "#14532d";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        const camLeft = state.camera.x - viewW / 2;
+        const camTop = state.camera.y - viewH / 2;
+        ctx.translate(-camLeft, -camTop);
+
+        // Outer Pasig boundary grass/border
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, WORLD_WIDTH - 20, WORLD_HEIGHT - 20);
+
+        // Draw Horizontal Roads
+        for (const hRoad of HORIZONTAL_ROADS) {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(0, hRoad.y - ROAD_WIDTH / 2, WORLD_WIDTH, ROAD_WIDTH);
+
+          // Road edge lines
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, hRoad.y - ROAD_WIDTH / 2 + 4);
+          ctx.lineTo(WORLD_WIDTH, hRoad.y - ROAD_WIDTH / 2 + 4);
+          ctx.moveTo(0, hRoad.y + ROAD_WIDTH / 2 - 4);
+          ctx.lineTo(WORLD_WIDTH, hRoad.y + ROAD_WIDTH / 2 - 4);
+          ctx.stroke();
+
+          // Center dashed line
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([22, 18]);
+          ctx.beginPath();
+          ctx.moveTo(0, hRoad.y);
+          ctx.lineTo(WORLD_WIDTH, hRoad.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw Vertical Roads
+        for (const vRoad of VERTICAL_ROADS) {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(vRoad.x - ROAD_WIDTH / 2, 0, ROAD_WIDTH, WORLD_HEIGHT);
+
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(vRoad.x - ROAD_WIDTH / 2 + 4, 0);
+          ctx.lineTo(vRoad.x - ROAD_WIDTH / 2 + 4, WORLD_HEIGHT);
+          ctx.moveTo(vRoad.x + ROAD_WIDTH / 2 - 4, 0);
+          ctx.lineTo(vRoad.x + ROAD_WIDTH / 2 - 4, WORLD_HEIGHT);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([22, 18]);
+          ctx.beginPath();
+          ctx.moveTo(vRoad.x, 0);
+          ctx.lineTo(vRoad.x, WORLD_HEIGHT);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw Bridges & Pedestrian Crosswalks
+        drawBridges();
+        drawFloodZones(elapsedSec);
+        drawCrosswalks();
+
+        // Draw Pasig Structures, Trees & Pedestrians
+        for (const s of state.structures) {
+          drawStructure(s);
+        }
+        for (const tree of state.trees) {
+          drawTree(tree);
+        }
+        for (const ped of state.pedestrians) {
+          drawPedestrian(ped, elapsedSec);
+        }
+
+        // Draw Destination Drop-off Beacons for onboard passengers
+        const destIds = new Set(state.passengersOnboard.map((p) => p.destStopId));
+        for (const stop of PASSENGER_STOPS) {
+          const hasWaiting = state.waitingPassengers.some((w) => w.stopId === stop.id);
+          const isDest = destIds.has(stop.id);
+
+          // Stop bay marker
+          ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+          ctx.beginPath();
+          ctx.arc(stop.x, stop.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isDest) {
+            const pulse = 24 + Math.sin(elapsedSec * 7) * 5;
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(stop.x, stop.y, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          if (hasWaiting) {
+            const pulse = 20 + Math.cos(elapsedSec * 6) * 4;
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(stop.x, stop.y, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Commuter waiting badge
+            ctx.fillStyle = "#10b981";
+            ctx.beginPath();
+            ctx.arc(stop.x, stop.y - 24, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#022c22";
+            ctx.font = "bold 10px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("P", stop.x, stop.y - 23.5);
+          }
+
+          // Stop name tag
+          ctx.font = "600 10px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(stop.name, stop.x, stop.y + 30);
+        }
+
+        // Draw Pasig District Labels
+        for (const lm of PASIG_LANDMARKS) {
+          ctx.font = "700 11px 'Chakra Petch', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = lm.color;
+          ctx.globalAlpha = 0.75;
+          ctx.fillText(lm.name.toUpperCase(), lm.x, lm.y - 54);
+          ctx.globalAlpha = 1;
+        }
+
+        // Draw Traffic Lights
+        for (const light of state.trafficLights) {
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(light.x, light.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          let bulbColor = "#22c55e";
+          if (light.state === "YELLOW") bulbColor = "#facc15";
+          if (light.state === "RED") bulbColor = "#ef4444";
+
+          ctx.fillStyle = bulbColor;
+          ctx.beginPath();
+          ctx.arc(light.x, light.y, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw Other Vehicles
+        drawOtherVehicles();
+
+        // Draw Particles
+        for (const p of state.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Draw Player Jeepney (Overhead or First-Person View)
+        if (state.viewMode === "firstPerson") {
+          drawFirstPersonJeepney(viewW, viewH, camLeft, camTop);
+        } else {
+          drawJeepney();
+        }
+
+        ctx.restore();
+        drawWeatherOverlay(viewW, viewH);
+      }
+
+      function drawFloodZones(elapsedSec) {
+        if (state.weather.type !== "flood_rain") return;
+        ctx.save();
+        for (const fz of state.weather.floodZones) {
+          ctx.fillStyle = "rgba(14, 165, 233, 0.36)";
+          ctx.fillRect(fz.x, fz.y, fz.w, fz.h);
+
+          ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(fz.x, fz.y, fz.w, fz.h);
+
+          // Gentle water ripples
+          const rippleOffset = Math.sin(elapsedSec * 4) * 8;
+          ctx.strokeStyle = "rgba(224, 242, 254, 0.35)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(fz.x + 28 + rippleOffset, fz.y + fz.h * 0.35);
+          ctx.lineTo(fz.x + fz.w - 28 + rippleOffset, fz.y + fz.h * 0.35);
+          ctx.moveTo(fz.x + 36 - rippleOffset, fz.y + fz.h * 0.7);
+          ctx.lineTo(fz.x + fz.w - 36 - rippleOffset, fz.y + fz.h * 0.7);
+          ctx.stroke();
+
+          ctx.font = "700 9px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e0f2fe";
+          ctx.fillText(`FLOODED: ${fz.label.toUpperCase()}`, fz.x + fz.w / 2, fz.y + 14);
+        }
+        ctx.restore();
+      }
+
+      function drawWeatherOverlay(viewW, viewH) {
+        if (state.weather.type === "clear") return;
+        ctx.save();
+
+        // Subtle sky tint for rain / rare flood rain
+        ctx.fillStyle =
+          state.weather.type === "flood_rain"
+            ? "rgba(15, 23, 42, 0.24)"
+            : "rgba(30, 41, 59, 0.12)";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Rain streaks
+        ctx.strokeStyle =
+          state.weather.type === "flood_rain"
+            ? "rgba(186, 230, 253, 0.45)"
+            : "rgba(148, 163, 184, 0.35)";
+        ctx.lineWidth = state.weather.type === "flood_rain" ? 1.8 : 1.2;
+
+        const count = state.weather.type === "flood_rain" ? state.weather.rainDrops.length : 55;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const d = state.weather.rainDrops[i];
+          const x = d.xRatio * viewW;
+          const y = d.yRatio * viewH;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - d.len * 0.45, y + d.len);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawFirstPersonJeepney(viewW, viewH, camLeft, camTop) {
+        const jeep = state.jeep;
+        ctx.save();
+        ctx.translate(jeep.x, jeep.y);
+        ctx.rotate(jeep.angle);
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-14, -10, 28, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Restore world transform to draw screen-space cabin dashboard & windshield frame
+        ctx.restore();
+        ctx.save();
+
+        const hoodH = Math.min(115, viewH * 0.22);
+        const dashY = viewH - hoodH;
+
+        // Windshield visor border
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(4, 4, viewW - 8, viewH - 8);
+
+        // Jeepney hood & dashboard
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.moveTo(0, dashY + 14);
+        ctx.lineTo(viewW * 0.18, dashY - 12);
+        ctx.lineTo(viewW * 0.82, dashY - 12);
+        ctx.lineTo(viewW, dashY + 14);
+        ctx.lineTo(viewW, viewH);
+        ctx.lineTo(0, viewH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Classic colorful jeepney hood stripe
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(viewW * 0.22, dashY - 6, viewW * 0.56, 8);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(viewW * 0.26, dashY + 2, viewW * 0.48, 4);
+
+        // Steering wheel on left/center-left of cabin
+        const steerAngle = state.jeep.visualSteerAngle;
+        const wheelX = viewW * 0.42;
+        const wheelY = viewH - 26;
+        ctx.save();
+        ctx.translate(wheelX, wheelY);
+        ctx.rotate(steerAngle);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(22, 0);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 22);
+        ctx.stroke();
+        ctx.restore();
+
+        // Cabin badge
+        ctx.font = "700 10px 'Chakra Petch', sans-serif";
+        ctx.fillStyle = "#fbbf24";
+        ctx.textAlign = "right";
+        ctx.fillText("1ST PERSON CABIN • PASIG JEEPNEY", viewW - 18, viewH - 14);
+
+        ctx.restore();
+        ctx.save();
+        ctx.translate(-camLeft, -camTop);
+      }
+
+      function drawMinimap() {
+        const w = minimapCanvas.clientWidth || 280;
+        const h = minimapCanvas.clientHeight || 210;
+        miniCtx.clearRect(0, 0, w, h);
+
+        miniCtx.fillStyle = "#090d16";
+        miniCtx.fillRect(0, 0, w, h);
+
+        const sx = w / WORLD_WIDTH;
+        const sy = h / WORLD_HEIGHT;
+
+        // Roads on minimap
+        miniCtx.strokeStyle = "#334155";
+        miniCtx.lineWidth = 3;
+        for (const hRoad of HORIZONTAL_ROADS) {
+          miniCtx.beginPath();
+          miniCtx.moveTo(0, hRoad.y * sy);
+          miniCtx.lineTo(w, hRoad.y * sy);
+          miniCtx.stroke();
+        }
+        for (const vRoad of VERTICAL_ROADS) {
+          miniCtx.beginPath();
+          miniCtx.moveTo(vRoad.x * sx, 0);
+          miniCtx.lineTo(vRoad.x * sx, h);
+          miniCtx.stroke();
+        }
+
+        // Bridges on minimap
+        miniCtx.fillStyle = "#94a3b8";
+        for (const br of state.bridges) {
+          miniCtx.fillRect(br.x * sx, br.y * sy, Math.max(3, br.w * sx), Math.max(3, br.h * sy));
+        }
+
+        // Structures on minimap
+        miniCtx.fillStyle = "#1e293b";
+        for (const s of state.structures) {
+          miniCtx.fillRect(s.x * sx, s.y * sy, Math.max(2, s.w * sx), Math.max(2, s.h * sy));
+        }
+
+        // Pickup & drop-off stops
+        const destIds = new Set(state.passengersOnboard.map((p) => p.destStopId));
+        for (const stop of PASSENGER_STOPS) {
+          const hasWaiting = state.waitingPassengers.some((w) => w.stopId === stop.id);
+          const isDest = destIds.has(stop.id);
+
+          if (isDest) {
+            miniCtx.fillStyle = "#38bdf8";
+            miniCtx.beginPath();
+            miniCtx.arc(stop.x * sx, stop.y * sy, 4, 0, Math.PI * 2);
+            miniCtx.fill();
+          } else if (hasWaiting) {
+            miniCtx.fillStyle = "#34d399";
+            miniCtx.beginPath();
+            miniCtx.arc(stop.x * sx, stop.y * sy, 3.2, 0, Math.PI * 2);
+            miniCtx.fill();
+          }
+        }
+
+        // Player jeepney dot
+        miniCtx.fillStyle = "#fbbf24";
+        miniCtx.beginPath();
+        miniCtx.arc(state.jeep.x * sx, state.jeep.y * sy, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      // =========================================================================
+      // 8. MAIN LOOP & CONTROLS (W, A, S, D + BUTTONS + MODALS)
+      // =========================================================================
+      let lastTimestamp = performance.now();
+      let hudSyncAccumulator = 0;
+
+      function gameLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+        lastTimestamp = now;
+        const elapsedSec = now / 1000;
+
+        if (state.mode === "countdown") {
+          state.countdownRemaining -= dt;
+          const displayNum = Math.max(1, Math.ceil(state.countdownRemaining));
+          countdownNumber.textContent = String(displayNum);
+          sound.updateEngineHum(0, false);
+
+          if (state.countdownRemaining <= 0) {
+            countdownOverlay.classList.add("hidden");
+            state.mode = "playing";
+            showBanner("🚦", "Shift started! Drive safely around Pasig City.", "success");
+          }
+        } else if (state.mode === "playing") {
+          updateWeather(dt);
+          updateJeep(dt);
+          updateTrafficLights(elapsedSec);
+          updateOtherVehicles(dt);
+          updatePedestrians(elapsedSec);
+          updateParticles(dt);
+          sound.updateEngineHum(state.jeep.speed, true);
+        } else if (state.mode === "jailed") {
+          state.jailRemaining = Math.max(0, state.jailRemaining - dt);
+          formatJailTimer();
+          sound.updateEngineHum(0, false);
+
+          // Automatically release after serving the full 3-minute sentence
+          if (state.jailRemaining <= 0) {
+            resetWorldState(true);
+            showBanner("🔓", "3-minute jail sentence served! Drive carefully in Pasig.", "info");
+          }
+        } else {
+          updatePedestrians(elapsedSec);
+          sound.updateEngineHum(0, false);
+        }
+
+        drawWorld(elapsedSec);
+        drawMinimap();
+
+        hudSyncAccumulator += dt;
+        if (hudSyncAccumulator >= 0.1) {
+          hudSyncAccumulator = 0;
+          syncHudAndManifest();
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Keyboard bindings (W, A, S, D)
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "w" || k === "a" || k === "s" || k === "d" || k === "h") {
+          if (state.mode === "playing") {
+            e.preventDefault();
+          }
+          sound.ensureContext();
+          if (k === "h" && (state.mode === "playing" || state.mode === "countdown")) {
+            sound.horn();
+            showBanner("📯", "Beep beep! Jeepney horn sounded.", "info");
+            return;
+          }
+          if (k in keys) {
+            keys[k] = true;
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (k in keys) {
+          keys[k] = false;
+        }
+      });
+
+      // Touch button helpers
+      function bindHoldButton(btnId, keyName) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const press = (e) => {
+          e.preventDefault();
+          sound.ensureContext();
+          keys[keyName] = true;
+        };
+        const release = (e) => {
+          e.preventDefault();
+          keys[keyName] = false;
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("pointercancel", release);
+      }
+
+      bindHoldButton("touchGas", "w");
+      bindHoldButton("touchBrake", "s");
+      bindHoldButton("touchLeft", "a");
+      bindHoldButton("touchRight", "d");
+
+      // UI Button listeners
+      document.getElementById("btnStartGame").addEventListener("click", () => {
+        sound.ensureContext();
+        startOverlay.classList.add("hidden");
+        resetWorldState(true);
+      });
+
+      document.getElementById("btnRestart").addEventListener("click", () => {
+        sound.ensureContext();
+        startOverlay.classList.add("hidden");
+        resetWorldState(true);
+      });
+
+      document.getElementById("btnServeNewShift").addEventListener("click", () => {
+        sound.ensureContext();
+        resetWorldState(true);
+      });
+
+      const btnViewMode = document.getElementById("btnViewMode");
+      const viewModeLabel = document.getElementById("viewModeLabel");
+      btnViewMode.addEventListener("click", () => {
+        if (state.viewMode === "firstPerson") {
+          state.viewMode = "overhead";
+          viewModeLabel.textContent = "📷 Overhead";
+          showBanner("📷", "Switched to Overhead Map View.", "info");
+        } else {
+          state.viewMode = "firstPerson";
+          viewModeLabel.textContent = "👁️ 1st Person";
+          showBanner("👁️", "Switched to First-Person Cabin View.", "info");
+        }
+      });
+
+      document.getElementById("btnHorn").addEventListener("click", () => {
+        sound.ensureContext();
+        sound.horn();
+        showBanner("📯", "Beep beep! Jeepney horn sounded.", "info");
+      });
+
+      const btnSound = document.getElementById("btnSound");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+      btnSound.addEventListener("click", () => {
+        const next = !sound.enabled;
+        sound.setEnabled(next);
+        soundIcon.textContent = next ? "🔊" : "🔇";
+        soundLabel.textContent = next ? "Sound On" : "Sound Off";
+      });
+
+      document.getElementById("btnLesson").addEventListener("click", () => {
+        lessonModal.classList.remove("hidden");
+      });
+      document.getElementById("btnJailLesson").addEventListener("click", () => {
+        lessonModal.classList.remove("hidden");
+      });
+      document.getElementById("btnCloseLesson").addEventListener("click", () => {
+        lessonModal.classList.add("hidden");
+      });
+      document.getElementById("btnGotItLesson").addEventListener("click", () => {
+        lessonModal.classList.add("hidden");
+      });
+
+      window.addEventListener("resize", resizeCanvases);
+
+      // Boot up
+      resizeCanvases();
+      resetWorldState(false);
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>

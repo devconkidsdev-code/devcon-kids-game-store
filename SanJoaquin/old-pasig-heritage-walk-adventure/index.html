@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old Pasig Heritage Walk — 5th Grade Adventure</title>
+    <!-- Tailwind CSS for responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural sound effects (no external audio URLs needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Kid-friendly, legible Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom Game Theme Styling */
+        :root {
+            --heritage-cream: #fdf6e3;
+            --terracotta: #d95d39;
+            --terracotta-dark: #a83f21;
+            --river-teal: #2b7a78;
+            --sun-gold: #f4b942;
+            --sun-gold-dark: #c98e1b;
+            --ink-navy: #1e293b;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 45%, #fed7aa 100%);
+            color: var(--ink-navy);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Tactile 3D Arcade / Heritage Game Buttons */
+        .game-btn {
+            font-family: 'Fredoka', sans-serif;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+            border: 3px solid #1e293b;
+            border-radius: 1rem;
+            box-shadow: 0 5px 0 #1e293b;
+            cursor: pointer;
+        }
+
+        .game-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #1e293b;
+        }
+
+        .game-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #1e293b;
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+            color: #1e293b;
+        }
+
+        .btn-teal {
+            background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);
+            color: #ffffff;
+        }
+
+        .btn-terracotta {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            color: #ffffff;
+        }
+
+        .btn-cream {
+            background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+            color: #1e293b;
+        }
+
+        /* Canvas Wrapper Frame */
+        .map-frame {
+            border: 5px solid #1e293b;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 0 rgba(30, 41, 59, 0.2), 0 18px 32px rgba(120, 53, 15, 0.22);
+            background-color: #e8dcc4;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        /* Pop-in animation for modals & badges */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-float {
+            animation: floatSlow 2.6s ease-in-out infinite;
+        }
+
+        /* D-Pad button styling */
+        .dpad-btn {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #1e293b;
+            border-radius: 0.85rem;
+            background: linear-gradient(180deg, #ffffff 0%, #fde68a 100%);
+            box-shadow: 0 4px 0 #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #1e293b;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .dpad-btn:active, .dpad-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1e293b;
+            background: #fbbf24;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <!-- Main Centered Game Container -->
+    <div class="w-full max-w-5xl mx-auto flex flex-col gap-3 sm:gap-4">
+
+        <!-- Header & Score HUD -->
+        <header class="bg-amber-50/95 border-4 border-slate-800 rounded-2xl p-3 sm:px-5 sm:py-3 shadow-md flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-center md:text-left">
+                <!-- Custom Heritage Crest SVG -->
+                <div class="w-12 h-12 rounded-xl bg-amber-400 border-3 border-slate-800 flex items-center justify-center shrink-0 shadow-sm">
+                    <svg viewBox="0 0 48 48" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 22L24 8L42 22H6Z" fill="#D95D39" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                        <rect x="11" y="22" width="26" height="18" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                        <rect x="20" y="28" width="8" height="12" rx="4" fill="#92400E" stroke="#1E293B" stroke-width="2.5"/>
+                        <circle cx="24" cy="16" r="2.5" fill="#FDE047" stroke="#1E293B" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 leading-tight tracking-wide">
+                        Old Pasig Heritage Walk
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-amber-800">
+                        5th Grade Time-Traveler's Pursuit • Poblacion Walking Tour
+                    </p>
+                </div>
+            </div>
+
+            <!-- Live Stats Pills -->
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <div class="bg-teal-100 border-2 border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-lg">🛂</span>
+                    <div class="leading-tight">
+                        <div class="text-[10px] uppercase font-extrabold text-teal-900">Stamps</div>
+                        <div id="hud-stamps" class="text-sm sm:text-base font-extrabold text-slate-900">0 / 6</div>
+                    </div>
+                </div>
+                <div class="bg-amber-100 border-2 border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-lg">🥖</span>
+                    <div class="leading-tight">
+                        <div class="text-[10px] uppercase font-extrabold text-amber-900">Pan de Sal</div>
+                        <div id="hud-treats" class="text-sm sm:text-base font-extrabold text-slate-900">0</div>
+                    </div>
+                </div>
+                <div class="bg-orange-100 border-2 border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-lg">⭐</span>
+                    <div class="leading-tight">
+                        <div class="text-[10px] uppercase font-extrabold text-orange-900">Score</div>
+                        <div id="hud-score" class="text-sm sm:text-base font-extrabold text-slate-900">0</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Helpful Banner Prompt -->
+        <div id="status-banner" class="bg-white/90 border-3 border-slate-800 rounded-xl px-4 py-2 text-center text-sm sm:text-base font-bold text-slate-800 shadow-sm flex items-center justify-center gap-2">
+            <span>🧭</span>
+            <span id="status-text">Walk to any glowing landmark using Arrow Keys, WASD, or by tapping the map!</span>
+        </div>
+
+        <!-- Responsive Game Canvas Container -->
+        <div id="canvas-wrapper" class="map-frame w-full aspect-[16/10] sm:aspect-[16/9] max-h-[560px]">
+            <canvas id="heritageCanvas" aria-label="Old Pasig Heritage Walk interactive map"></canvas>
+        </div>
+
+        <!-- Controls Row OUTSIDE the Game Canvas -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4 px-1 pt-1">
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="btn-passport" class="game-btn btn-gold px-4 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2">
+                    <span>📖</span> Heritage Passport
+                </button>
+                <button id="btn-guide" class="game-btn btn-teal px-4 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2">
+                    <span>💡</span> How to Play
+                </button>
+                <button id="btn-sound" class="game-btn btn-cream px-4 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2">
+                    <span id="sound-icon">🔊</span> <span id="sound-label">Sound: On</span>
+                </button>
+                <button id="btn-restart" class="game-btn btn-terracotta px-4 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2">
+                    <span>🔄</span> Restart Walk
+                </button>
+            </div>
+
+            <!-- Touch-Friendly D-Pad for Mobile / Tablets -->
+            <div class="flex items-center gap-2 bg-amber-50/90 border-3 border-slate-800 rounded-2xl p-2 shadow-sm">
+                <span class="text-xs font-extrabold text-slate-600 hidden sm:inline px-1">WALK:</span>
+                <button class="dpad-btn" data-dir="left" aria-label="Walk Left">◀</button>
+                <div class="flex flex-col gap-1.5">
+                    <button class="dpad-btn" data-dir="up" aria-label="Walk Up">▲</button>
+                    <button class="dpad-btn" data-dir="down" aria-label="Walk Down">▼</button>
+                </div>
+                <button class="dpad-btn" data-dir="right" aria-label="Walk Right">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 1: WELCOME / HOW TO PLAY MODAL
+    ========================================================== -->
+    <div id="welcome-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="animate-pop bg-amber-50 border-4 border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl text-center">
+            <div class="text-5xl mb-2 animate-float">🎒🏛️</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+                Mabuhay, Young Explorer!
+            </h2>
+            <p class="text-slate-700 font-bold text-sm sm:text-base mb-4 leading-relaxed">
+                Welcome to the <span class="text-orange-600">Old Pasig Heritage Walk</span>! You are on a special 5th-grade mission through historic Poblacion to collect all <span class="text-teal-700 font-extrabold">6 Heritage Passport Stamps</span>.
+            </p>
+            <div class="bg-white border-3 border-slate-800 rounded-2xl p-4 text-left text-sm space-y-2 mb-5">
+                <p><strong>🚶‍♂️ Move:</strong> Use <strong>Arrow Keys / WASD</strong>, the <strong>Walk Buttons</strong>, or simply <strong>Tap / Click</strong> anywhere on the map!</p>
+                <p><strong>🏛️ Explore:</strong> Walk up to glowing landmarks to read fun history clues and answer a quick question.</p>
+                <p><strong>🥖 Collect:</strong> Grab freshly baked <strong>Pan de Sal</strong> along the streets for bonus points!</p>
+            </div>
+            <button id="btn-start-walk" class="game-btn btn-gold w-full py-3 text-lg font-bold">
+                🚀 Start Heritage Walk!
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 2: LANDMARK DISCOVERY & QUIZ CHALLENGE MODAL
+    ========================================================== -->
+    <div id="landmark-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="animate-pop bg-amber-50 border-4 border-slate-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <!-- Top Badge & Year -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <span id="lm-era" class="bg-teal-600 text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border-2 border-slate-800">
+                    Year 1850s
+                </span>
+                <button id="btn-close-landmark" class="text-slate-600 hover:text-slate-900 font-extrabold text-xl px-2 py-0.5 rounded-lg hover:bg-amber-200 transition" aria-label="Close">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Landmark Header with Custom SVG Icon -->
+            <div class="flex items-center gap-4 mb-4">
+                <div id="lm-icon-box" class="w-16 h-16 rounded-2xl bg-amber-200 border-3 border-slate-800 flex items-center justify-center text-4xl shrink-0 shadow-sm">
+                    🏠
+                </div>
+                <div>
+                    <h2 id="lm-title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Landmark Name</h2>
+                    <p id="lm-subtitle" class="text-xs sm:text-sm font-bold text-orange-700">Old Pasig Poblacion</p>
+                </div>
+            </div>
+
+            <!-- Time-Traveler's History Clue -->
+            <div class="bg-white border-3 border-slate-800 rounded-2xl p-4 mb-4">
+                <div class="text-xs uppercase font-extrabold text-teal-700 mb-1 flex items-center gap-1">
+                    <span>📜</span> Time-Traveler's Clue:
+                </div>
+                <p id="lm-story" class="text-sm sm:text-base text-slate-800 font-semibold leading-relaxed"></p>
+            </div>
+
+            <!-- Quiz Section -->
+            <div id="lm-quiz-area">
+                <p id="lm-question" class="font-display font-bold text-base sm:text-lg text-slate-900 mb-3"></p>
+                <div id="lm-choices" class="grid grid-cols-1 gap-2.5 mb-3"></div>
+            </div>
+
+            <!-- Feedback Message Box (Replaces alert) -->
+            <div id="lm-feedback" class="hidden rounded-2xl border-3 border-slate-800 p-3.5 text-sm sm:text-base font-bold mb-4"></div>
+
+            <!-- Continue Button -->
+            <button id="btn-lm-continue" class="hidden game-btn btn-teal w-full py-3 text-base font-bold">
+                ✨ Awesome! Continue Walking
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 3: HERITAGE PASSPORT MODAL
+    ========================================================== -->
+    <div id="passport-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="animate-pop bg-amber-50 border-4 border-slate-800 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-3xl">🛂</span>
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Pasig Heritage Passport</h2>
+                        <p class="text-xs font-bold text-amber-800">Collect all 6 stamps to become a Junior Heritage Hero!</p>
+                    </div>
+                </div>
+                <button id="btn-close-passport" class="game-btn btn-cream px-3 py-1 text-sm font-bold">Close</button>
+            </div>
+
+            <!-- Grid of 6 Stamp Slots -->
+            <div id="passport-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 4: VICTORY CELEBRATION MODAL
+    ========================================================== -->
+    <div id="victory-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="animate-pop bg-amber-50 border-4 border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl text-center">
+            <div class="text-6xl mb-2 animate-float">🏆🎉</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">
+                Junior Pasig Heritage Hero!
+            </h2>
+            <p class="text-orange-700 font-extrabold text-sm sm:text-base mb-4">
+                You completed the Old Pasig Heritage Walk!
+            </p>
+            <div class="bg-white border-3 border-slate-800 rounded-2xl p-4 mb-5 grid grid-cols-3 gap-2">
+                <div>
+                    <div class="text-xs font-extrabold text-slate-500 uppercase">Stamps</div>
+                    <div id="vic-stamps" class="text-xl font-extrabold text-teal-700">6/6</div>
+                </div>
+                <div>
+                    <div class="text-xs font-extrabold text-slate-500 uppercase">Pan de Sal</div>
+                    <div id="vic-treats" class="text-xl font-extrabold text-amber-600">0</div>
+                </div>
+                <div>
+                    <div class="text-xs font-extrabold text-slate-500 uppercase">Total Score</div>
+                    <div id="vic-score" class="text-xl font-extrabold text-orange-600">0</div>
+                </div>
+            </div>
+            <p id="vic-rank" class="text-sm sm:text-base font-bold text-slate-700 mb-5"></p>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-vic-passport" class="game-btn btn-teal flex-1 py-3 font-bold">
+                    📖 View Passport
+                </button>
+                <button id="btn-vic-replay" class="game-btn btn-gold flex-1 py-3 font-bold">
+                    🔄 Walk Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * OLD PASIG HERITAGE WALK — 5TH GRADE INTERACTIVE ADVENTURE
+         * =========================================================================
+         * Logical Map Dimensions: 960 x 540 (automatically scaled to any screen size)
+         * Includes:
+         * - Smooth character walking (keyboard, D-pad, and tap/click-to-walk)
+         * - 6 authentic Old Pasig Poblacion heritage landmarks with 5th-grade trivia
+         * - Collectible Pan de Sal treats along the heritage streets
+         * - Procedural Tone.js audio effects (with mute toggle)
+         * - Particle effects, animated river water, and floating landmark markers
+         */
+
+        // --- LOGICAL WORLD SIZE ---
+        const WORLD_W = 960;
+        const WORLD_H = 540;
+
+        // --- AUTHENTIC OLD PASIG LANDMARKS DATA ---
+        const LANDMARKS = [
+            {
+                id: 'bahay-na-tisa',
+                name: 'Bahay na Tisa',
+                subtitle: 'Oldest Surviving House in Pasig',
+                era: 'Early 1850s',
+                icon: '🏠',
+                color: '#d95d39',
+                x: 165,
+                y: 145,
+                story: 'Built in the early 1850s by Don Cecilio Tech y Cabrera, Bahay na Tisa is the oldest surviving ancestral house in Pasig! Its name comes from its red clay roof tiles ("tisa") and it still has beautiful wooden walls and capiz shell windows.',
+                question: 'Why is this famous ancestral house called "Bahay na Tisa"?',
+                choices: [
+                    'Because of its red clay roof tiles called tisa',
+                    'Because it was built on top of a tall volcano',
+                    'Because it used to be a giant ice cream shop'
+                ],
+                correctIndex: 0,
+                funFact: 'Families still care for Bahay na Tisa today—it is a living piece of Pasig history!'
+            },
+            {
+                id: 'pasig-cathedral',
+                name: 'Immaculate Conception Cathedral',
+                subtitle: 'Historic Pasig Cathedral & Belfry',
+                era: 'Founded 1572',
+                icon: '⛪',
+                color: '#eab308',
+                x: 475,
+                y: 125,
+                story: 'Founded by Augustinian friars in 1572, Pasig Cathedral is one of the oldest churches in the Philippines! Its tall stone belfry watches over Poblacion, and in 1901 an important meeting here helped create the Province of Rizal.',
+                question: 'Which historic province was created after an important 1901 meeting at Pasig Cathedral?',
+                choices: [
+                    'Province of Cebu',
+                    'Province of Rizal',
+                    'Province of Palawan'
+                ],
+                correctIndex: 1,
+                funFact: 'The cathedral even served as a headquarters during the British Occupation in 1762!'
+            },
+            {
+                id: 'dimas-alang',
+                name: 'Panaderia Dimas-Alang',
+                subtitle: 'Pasig’s Oldest Bakery along A. Mabini St.',
+                era: 'Since 1919',
+                icon: '🥖',
+                color: '#f97316',
+                x: 785,
+                y: 150,
+                story: 'Opened in 1919, Panaderia Dimas-Alang is the oldest bakery in Pasig! Its name comes from "Dimasalang," one of the secret pen names of our national hero Dr. Jose Rizal. People love its warm pan de sal and "Di Mo Akalain" bread!',
+                question: 'Whose famous pen name inspired the name "Panaderia Dimas-Alang"?',
+                choices: [
+                    'Dr. Jose Rizal',
+                    'Lapulapu',
+                    'Melchora Aquino'
+                ],
+                correctIndex: 0,
+                funFact: '"Dimasalang" means "untouchable"—and their freshly baked bread has been loved for over 100 years!'
+            },
+            {
+                id: 'pasig-museum',
+                name: 'Pasig City Museum',
+                subtitle: 'Former Concepcion Mansion at Plaza Rizal',
+                era: 'Built 1937',
+                icon: '🏛️',
+                color: '#0d9488',
+                x: 200,
+                y: 380,
+                story: 'Located right by Plaza Rizal, the Pasig City Museum is housed inside the grand Concepcion Mansion. Inside its halls, students can see treasures from pre-colonial Pasig, Spanish-era artifacts, and stories of brave Pasigueños!',
+                question: 'What historic building is now home to the Pasig City Museum?',
+                choices: [
+                    'A giant wooden lighthouse',
+                    'The Concepcion Mansion',
+                    'An old train station'
+                ],
+                correctIndex: 1,
+                funFact: 'The museum is like walking inside a giant, real-life history storybook!'
+            },
+            {
+                id: 'plaza-bonifacio',
+                name: 'Plaza Bonifacio',
+                subtitle: 'Nagsabado sa Pasig Memorial',
+                era: 'August 1896',
+                icon: '🐎',
+                color: '#dc2626',
+                x: 505,
+                y: 365,
+                story: 'Plaza Bonifacio honors "Nagsabado sa Pasig" in August 1896, when Katipuneros gathered on a Saturday to fight for Philippine freedom. Look closely at the statue—it is the ONLY monument in the country showing Andres Bonifacio riding a horse!',
+                question: 'What makes the Andres Bonifacio monument in Pasig one-of-a-kind in the whole Philippines?',
+                choices: [
+                    'It is made completely out of glass',
+                    'It is the only one showing Bonifacio riding a horse',
+                    'It floats in the middle of a swimming pool'
+                ],
+                correctIndex: 1,
+                funFact: '"Nagsabado" comes from "Sabado" (Saturday), the day brave Pasigueños gathered for freedom!'
+            },
+            {
+                id: 'bitukang-manok',
+                name: 'Bitukang Manok & Revolving Tower',
+                subtitle: 'Historic Waterway & 1974 Landmark',
+                era: 'Old Waterway & 1974',
+                icon: '🌊',
+                color: '#2563eb',
+                x: 795,
+                y: 390,
+                story: 'Bitukang Manok means "chicken\'s intestine" because this old Pasig waterway twists and winds like a ribbon! Nearby rises the Pasig Revolving Tower (built in 1974), which once had a restaurant at the top that slowly spun around so diners could see the whole city!',
+                question: 'Why was the historic Bitukang Manok creek given a name that means "chicken\'s intestine"?',
+                choices: [
+                    'Because of its winding, twisting shape',
+                    'Because only chickens were allowed to swim there',
+                    'Because it was shaped like a perfect square'
+                ],
+                correctIndex: 0,
+                funFact: 'Taking care of our rivers and creeks helps protect Pasig\'s heritage for future kids!'
+            }
+        ];
+
+        // --- INITIAL PAN DE SAL COLLECTIBLE POSITIONS ---
+        const INITIAL_TREATS = [
+            { x: 315, y: 140 },
+            { x: 635, y: 140 },
+            { x: 325, y: 260 },
+            { x: 645, y: 260 },
+            { x: 350, y: 380 },
+            { x: 650, y: 380 },
+            { x: 485, y: 245 },
+            { x: 165, y: 265 }
+        ];
+
+        // --- GAME STATE ---
+        let state = {
+            player: {
+                x: 485,
+                y: 255,
+                radius: 17,
+                speed: 230, // pixels per second
+                facing: 1,  // 1 right, -1 left
+                bobPhase: 0,
+                targetX: null,
+                targetY: null
+            },
+            keys: { up: false, down: false, left: false, right: false },
+            stamps: {},         // { landmarkId: true }
+            treats: [],         // array of { x, y, collected, phase }
+            particles: [],      // confetti / sparkle bursts
+            score: 0,
+            treatsCollected: 0,
+            wrongAttempts: 0,
+            activeModal: 'welcome', // 'welcome', 'landmark', 'passport', 'victory', or null
+            currentLandmark: null,
+            nearbyLandmarkId: null,
+            soundEnabled: true,
+            audioReady: false,
+            waterTime: 0,
+            lastTime: 0
+        };
+
+        // --- DOM REFERENCES ---
+        const canvas = document.getElementById('heritageCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+
+        const hudStamps = document.getElementById('hud-stamps');
+        const hudTreats = document.getElementById('hud-treats');
+        const hudScore = document.getElementById('hud-score');
+        const statusText = document.getElementById('status-text');
+
+        const welcomeModal = document.getElementById('welcome-modal');
+        const landmarkModal = document.getElementById('landmark-modal');
+        const passportModal = document.getElementById('passport-modal');
+        const victoryModal = document.getElementById('victory-modal');
+
+        // --- TONE.JS SYNTHESIZERS (Procedural Audio) ---
+        let chimeSynth = null;
+        let fanfareSynth = null;
+        let boopSynth = null;
+
+        /**
+         * Initializes Tone.js audio context safely on first user gesture.
+         */
+        async function initAudio() {
+            try {
+                if (!state.audioReady && typeof Tone !== 'undefined') {
+                    await Tone.start();
+                    chimeSynth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    chimeSynth.volume.value = -10;
+
+                    fanfareSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.4 }
+                    }).toDestination();
+                    fanfareSynth.volume.value = -8;
+
+                    boopSynth = new Tone.Synth({
+                        oscillator: { type: 'sawtooth' },
+                        envelope: { attack: 0.01, decay: 0.18, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    boopSynth.volume.value = -16;
+
+                    state.audioReady = true;
+                }
+            } catch (err) {
+                console.warn('Audio initialization skipped:', err);
+            }
+        }
+
+        function playSound(type) {
+            if (!state.soundEnabled || !state.audioReady) return;
+            try {
+                const now = Tone.now();
+                if (type === 'treat') {
+                    chimeSynth.triggerAttackRelease('E5', '16n', now);
+                    chimeSynth.triggerAttackRelease('A5', '16n', now + 0.07);
+                } else if (type === 'stamp') {
+                    fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    fanfareSynth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.15);
+                } else if (type === 'wrong') {
+                    boopSynth.triggerAttackRelease('D3', '8n', now);
+                } else if (type === 'victory') {
+                    fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    fanfareSynth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.18);
+                    fanfareSynth.triggerAttackRelease(['E5', 'G5', 'B5'], '8n', now + 0.36);
+                    fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.54);
+                } else if (type === 'open') {
+                    chimeSynth.triggerAttackRelease('G4', '16n', now);
+                }
+            } catch (err) {
+                // Fail silently if audio context is paused
+            }
+        }
+
+        // --- RESPONSIVE CANVAS SIZING ---
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            render();
+        }
+
+        // --- GAME RESET / INITIALIZATION ---
+        function resetGame(showWelcome = false) {
+            state.player.x = 485;
+            state.player.y = 255;
+            state.player.targetX = null;
+            state.player.targetY = null;
+            state.stamps = {};
+            state.treats = INITIAL_TREATS.map((t, i) => ({
+                x: t.x,
+                y: t.y,
+                collected: false,
+                phase: i * 0.8
+            }));
+            state.particles = [];
+            state.score = 0;
+            state.treatsCollected = 0;
+            state.wrongAttempts = 0;
+            state.currentLandmark = null;
+            state.nearbyLandmarkId = null;
+
+            closeAllModals();
+            if (showWelcome) {
+                openModal('welcome');
+            }
+            updateHUD();
+            updateStatus('Walk to any glowing landmark using Arrow Keys, WASD, or by tapping the map!');
+        }
+
+        // --- HUD & STATUS UPDATES ---
+        function updateHUD() {
+            const stampCount = Object.keys(state.stamps).length;
+            hudStamps.textContent = `${stampCount} / ${LANDMARKS.length}`;
+            hudTreats.textContent = state.treatsCollected;
+            hudScore.textContent = state.score;
+        }
+
+        function updateStatus(msg) {
+            statusText.textContent = msg;
+        }
+
+        // --- MODAL MANAGEMENT ---
+        function closeAllModals() {
+            welcomeModal.classList.add('hidden');
+            welcomeModal.classList.remove('flex');
+            landmarkModal.classList.add('hidden');
+            landmarkModal.classList.remove('flex');
+            passportModal.classList.add('hidden');
+            passportModal.classList.remove('flex');
+            victoryModal.classList.add('hidden');
+            victoryModal.classList.remove('flex');
+            state.activeModal = null;
+        }
+
+        function openModal(name) {
+            closeAllModals();
+            state.activeModal = name;
+            // Clear movement keys so player doesn't keep drifting
+            state.keys.up = state.keys.down = state.keys.left = state.keys.right = false;
+            state.player.targetX = null;
+            state.player.targetY = null;
+
+            if (name === 'welcome') {
+                welcomeModal.classList.remove('hidden');
+                welcomeModal.classList.add('flex');
+            } else if (name === 'landmark') {
+                landmarkModal.classList.remove('hidden');
+                landmarkModal.classList.add('flex');
+            } else if (name === 'passport') {
+                renderPassportGrid();
+                passportModal.classList.remove('hidden');
+                passportModal.classList.add('flex');
+            } else if (name === 'victory') {
+                showVictoryStats();
+                victoryModal.classList.remove('hidden');
+                victoryModal.classList.add('flex');
+            }
+        }
+
+        // --- OPEN LANDMARK DISCOVERY CHALLENGE ---
+        function openLandmarkChallenge(landmark) {
+            state.currentLandmark = landmark;
+            playSound('open');
+
+            document.getElementById('lm-era').textContent = landmark.era;
+            document.getElementById('lm-icon-box').textContent = landmark.icon;
+            document.getElementById('lm-title').textContent = landmark.name;
+            document.getElementById('lm-subtitle').textContent = landmark.subtitle;
+            document.getElementById('lm-story').textContent = landmark.story;
+
+            const quizArea = document.getElementById('lm-quiz-area');
+            const questionEl = document.getElementById('lm-question');
+            const choicesEl = document.getElementById('lm-choices');
+            const feedbackEl = document.getElementById('lm-feedback');
+            const continueBtn = document.getElementById('btn-lm-continue');
+
+            feedbackEl.classList.add('hidden');
+            continueBtn.classList.add('hidden');
+            choicesEl.innerHTML = '';
+
+            // Check if player already earned this stamp
+            if (state.stamps[landmark.id]) {
+                quizArea.classList.add('hidden');
+                feedbackEl.className = 'rounded-2xl border-3 border-slate-800 p-4 text-sm sm:text-base font-bold mb-4 bg-teal-100 text-teal-900';
+                feedbackEl.innerHTML = `✅ <strong>Stamp Collected!</strong><br><span class="text-slate-700 font-semibold">${landmark.funFact}</span>`;
+                feedbackEl.classList.remove('hidden');
+                continueBtn.textContent = '🚶‍♂️ Back to Heritage Map';
+                continueBtn.classList.remove('hidden');
+            } else {
+                quizArea.classList.remove('hidden');
+                questionEl.textContent = `❓ ${landmark.question}`;
+
+                landmark.choices.forEach((choiceText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'game-btn btn-cream text-left px-4 py-3 text-sm sm:text-base font-bold flex items-center gap-3';
+                    btn.innerHTML = `<span class="w-7 h-7 rounded-full bg-amber-300 border-2 border-slate-800 flex items-center justify-center shrink-0 text-xs font-extrabold">${String.fromCharCode(65 + idx)}</span> <span>${choiceText}</span>`;
+                    btn.addEventListener('click', () => handleAnswer(landmark, idx, btn));
+                    choicesEl.appendChild(btn);
+                });
+            }
+
+            openModal('landmark');
+        }
+
+        // --- HANDLE QUIZ ANSWER ---
+        function handleAnswer(landmark, selectedIdx, clickedBtn) {
+            const feedbackEl = document.getElementById('lm-feedback');
+            const continueBtn = document.getElementById('btn-lm-continue');
+            const choiceButtons = document.querySelectorAll('#lm-choices button');
+
+            if (selectedIdx === landmark.correctIndex) {
+                // Correct Answer!
+                playSound('stamp');
+                state.stamps[landmark.id] = true;
+                state.score += 100;
+                updateHUD();
+
+                // Disable all buttons and highlight correct
+                choiceButtons.forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
+                clickedBtn.classList.remove('opacity-60', 'btn-cream');
+                clickedBtn.classList.add('btn-teal');
+
+                feedbackEl.className = 'rounded-2xl border-3 border-slate-800 p-4 text-sm sm:text-base font-bold mb-4 bg-emerald-100 text-emerald-950';
+                feedbackEl.innerHTML = `🎉 <strong>Tama! You earned the ${landmark.name} Stamp! (+100 pts)</strong><br><span class="text-sm font-semibold text-slate-700 mt-1 block">💡 Fun Fact: ${landmark.funFact}</span>`;
+                feedbackEl.classList.remove('hidden');
+
+                // Spawn celebratory confetti on the map at the landmark
+                spawnParticles(landmark.x, landmark.y, 30, ['#f4b942', '#2dd4bf', '#fb923c', '#f43f5e']);
+
+                const totalCollected = Object.keys(state.stamps).length;
+                if (totalCollected === LANDMARKS.length) {
+                    continueBtn.textContent = '🏆 Claim Your Heritage Hero Trophy!';
+                } else {
+                    continueBtn.textContent = `✨ Awesome! (${totalCollected}/${LANDMARKS.length} Stamps) Keep Walking`;
+                }
+                continueBtn.classList.remove('hidden');
+            } else {
+                // Gentle Try Again Feedback
+                playSound('wrong');
+                state.wrongAttempts++;
+                clickedBtn.disabled = true;
+                clickedBtn.classList.add('opacity-50', 'line-through');
+
+                feedbackEl.className = 'rounded-2xl border-3 border-slate-800 p-3.5 text-sm sm:text-base font-bold mb-4 bg-orange-100 text-orange-950';
+                feedbackEl.innerHTML = `🤔 <strong>Almost!</strong> Read the Time-Traveler's Clue above and try another answer!`;
+                feedbackEl.classList.remove('hidden');
+            }
+        }
+
+        // --- RENDER HERITAGE PASSPORT ---
+        function renderPassportGrid() {
+            const grid = document.getElementById('passport-grid');
+            grid.innerHTML = '';
+
+            LANDMARKS.forEach(lm => {
+                const earned = !!state.stamps[lm.id];
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-3 border-slate-800 p-3.5 flex items-start gap-3 transition ${earned ? 'bg-white shadow-sm' : 'bg-amber-100/60 opacity-75'}`;
+
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-xl border-2 border-slate-800 flex items-center justify-center text-2xl shrink-0 ${earned ? 'bg-teal-200' : 'bg-slate-200 grayscale'}">
+                        ${earned ? lm.icon : '❓'}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-1">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 truncate">${lm.name}</h3>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full border border-slate-800 ${earned ? 'bg-emerald-300 text-emerald-950' : 'bg-slate-200 text-slate-600'}">
+                                ${earned ? 'STAMPED' : 'LOCKED'}
+                            </span>
+                        </div>
+                        <p class="text-xs font-bold text-orange-700 mb-1">${lm.era}</p>
+                        <p class="text-xs text-slate-700 font-semibold leading-snug">
+                            ${earned ? lm.funFact : 'Walk to this landmark on the map to unlock its history stamp!'}
+                        </p>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- VICTORY SCREEN ---
+        function showVictoryStats() {
+            playSound('victory');
+            document.getElementById('vic-stamps').textContent = `${Object.keys(state.stamps).length}/${LANDMARKS.length}`;
+            document.getElementById('vic-treats').textContent = `${state.treatsCollected}/${INITIAL_TREATS.length}`;
+            document.getElementById('vic-score').textContent = state.score;
+
+            let rankText = '⭐⭐⭐ Amazing Job! You explored every corner of Old Pasig like a true historian!';
+            if (state.treatsCollected === INITIAL_TREATS.length && state.wrongAttempts === 0) {
+                rankText = '🌟🌟🌟 PERFECT SCORE! Master Pasigueño Time-Traveler! Not a single mistake and every Pan de Sal collected!';
+            }
+            document.getElementById('vic-rank').textContent = rankText;
+        }
+
+        // --- PARTICLE EFFECTS ---
+        function spawnParticles(x, y, count, colors) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 40 + Math.random() * 140;
+                state.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 4 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 0.7 + Math.random() * 0.5,
+                    maxLife: 1.2
+                });
+            }
+        }
+
+        // --- UPDATE GAME LOGIC ---
+        function update(dt) {
+            state.waterTime += dt;
+
+            // Update particles even while modal is open for visual polish
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 120 * dt; // gentle gravity
+                p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            if (state.activeModal) return;
+
+            const player = state.player;
+            let dx = 0;
+            let dy = 0;
+
+            if (state.keys.up) dy -= 1;
+            if (state.keys.down) dy += 1;
+            if (state.keys.left) dx -= 1;
+            if (state.keys.right) dx += 1;
+
+            // If keyboard/D-pad is used, cancel tap-to-walk target
+            if (dx !== 0 || dy !== 0) {
+                player.targetX = null;
+                player.targetY = null;
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            } else if (player.targetX !== null && player.targetY !== null) {
+                const toX = player.targetX - player.x;
+                const toY = player.targetY - player.y;
+                const dist = Math.hypot(toX, toY);
+                if (dist > 6) {
+                    dx = toX / dist;
+                    dy = toY / dist;
+                } else {
+                    player.targetX = null;
+                    player.targetY = null;
+                }
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                player.x += dx * player.speed * dt;
+                player.y += dy * player.speed * dt;
+                player.bobPhase += dt * 14;
+                if (dx > 0.1) player.facing = 1;
+                if (dx < -0.1) player.facing = -1;
+
+                // Keep player inside map bounds
+                player.x = Math.max(36, Math.min(WORLD_W - 36, player.x));
+                player.y = Math.max(46, Math.min(WORLD_H - 36, player.y));
+            }
+
+            // Check Pan de Sal collectibles
+            state.treats.forEach(t => {
+                if (t.collected) return;
+                t.phase += dt * 3;
+                const dist = Math.hypot(player.x - t.x, player.y - t.y);
+                if (dist < 30) {
+                    t.collected = true;
+                    state.treatsCollected++;
+                    state.score += 25;
+                    playSound('treat');
+                    spawnParticles(t.x, t.y, 12, ['#f59e0b', '#fef08a', '#ffffff']);
+                    updateHUD();
+                    updateStatus('🥖 Yum! You found a warm Pan de Sal from Old Pasig! (+25 pts)');
+                }
+            });
+
+            // Check proximity to Landmarks
+            let foundNear = null;
+            for (const lm of LANDMARKS) {
+                const dist = Math.hypot(player.x - lm.x, player.y - lm.y);
+                if (dist < 48) {
+                    foundNear = lm;
+                    break;
+                }
+            }
+
+            if (foundNear && state.nearbyLandmarkId !== foundNear.id) {
+                state.nearbyLandmarkId = foundNear.id;
+                openLandmarkChallenge(foundNear);
+            } else if (!foundNear) {
+                state.nearbyLandmarkId = null;
+            }
+        }
+
+        // --- DRAWING THE ILLUSTRATED OLD PASIG MAP ---
+        function render() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.save();
+
+            // Scale logical 960x540 world to fill the responsive canvas cleanly
+            const scaleX = w / WORLD_W;
+            const scaleY = h / WORLD_H;
+            ctx.scale(scaleX, scaleY);
+
+            // 1. Warm Heritage Parkland Background
+            ctx.fillStyle = '#d9ead3';
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            // Subtle grass texture patches
+            ctx.fillStyle = '#cbe2c3';
+            const grassSpots = [[80,80,70], [860,90,65], [100,470,80], [650,480,70], [340,70,55]];
+            grassSpots.forEach(([gx, gy, gr]) => {
+                ctx.beginPath();
+                ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 2. Winding Bitukang Manok / Pasig River Waterway on Right & Bottom Edge
+            drawWaterway();
+
+            // 3. Old Pasig Cobblestone Streets (Poblacion Heritage Walk Route)
+            drawHeritageStreets();
+
+            // 4. Decorative Trees & Town Plaza Details
+            drawTownDecor();
+
+            // 5. Collectible Pan de Sal Treats
+            drawTreats();
+
+            // 6. All 6 Heritage Landmarks
+            LANDMARKS.forEach(drawLandmark);
+
+            // 7. Tap-to-walk target ring (if active)
+            if (state.player.targetX !== null) {
+                ctx.strokeStyle = 'rgba(217, 93, 57, 0.7)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(state.player.targetX, state.player.targetY, 10 + Math.sin(state.waterTime * 8) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 8. 5th Grade Explorer Character
+            drawPlayer();
+
+            // 9. Celebratory Particles
+            state.particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function drawWaterway() {
+            // Winding river curve on bottom-right (Bitukang Manok Creek)
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // River bank
+            ctx.strokeStyle = '#a3c9a8';
+            ctx.lineWidth = 58;
+            ctx.beginPath();
+            ctx.moveTo(640, 560);
+            ctx.bezierCurveTo(680, 440, 880, 470, 910, 340);
+            ctx.bezierCurveTo(935, 230, 860, 120, 980, 60);
+            ctx.stroke();
+
+            // Teal water
+            ctx.strokeStyle = '#38a3a5';
+            ctx.lineWidth = 42;
+            ctx.stroke();
+
+            // Animated water ripples
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([12, 18]);
+            ctx.lineDashOffset = -state.waterTime * 22;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+
+        function drawHeritageStreets() {
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Outer road border (slate)
+            ctx.strokeStyle = '#8b7355';
+            ctx.lineWidth = 52;
+            traceRoadNetwork();
+            ctx.stroke();
+
+            // Warm cobblestone road surface
+            ctx.strokeStyle = '#f3e5c8';
+            ctx.lineWidth = 44;
+            traceRoadNetwork();
+            ctx.stroke();
+
+            // Dotted walking trail guide down the middle
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 12]);
+            traceRoadNetwork();
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Street name labels
+            ctx.fillStyle = '#78593c';
+            ctx.font = '800 12px Nunito, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('A. MABINI ST.', 640, 149);
+            ctx.fillText('PLAZA RIZAL', 340, 265);
+            ctx.fillText('POBLACION WALK', 345, 386);
+
+            ctx.restore();
+        }
+
+        function traceRoadNetwork() {
+            ctx.beginPath();
+            // Top Heritage Avenue (Bahay na Tisa -> Cathedral -> Dimas-Alang)
+            ctx.moveTo(165, 145);
+            ctx.lineTo(785, 145);
+            // Bottom Heritage Avenue (Museum -> Plaza Bonifacio -> Bitukang Manok)
+            ctx.moveTo(200, 380);
+            ctx.lineTo(795, 380);
+            // Left vertical connector
+            ctx.moveTo(165, 145);
+            ctx.lineTo(200, 380);
+            // Center vertical connector (Plaza Spine)
+            ctx.moveTo(485, 145);
+            ctx.lineTo(500, 380);
+            // Right vertical connector
+            ctx.moveTo(785, 145);
+            ctx.lineTo(795, 380);
+            // Center cross-plaza path
+            ctx.moveTo(182, 260);
+            ctx.lineTo(790, 260);
+        }
+
+        function drawTownDecor() {
+            // Central Town Fountain / Compass Circle
+            ctx.save();
+            ctx.fillStyle = '#fde68a';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(492, 260, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(492, 260, 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cute stylized trees around Poblacion
+            const trees = [
+                [75, 120], [85, 240], [95, 360], [115, 455],
+                [315, 70], [630, 75], [335, 465], [615, 465],
+                [275, 200], [690, 205], [295, 315], [685, 315]
+            ];
+            trees.forEach(([tx, ty]) => {
+                // Shadow
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.14)';
+                ctx.beginPath();
+                ctx.ellipse(tx, ty + 14, 14, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Trunk
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(tx - 4, ty, 8, 14);
+                // Foliage
+                ctx.fillStyle = '#4d9a5b';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(tx, ty - 4, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Highlight
+                ctx.fillStyle = '#74c67a';
+                ctx.beginPath();
+                ctx.arc(tx - 4, ty - 8, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        function drawTreats() {
+            state.treats.forEach(t => {
+                if (t.collected) return;
+                const floatY = Math.sin(t.phase) * 4;
+                ctx.save();
+                // Soft glow
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+                ctx.beginPath();
+                ctx.arc(t.x, t.y + floatY, 16, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pan de Sal Emoji
+                ctx.font = '20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🥖', t.x, t.y + floatY);
+                ctx.restore();
+            });
+        }
+
+        function drawLandmark(lm) {
+            const stamped = !!state.stamps[lm.id];
+            const pulse = Math.sin(state.waterTime * 4) * 5;
+
+            ctx.save();
+
+            // Glowing beacon ring if NOT yet stamped
+            if (!stamped) {
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(lm.x, lm.y, 34 + pulse, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(lm.x, lm.y + 24, 30, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Landmark Medallion Building Circle
+            ctx.fillStyle = stamped ? '#a7f3d0' : '#fffbeb';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(lm.x, lm.y, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner colored ring
+            ctx.strokeStyle = stamped ? '#10b981' : lm.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(lm.x, lm.y, 23, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Landmark Icon
+            ctx.font = '26px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lm.icon, lm.x, lm.y + 1);
+
+            // Checkmark badge if stamped
+            if (stamped) {
+                ctx.fillStyle = '#10b981';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(lm.x + 20, lm.y - 18, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText('✓', lm.x + 20, lm.y - 17);
+            }
+
+            // Nameplate Pill below landmark
+            const label = lm.name.length > 22 ? lm.name.slice(0, 20) + '…' : lm.name;
+            ctx.font = '800 12px Nunito, sans-serif';
+            const textW = ctx.measureText(label).width;
+            const pillW = textW + 18;
+            const pillH = 22;
+            const px = lm.x - pillW / 2;
+            const py = lm.y + 32;
+
+            ctx.fillStyle = stamped ? '#065f46' : '#1e293b';
+            roundRect(ctx, px, py, pillW, pillH, 10);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, lm.x, py + pillH / 2 + 0.5);
+
+            ctx.restore();
+        }
+
+        function drawPlayer() {
+            const p = state.player;
+            const bob = Math.abs(Math.sin(p.bobPhase)) * 4;
+
+            ctx.save();
+            ctx.translate(p.x, p.y - bob);
+
+            // Drop shadow
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 18 + bob, 14, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Explorer Backpack
+            ctx.fillStyle = '#ea580c';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            roundRect(ctx, p.facing === 1 ? -16 : 6, -4, 10, 16, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Body (5th grader school polo / vest)
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath();
+            ctx.arc(0, 6, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Head
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(0, -8, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Explorer Hat (Salakot-inspired sun hat!)
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.ellipse(0, -16, 16, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, -18, 8, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            // Eyes
+            ctx.fillStyle = '#1e293b';
+            const eyeOffset = p.facing * 3;
+            ctx.beginPath();
+            ctx.arc(-3 + eyeOffset, -8, 2, 0, Math.PI * 2);
+            ctx.arc(4 + eyeOffset, -8, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Happy Smile
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0.5 + eyeOffset, -5, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Helper: Draw rounded rectangle on canvas
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // --- MAIN ANIMATION LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+            state.lastTime = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- INPUT LISTENERS (KEYBOARD, CANVAS CLICK/TAP, D-PAD) ---
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+                if (!state.activeModal) e.preventDefault();
+            }
+            if (key === 'arrowup' || key === 'w') state.keys.up = true;
+            if (key === 'arrowdown' || key === 's') state.keys.down = true;
+            if (key === 'arrowleft' || key === 'a') state.keys.left = true;
+            if (key === 'arrowright' || key === 'd') state.keys.right = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'arrowup' || key === 'w') state.keys.up = false;
+            if (key === 'arrowdown' || key === 's') state.keys.down = false;
+            if (key === 'arrowleft' || key === 'a') state.keys.left = false;
+            if (key === 'arrowright' || key === 'd') state.keys.right = false;
+        });
+
+        // Click / Tap on Canvas to walk directly to a point or landmark
+        function handleCanvasPointer(clientX, clientY) {
+            if (state.activeModal) return;
+            initAudio();
+            const rect = canvas.getBoundingClientRect();
+            const worldX = ((clientX - rect.left) / rect.width) * WORLD_W;
+            const worldY = ((clientY - rect.top) / rect.height) * WORLD_H;
+            state.player.targetX = worldX;
+            state.player.targetY = worldY;
+        }
+
+        canvas.addEventListener('mousedown', (e) => handleCanvasPointer(e.clientX, e.clientY));
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                handleCanvasPointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        // D-Pad Touch & Mouse Controls
+        document.querySelectorAll('.dpad-btn').forEach(btn => {
+            const dir = btn.dataset.dir;
+            const startMove = (e) => {
+                e.preventDefault();
+                initAudio();
+                state.keys[dir] = true;
+                btn.classList.add('pressed');
+            };
+            const stopMove = (e) => {
+                e.preventDefault();
+                state.keys[dir] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', startMove);
+            btn.addEventListener('mouseup', stopMove);
+            btn.addEventListener('mouseleave', stopMove);
+            btn.addEventListener('touchstart', startMove, { passive: false });
+            btn.addEventListener('touchend', stopMove, { passive: false });
+            btn.addEventListener('touchcancel', stopMove, { passive: false });
+        });
+
+        // --- UI BUTTON HANDLERS ---
+        document.getElementById('btn-start-walk').addEventListener('click', () => {
+            initAudio();
+            closeAllModals();
+            playSound('open');
+        });
+
+        document.getElementById('btn-guide').addEventListener('click', () => {
+            initAudio();
+            openModal('welcome');
+        });
+
+        document.getElementById('btn-passport').addEventListener('click', () => {
+            initAudio();
+            openModal('passport');
+        });
+
+        document.getElementById('btn-close-passport').addEventListener('click', closeAllModals);
+
+        document.getElementById('btn-close-landmark').addEventListener('click', closeAllModals);
+
+        document.getElementById('btn-lm-continue').addEventListener('click', () => {
+            if (Object.keys(state.stamps).length === LANDMARKS.length) {
+                openModal('victory');
+            } else {
+                closeAllModals();
+                updateStatus('Great job! Walk to the next glowing Pasig landmark!');
+            }
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            initAudio();
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = state.soundEnabled ? 'Sound: On' : 'Sound: Off';
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            initAudio();
+            resetGame(false);
+            playSound('open');
+        });
+
+        document.getElementById('btn-vic-passport').addEventListener('click', () => openModal('passport'));
+        document.getElementById('btn-vic-replay').addEventListener('click', () => resetGame(false));
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- START APPLICATION ON WINDOW LOAD ---
+        window.onload = function () {
+            resetGame(true);
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

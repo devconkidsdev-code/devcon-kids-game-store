@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guardians of Pasig — Interactive Visual Novel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #0f2942 0%, #081826 55%, #040d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    .vn-panel {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(8, 47, 73, 0.72));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.25); }
+      50% { box-shadow: 0 0 24px 2px rgba(34, 211, 238, 0.35); }
+    }
+
+    .animate-float {
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+
+    .glow-cta {
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+
+    .choice-card {
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .choice-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(34, 211, 238, 0.35);
+    }
+  </style>
+</head>
+<body class="overflow-x-hidden antialiased selection:bg-cyan-400 selection:text-slate-950">
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
+
+    <!-- 0. START SCREEN -->
+    <section id="start-screen" class="vn-panel rounded-3xl p-5 sm:p-8 shadow-2xl">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Left: Hero Intro -->
+        <div class="lg:col-span-7 space-y-4 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/15 border border-cyan-300/35 text-cyan-200 text-xs font-extrabold uppercase tracking-wider">
+            <span>Grade 6 Visual Novel</span>
+            <span>•</span>
+            <span>Pasig River Quest</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+            Guardians of <span class="bg-gradient-to-r from-cyan-300 via-teal-200 to-emerald-300 bg-clip-text text-transparent">Pasig</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+            Step into an interactive visual novel along the historic <strong>Pasig River</strong>! Choose your name and pronouns, discover how the river connects <strong>Laguna de Bay</strong> to <strong>Manila Bay</strong>, team up with funny river buddies, and unlock Good, Bad, or Secret endings based on your choices.
+          </p>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1 text-left">
+            <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3">
+              <div class="text-xs font-extrabold text-emerald-300">Good, Bad &amp; Secret</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Multiple endings named by your path</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3">
+              <div class="text-xs font-extrabold text-cyan-300">Sound Effects</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Interactive chimes &amp; ending fanfares</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3">
+              <div class="text-xs font-extrabold text-amber-300">Jokes + Lessons</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Funny banter &amp; real Grade 6 takeaways</div>
+            </div>
+          </div>
+
+          <div class="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+            <button
+              id="start-game-btn"
+              type="button"
+              class="glow-cta w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-cyan-500/25 hover:brightness-105 active:scale-[0.99] transition cursor-pointer"
+            >
+              Start Adventure →
+            </button>
+            <button
+              id="start-sound-toggle-btn"
+              type="button"
+              class="w-full sm:w-auto px-4 py-3.5 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 text-xs sm:text-sm font-semibold text-slate-200 transition cursor-pointer"
+            >
+              🔊 Sound: ON
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Pasig River Showcase Card -->
+        <div class="lg:col-span-5 flex flex-col items-center text-center bg-gradient-to-b from-slate-950/75 to-cyan-950/55 border border-cyan-400/25 rounded-3xl p-5">
+          <div class="w-full max-w-[295px] mb-3 animate-float">
+            <svg viewBox="0 0 280 165" class="w-full h-auto rounded-2xl shadow-lg" role="img" aria-label="Pasig River starting scene">
+              <defs>
+                <linearGradient id="startSkyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0284c7" />
+                  <stop offset="60%" stop-color="#7dd3fc" />
+                  <stop offset="100%" stop-color="#fef08a" />
+                </linearGradient>
+                <linearGradient id="startWaterGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0e7490" />
+                  <stop offset="100%" stop-color="#164e63" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="280" height="88" fill="url(#startSkyGrad)" />
+              <circle cx="230" cy="34" r="18" fill="#fde047" />
+              <rect x="16" y="48" width="24" height="40" rx="2" fill="#475569" />
+              <rect x="45" y="32" width="28" height="56" rx="2" fill="#334155" />
+              <rect x="78" y="52" width="20" height="36" rx="2" fill="#64748b" />
+              <rect x="184" y="42" width="24" height="46" rx="2" fill="#475569" />
+              <path d="M98 88 Q145 58 192 88" stroke="#cbd5e1" stroke-width="3" fill="none" />
+              <rect x="0" y="88" width="280" height="77" fill="url(#startWaterGrad)" />
+              <path d="M20 112 Q55 106 90 112 T160 112" stroke="#67e8f9" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.75" />
+              <path d="M145 138 Q180 132 215 138 T268 138" stroke="#a5f3fc" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65" />
+              <g transform="translate(132, 108)">
+                <path d="M-24 4 L24 4 L19 11 L-19 11 Z" fill="#f8fafc" />
+                <rect x="-12" y="-3" width="22" height="7" rx="1.5" fill="#0284c7" />
+              </g>
+              <rect x="0" y="85" width="76" height="6" fill="#64748b" />
+              <path d="M10 85 L9 70 M17 85 L19 72 M204 85 L203 71 M212 85 L214 73" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" />
+              <rect x="200" y="85" width="80" height="6" fill="#64748b" />
+            </svg>
+          </div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/35 mb-2">
+            Laguna de Bay • Pasig River • Manila Bay
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold text-white mb-1">Clean Water, Living River</h2>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            Every choice affects river cleanliness, aquatic life, and the specific ending you unlock.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. CHARACTER & PRONOUN SETUP SCREEN -->
+    <section id="setup-screen" class="hidden vn-panel rounded-3xl p-5 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <button
+          id="back-to-start-btn"
+          type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-xs font-semibold text-slate-200 transition cursor-pointer"
+        >
+          ← Start Screen
+        </button>
+        <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Step 1 of 2 • Guardian Profile</span>
+      </div>
+
+      <div class="mb-6">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-1.5">Create Your River Guardian</h2>
+        <p class="text-sm text-slate-200">
+          Enter your name and pick your pronouns so Kuya Marco, Ate Lian, and Splash can talk with you throughout the journey.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
+          <div>
+            <label for="player-name" class="block text-xs font-bold uppercase tracking-wider text-cyan-200 mb-2">
+              Your Name
+            </label>
+            <input
+              id="player-name"
+              type="text"
+              maxlength="24"
+              placeholder="e.g., Mateo, Sofia, Kai"
+              class="w-full rounded-2xl bg-slate-950/80 border border-white/20 focus:border-cyan-300 focus:outline-none px-4 py-3 text-sm sm:text-base text-white placeholder-slate-400"
+            />
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wider text-cyan-200 mb-2">
+              Choose Your Pronouns
+            </span>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                data-pronoun="she"
+                class="pronoun-option rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-3 py-3 text-center transition cursor-pointer"
+              >
+                <div class="text-sm font-bold text-white">She / Her</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">she • her • hers</div>
+              </button>
+              <button
+                type="button"
+                data-pronoun="he"
+                class="pronoun-option rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-3 py-3 text-center transition cursor-pointer"
+              >
+                <div class="text-sm font-bold text-white">He / Him</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">he • him • his</div>
+              </button>
+              <button
+                type="button"
+                data-pronoun="they"
+                class="pronoun-option pronoun-option-default ring-2 ring-cyan-300 bg-cyan-500/20 border-cyan-300 rounded-2xl hover:bg-slate-800 px-3 py-3 text-center transition cursor-pointer"
+              >
+                <div class="text-sm font-bold text-white">They / Them</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">they • them • theirs</div>
+              </button>
+            </div>
+          </div>
+
+          <p id="setup-error" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-400/30 rounded-xl px-3.5 py-2"></p>
+
+          <button
+            id="start-story-btn"
+            type="button"
+            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 hover:brightness-105 transition cursor-pointer"
+          >
+            Enter the Pasig River Story →
+          </button>
+        </div>
+
+        <div class="rounded-3xl bg-slate-950/70 border border-white/10 p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Meet Your River Crew</div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+              You will explore the Pasig River with funny jokes, real Grade 6 environmental lessons, and three choices in every scene.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-2">
+              <div class="h-24 flex items-end justify-center overflow-hidden" id="preview-marco"></div>
+              <div class="text-xs font-bold text-cyan-200 mt-1">Kuya Marco</div>
+              <div class="text-[10px] text-slate-400">River Guide</div>
+            </div>
+            <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-2">
+              <div class="h-24 flex items-end justify-center overflow-hidden" id="preview-lian"></div>
+              <div class="text-xs font-bold text-emerald-200 mt-1">Ate Lian</div>
+              <div class="text-[10px] text-slate-400">Eco Mentor</div>
+            </div>
+            <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-2">
+              <div class="h-24 flex items-end justify-center overflow-hidden" id="preview-fish"></div>
+              <div class="text-xs font-bold text-amber-200 mt-1">Splash</div>
+              <div class="text-[10px] text-slate-400">Tilapia Mascot</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VISUAL NOVEL STORY SCREEN -->
+    <section id="vn-screen" class="hidden space-y-4">
+      <!-- Top HUD: Guardian Badge, Progress & Meters -->
+      <div class="vn-panel rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="guardian-badge" class="px-3 py-1 rounded-full bg-violet-500/25 border border-violet-300/40 text-violet-100 text-xs font-bold">
+            Guardian Alex (They / Them)
+          </span>
+          <span id="scene-progress" class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-300/35 text-cyan-100 text-xs font-bold">
+            Scene 1 of 4
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-5">
+          <div class="flex-1 sm:w-40">
+            <div class="flex justify-between text-[11px] font-bold text-cyan-200 mb-1">
+              <span>River Cleanliness</span>
+              <span id="clean-score">50%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/10">
+              <div id="clean-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-300 transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="flex-1 sm:w-40">
+            <div class="flex justify-between text-[11px] font-bold text-emerald-200 mb-1">
+              <span>Marine Life</span>
+              <span id="life-score">50%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/10">
+              <div id="life-bar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 flex items-center justify-end gap-2">
+            <button
+              id="sound-toggle-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 text-xs font-semibold text-slate-200 transition cursor-pointer"
+            >
+              🔊 Sound: ON
+            </button>
+            <button
+              id="quick-restart-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 text-xs font-semibold text-slate-200 transition cursor-pointer"
+            >
+              ↺ Restart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Novel Stage with Waist-Up Character Sprites -->
+      <div class="vn-panel rounded-3xl overflow-hidden shadow-2xl">
+        <div class="relative h-64 sm:h-76 md:h-80 w-full overflow-hidden">
+          <div id="scene-bg-container" class="absolute inset-0"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/35"></div>
+
+          <div class="relative z-10 h-full flex flex-col justify-between p-3.5 sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="scene-tag" class="px-3 py-1 rounded-full bg-slate-950/75 border border-white/15 text-xs font-bold text-cyan-200">
+                Scene 1 • Origins of the Pasig River
+              </span>
+            </div>
+
+            <!-- Waist-up Character Standees -->
+            <div class="grid grid-cols-2 items-end gap-4 pt-2">
+              <div class="flex flex-col items-center">
+                <div id="sprite-left" class="w-32 h-36 sm:w-40 sm:h-44 transition-all duration-300 flex items-end justify-center"></div>
+                <span id="sprite-left-label" class="mt-1 px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[11px] font-bold text-violet-200">
+                  Guardian
+                </span>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div id="sprite-right" class="w-32 h-36 sm:w-40 sm:h-44 transition-all duration-300 flex items-end justify-center"></div>
+                <span id="sprite-right-label" class="mt-1 px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[11px] font-bold text-cyan-200">
+                  Kuya Marco
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dialogue Box, Funny Tip, Life Lesson & 3 Choices -->
+        <div class="p-4 sm:p-6 bg-slate-950/85 border-t border-white/10">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <h2 id="speaker-name" class="text-lg sm:text-xl font-extrabold text-cyan-300">Kuya Marco</h2>
+            <span id="speaker-role" class="text-xs text-slate-400">Pasig River Youth Ambassador</span>
+          </div>
+
+          <p id="narrative-text" class="text-sm sm:text-base text-slate-100 leading-relaxed mb-3.5"></p>
+
+          <div id="outcome-banner" class="hidden"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-4">
+            <div class="rounded-2xl bg-amber-500/10 border border-amber-300/25 px-3.5 py-2.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">River Banter</div>
+              <p id="funny-tip" class="text-xs sm:text-sm text-amber-100 leading-snug"></p>
+            </div>
+            <div class="rounded-2xl bg-emerald-500/10 border border-emerald-300/25 px-3.5 py-2.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-0.5">Life Lesson</div>
+              <p id="life-lesson" class="text-xs sm:text-sm text-emerald-100 leading-snug"></p>
+            </div>
+          </div>
+
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+            Choose Your Option (3 Choices):
+          </div>
+          <div id="choices-container" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CHOICE-BASED ENDING SCREEN -->
+    <section id="ending-screen" class="hidden vn-panel rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="ending-type-badge" class="px-3.5 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-200 text-xs font-extrabold uppercase tracking-wider">
+          Ending Type
+        </span>
+        <span id="ending-path-tag" class="px-3.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 text-xs font-bold">
+          Choice Path
+        </span>
+      </div>
+
+      <div>
+        <h2 id="ending-title" class="text-2xl sm:text-3xl font-extrabold text-white mb-2"></h2>
+        <p id="ending-summary" class="text-sm sm:text-base text-slate-200 leading-relaxed mb-3"></p>
+        <p id="ending-funny-outro" class="text-xs sm:text-sm italic text-amber-200 bg-amber-500/10 border border-amber-300/25 rounded-2xl px-4 py-2.5"></p>
+      </div>
+
+      <div class="rounded-2xl bg-emerald-950/60 border border-emerald-400/35 p-4">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1">Take-Home Life Lesson</div>
+        <p id="ending-life-lesson" class="text-sm sm:text-base font-semibold text-emerald-100 leading-relaxed"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 text-center">
+          <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-1">Final River Cleanliness</div>
+          <div id="final-clean" class="text-2xl sm:text-3xl font-extrabold text-white">50%</div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 text-center">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Final Marine Life</div>
+          <div id="final-life" class="text-2xl sm:text-3xl font-extrabold text-white">50%</div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2.5">Your Choices Along the Pasig River</h3>
+        <ul id="choice-history-list" class="space-y-2"></ul>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button
+          id="play-again-btn"
+          type="button"
+          class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg hover:brightness-105 transition cursor-pointer"
+        >
+          Play Again &amp; Try Another Ending ↺
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Application State for the Visual Novel
+    const state = {
+      playerName: 'Alex',
+      pronounKey: 'they',
+      sceneIndex: 0,
+      cleanliness: 50,
+      marineLife: 50,
+      soundEnabled: true,
+      selectedChoices: [],
+      audioReady: false,
+      synth: null,
+      choiceSynth: null,
+      fanfareSynth: null
+    };
+
+    // Pronoun dictionary supporting Grade 6 inclusive grammar
+    const PRONOUNS = {
+      she: {
+        key: 'she',
+        label: 'She / Her',
+        subj: 'she',
+        Subj: 'She',
+        obj: 'her',
+        Obj: 'Her',
+        poss: 'her',
+        Poss: 'Her',
+        pron: 'hers',
+        refl: 'herself',
+        isPlural: false
+      },
+      he: {
+        key: 'he',
+        label: 'He / Him',
+        subj: 'he',
+        Subj: 'He',
+        obj: 'him',
+        Obj: 'Him',
+        poss: 'his',
+        Poss: 'His',
+        pron: 'his',
+        refl: 'himself',
+        isPlural: false
+      },
+      they: {
+        key: 'they',
+        label: 'They / Them',
+        subj: 'they',
+        Subj: 'They',
+        obj: 'them',
+        Obj: 'Them',
+        poss: 'their',
+        Poss: 'Their',
+        pron: 'theirs',
+        refl: 'themselves',
+        isPlural: true
+      }
+    };
+
+    // Helper for subject-verb agreement with selected pronouns
+    function verbForm(baseVerb, pastVerb) {
+      const p = PRONOUNS[state.pronounKey] || PRONOUNS.they;
+      if (p.isPlural) return baseVerb;
+      if (pastVerb) return pastVerb;
+      if (baseVerb === 'is' || baseVerb === 'are') return 'is';
+      if (baseVerb === 'have' || baseVerb === 'has') return 'has';
+      if (
+        baseVerb.endsWith('s') ||
+        baseVerb.endsWith('x') ||
+        baseVerb.endsWith('z') ||
+        baseVerb.endsWith('ch') ||
+        baseVerb.endsWith('sh')
+      ) {
+        return baseVerb + 'es';
+      }
+      if (baseVerb.endsWith('y') && !/[aeiou]y$/i.test(baseVerb)) {
+        return baseVerb.slice(0, -1) + 'ies';
+      }
+      return baseVerb + 's';
+    }
+
+    // Tone.js Audio Engine (Safe fallback if offline or blocked)
+    async function initAudio() {
+      if (!state.soundEnabled || state.audioReady) return;
+      try {
+        if (window.Tone) {
+          await Tone.start();
+          state.synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.12, sustain: 0.08, release: 0.25 }
+          }).toDestination();
+          state.synth.volume.value = -10;
+
+          state.choiceSynth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+          }).toDestination();
+          state.choiceSynth.volume.value = -9;
+
+          state.fanfareSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.03, decay: 0.2, sustain: 0.2, release: 0.4 }
+          }).toDestination();
+          state.fanfareSynth.volume.value = -8;
+
+          state.audioReady = true;
+        }
+      } catch (err) {
+        state.audioReady = false;
+      }
+    }
+
+    function playClickSound() {
+      if (!state.soundEnabled || !state.audioReady || !state.synth) return;
+      try {
+        state.synth.triggerAttackRelease('C5', '16n');
+      } catch (e) {}
+    }
+
+    function playChoiceSound(cleanDelta, lifeDelta) {
+      if (!state.soundEnabled || !state.audioReady || !state.choiceSynth) return;
+      try {
+        const total = cleanDelta + lifeDelta;
+        if (total >= 18) {
+          state.choiceSynth.triggerAttackRelease('E5', '16n');
+          setTimeout(() => {
+            if (state.choiceSynth) state.choiceSynth.triggerAttackRelease('G5', '8n');
+          }, 90);
+        } else if (total > 0) {
+          state.choiceSynth.triggerAttackRelease('D5', '16n');
+        } else {
+          state.choiceSynth.triggerAttackRelease('A3', '8n');
+        }
+      } catch (e) {}
+    }
+
+    function playEndingSound(category) {
+      if (!state.soundEnabled || !state.audioReady || !state.fanfareSynth) return;
+      try {
+        if (category === 'secret') {
+          state.fanfareSynth.triggerAttackRelease(['E5', 'G#5', 'B5', 'E6'], '8n');
+          setTimeout(() => {
+            if (state.fanfareSynth) state.fanfareSynth.triggerAttackRelease(['F#5', 'A#5', 'C#6', 'F#6'], '8n');
+          }, 170);
+          setTimeout(() => {
+            if (state.fanfareSynth) state.fanfareSynth.triggerAttackRelease(['G#5', 'B5', 'E6', 'G#6'], '4n');
+          }, 340);
+        } else if (category === 'good') {
+          state.fanfareSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n');
+          setTimeout(() => {
+            if (state.fanfareSynth) state.fanfareSynth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n');
+          }, 180);
+          setTimeout(() => {
+            if (state.fanfareSynth) state.fanfareSynth.triggerAttackRelease(['G5', 'B5', 'D6'], '4n');
+          }, 360);
+        } else {
+          state.fanfareSynth.triggerAttackRelease(['E4', 'G4'], '8n');
+          setTimeout(() => {
+            if (state.fanfareSynth) state.fanfareSynth.triggerAttackRelease(['D4', 'F4'], '4n');
+          }, 200);
+        }
+      } catch (e) {}
+    }
+
+    // Waist-up SVG Character Sprite Renderer with detailed shading & expression
+    function renderCharacterSprite(type, name, pronouns) {
+      const p = pronouns || PRONOUNS[state.pronounKey] || PRONOUNS.they;
+
+      if (type === 'marco') {
+        return `
+          <svg viewBox="0 0 180 210" class="w-full h-full drop-shadow-xl" role="img" aria-label="Kuya Marco waist-up sprite">
+            <defs>
+              <linearGradient id="marcoShirt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="100%" stop-color="#0369a1" />
+              </linearGradient>
+              <linearGradient id="marcoVest" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#d97706" />
+              </linearGradient>
+              <linearGradient id="marcoSkin" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#dca06d" />
+                <stop offset="100%" stop-color="#be7d49" />
+              </linearGradient>
+            </defs>
+            <path d="M34 210 L44 134 Q68 118 90 118 Q112 118 136 134 L146 210 Z" fill="url(#marcoShirt)" />
+            <path d="M44 134 L67 124 L75 210 L34 210 Z" fill="url(#marcoVest)" opacity="0.94" />
+            <path d="M136 134 L113 124 L105 210 L146 210 Z" fill="url(#marcoVest)" opacity="0.94" />
+            <rect x="44" y="168" width="27" height="7" rx="2" fill="#fef08a" opacity="0.92" />
+            <rect x="109" y="168" width="27" height="7" rx="2" fill="#fef08a" opacity="0.92" />
+            <rect x="78" y="96" width="24" height="26" rx="8" fill="#b87642" />
+            <ellipse cx="90" cy="70" rx="30" ry="35" fill="url(#marcoSkin)" />
+            <ellipse cx="59" cy="72" rx="5" ry="9" fill="#be7d49" />
+            <ellipse cx="121" cy="72" rx="5" ry="9" fill="#be7d49" />
+            <path d="M58 66 Q58 27 92 27 Q124 27 122 66 Q114 48 92 48 Q68 48 58 66 Z" fill="#1e293b" />
+            <path d="M66 44 L76 56 M88 41 L92 55 M108 44 L102 56" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+            <path d="M69 61 Q77 57 84 61" stroke="#1e293b" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <path d="M96 61 Q103 57 111 61" stroke="#1e293b" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <ellipse cx="77" cy="70" rx="4.6" ry="5.6" fill="#0f172a" />
+            <ellipse cx="103" cy="70" rx="4.6" ry="5.6" fill="#0f172a" />
+            <circle cx="75.4" cy="68" r="1.7" fill="#ffffff" />
+            <circle cx="101.4" cy="68" r="1.7" fill="#ffffff" />
+            <path d="M88 73 L86 81 L91 82" stroke="#8b4d24" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M77 90 Q90 99 103 90" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round" />
+            <g transform="translate(106, 146) rotate(-8)">
+              <rect x="0" y="0" width="38" height="48" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+              <rect x="11" y="-4" width="16" height="7" rx="2" fill="#64748b" />
+              <line x1="7" y1="13" x2="31" y2="13" stroke="#0284c7" stroke-width="2" />
+              <line x1="7" y1="21" x2="28" y2="21" stroke="#64748b" stroke-width="2" />
+              <line x1="7" y1="29" x2="30" y2="29" stroke="#10b981" stroke-width="2" />
+            </g>
+          </svg>
+        `;
+      }
+
+      if (type === 'lian') {
+        return `
+          <svg viewBox="0 0 180 210" class="w-full h-full drop-shadow-xl" role="img" aria-label="Ate Lian waist-up sprite">
+            <defs>
+              <linearGradient id="lianTop" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="100%" stop-color="#047857" />
+              </linearGradient>
+              <linearGradient id="lianSkin" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ebb27e" />
+                <stop offset="100%" stop-color="#cf8f59" />
+              </linearGradient>
+            </defs>
+            <path d="M54 58 Q46 120 52 178 L128 178 Q134 120 126 58 Z" fill="#1e1b4b" />
+            <path d="M38 210 L48 134 Q70 119 90 119 Q110 119 132 134 L142 210 Z" fill="url(#lianTop)" />
+            <path d="M74 120 L90 142 L106 120" fill="#fef3c7" opacity="0.92" />
+            <rect x="79" y="96" width="22" height="25" rx="8" fill="#cf8f59" />
+            <ellipse cx="90" cy="70" rx="29" ry="34" fill="url(#lianSkin)" />
+            <path d="M58 64 Q60 28 90 28 Q120 28 122 64 Q108 46 94 56 Q86 45 76 57 Q66 49 58 64 Z" fill="#1e1b4b" />
+            <path d="M68 61 Q76 57 83 61" stroke="#1e1b4b" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M97 61 Q104 57 112 61" stroke="#1e1b4b" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <ellipse cx="76" cy="70" rx="4.6" ry="5.6" fill="#1e1b4b" />
+            <ellipse cx="104" cy="70" rx="4.6" ry="5.6" fill="#1e1b4b" />
+            <circle cx="74.4" cy="68" r="1.7" fill="#ffffff" />
+            <circle cx="102.4" cy="68" r="1.7" fill="#ffffff" />
+            <ellipse cx="69" cy="77" rx="4.8" ry="2.6" fill="#fb7185" opacity="0.48" />
+            <ellipse cx="111" cy="77" rx="4.8" ry="2.6" fill="#fb7185" opacity="0.48" />
+            <path d="M80 89 Q90 97 100 89" stroke="#9f1239" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <g transform="translate(40, 148)">
+              <rect x="0" y="6" width="28" height="34" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+              <path d="M14 28 L14 15 M14 20 Q8 16 8 11 Q13 11 14 16 M14 21 Q20 17 20 12 Q15 12 14 17" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linecap="round" />
+            </g>
+          </svg>
+        `;
+      }
+
+      if (type === 'fish') {
+        return `
+          <svg viewBox="0 0 180 210" class="w-full h-full drop-shadow-xl" role="img" aria-label="Splash the river tilapia sprite">
+            <defs>
+              <linearGradient id="splashBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+            <circle cx="34" cy="54" r="7" fill="#bae6fd" opacity="0.75" />
+            <circle cx="24" cy="76" r="4.5" fill="#e0f2fe" opacity="0.65" />
+            <circle cx="148" cy="48" r="6" fill="#bae6fd" opacity="0.75" />
+            <path d="M126 108 L162 82 L154 108 L162 134 Z" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+            <path d="M54 78 Q84 42 118 82 Z" fill="#34d399" stroke="#059669" stroke-width="2" />
+            <ellipse cx="88" cy="108" rx="46" ry="30" fill="url(#splashBody)" />
+            <path d="M74 82 L72 134 M90 80 L88 136 M106 83 L104 133" stroke="#0c4a6e" stroke-width="2.2" opacity="0.35" stroke-dasharray="5 5" />
+            <circle cx="62" cy="99" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
+            <circle cx="60" cy="99" r="5" fill="#0f172a" />
+            <circle cx="58.5" cy="97" r="1.8" fill="#ffffff" />
+            <path d="M44 114 Q52 122 62 115" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <path d="M74 122 Q88 134 104 122 L98 144 L80 144 Z" fill="#f97316" />
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 180 210" class="w-full h-full drop-shadow-xl" role="img" aria-label="${name} (${p.label}) guardian sprite">
+          <defs>
+            <linearGradient id="playerHoodie" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8b5cf6" />
+              <stop offset="100%" stop-color="#6d28d9" />
+            </linearGradient>
+            <linearGradient id="playerSkin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ebb27e" />
+              <stop offset="100%" stop-color="#cf8f59" />
+            </linearGradient>
+          </defs>
+          <path d="M34 210 L45 134 Q68 118 90 118 Q112 118 135 134 L146 210 Z" fill="url(#playerHoodie)" />
+          <path d="M66 122 Q90 138 114 122" stroke="#ddd6fe" stroke-width="3" fill="none" />
+          <circle cx="90" cy="156" r="14" fill="#10b981" opacity="0.92" />
+          <path d="M90 164 L90 149 M90 156 Q84 152 84 147 Q89 147 90 152 M90 157 Q96 153 96 148 Q91 148 90 153" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" />
+          <rect x="79" y="96" width="22" height="25" rx="8" fill="#cf8f59" />
+          <ellipse cx="90" cy="70" rx="29" ry="34" fill="url(#playerSkin)" />
+          <path d="M58 64 Q60 28 90 28 Q120 28 122 64 Q106 48 90 54 Q74 48 58 64 Z" fill="#312e81" />
+          <path d="M68 62 Q76 58 83 62" stroke="#1e1b4b" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <path d="M97 62 Q104 58 112 62" stroke="#1e1b4b" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <ellipse cx="76" cy="70" rx="4.6" ry="5.6" fill="#1e1b4b" />
+          <ellipse cx="104" cy="70" rx="4.6" ry="5.6" fill="#1e1b4b" />
+          <circle cx="74.4" cy="68" r="1.7" fill="#ffffff" />
+          <circle cx="102.4" cy="68" r="1.7" fill="#ffffff" />
+          <path d="M80 89 Q90 96 100 89" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    // Scene Background SVG Generator
+    function renderSceneBackground(theme) {
+      if (theme === 'origins') {
+        return `
+          <svg viewBox="0 0 800 340" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="bgSky1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0369a1" />
+                <stop offset="55%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#fde68a" />
+              </linearGradient>
+              <linearGradient id="bgRiver1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0891b2" />
+                <stop offset="100%" stop-color="#155e75" />
+              </linearGradient>
+            </defs>
+            <rect width="800" height="205" fill="url(#bgSky1)" />
+            <circle cx="660" cy="72" r="38" fill="#fef08a" opacity="0.9" />
+            <path d="M0 175 Q140 120 290 175 T590 170 T800 160 L800 205 L0 205 Z" fill="#1e3a5f" opacity="0.65" />
+            <rect x="65" y="128" width="52" height="77" rx="4" fill="#334155" />
+            <rect x="128" y="102" width="66" height="103" rx="4" fill="#1e293b" />
+            <rect x="575" y="114" width="58" height="91" rx="4" fill="#334155" />
+            <rect x="644" y="134" width="74" height="71" rx="4" fill="#1e293b" />
+            <rect x="0" y="202" width="800" height="138" fill="url(#bgRiver1)" />
+            <path d="M60 238 Q170 228 280 238 T500 238" stroke="#a5f3fc" stroke-width="3" fill="none" opacity="0.6" stroke-linecap="round" />
+            <path d="M360 282 Q480 272 600 282 T760 282" stroke="#67e8f9" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round" />
+            <rect x="0" y="198" width="800" height="10" fill="#94a3b8" />
+            <path d="M40 198 L36 172 M52 198 L58 176 M735 198 L731 174 M748 198 L754 178" stroke="#22c55e" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+
+      if (theme === 'trash') {
+        return `
+          <svg viewBox="0 0 800 340" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="bgSky2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f766e" />
+                <stop offset="65%" stop-color="#5eead4" />
+                <stop offset="100%" stop-color="#fef9c3" />
+              </linearGradient>
+              <linearGradient id="bgRiver2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#115e59" />
+                <stop offset="100%" stop-color="#134e4a" />
+              </linearGradient>
+            </defs>
+            <rect width="800" height="205" fill="url(#bgSky2)" />
+            <rect x="0" y="202" width="800" height="138" fill="url(#bgRiver2)" />
+            <rect x="0" y="198" width="800" height="10" fill="#64748b" />
+            <path d="M185 218 Q205 204 222 222 Q204 232 185 218 Z" fill="#f8fafc" opacity="0.85" />
+            <rect x="242" y="214" width="18" height="8" rx="3" fill="#38bdf8" transform="rotate(-12 242 214)" />
+            <polygon points="286,225 298,208 308,225" fill="#fde047" />
+            <path d="M495 224 Q518 210 534 228 Q514 236 495 224 Z" fill="#e2e8f0" opacity="0.8" />
+            <rect x="556" y="215" width="20" height="9" rx="3" fill="#f97316" transform="rotate(14 556 215)" />
+          </svg>
+        `;
+      }
+
+      if (theme === 'drainage') {
+        return `
+          <svg viewBox="0 0 800 340" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="bgSky3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e293b" />
+                <stop offset="60%" stop-color="#475569" />
+                <stop offset="100%" stop-color="#94a3b8" />
+              </linearGradient>
+              <linearGradient id="bgRiver3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f766e" />
+                <stop offset="100%" stop-color="#164e63" />
+              </linearGradient>
+            </defs>
+            <rect width="800" height="205" fill="url(#bgSky3)" />
+            <rect x="0" y="202" width="800" height="138" fill="url(#bgRiver3)" />
+            <rect x="0" y="182" width="800" height="26" fill="#64748b" />
+            <rect x="355" y="172" width="90" height="36" rx="4" fill="#334155" />
+            <ellipse cx="400" cy="196" rx="28" ry="11" fill="#0f172a" />
+            <path d="M388 198 Q400 228 392 252 M406 198 Q416 232 408 258" stroke="#a3e635" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.65" />
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 800 340" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="bgSky4" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="55%" stop-color="#7dd3fc" />
+              <stop offset="100%" stop-color="#fef08a" />
+            </linearGradient>
+            <linearGradient id="bgRiver4" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#0e7490" />
+            </linearGradient>
+          </defs>
+          <rect width="800" height="205" fill="url(#bgSky4)" />
+          <circle cx="670" cy="68" r="36" fill="#fde047" />
+          <rect x="0" y="202" width="800" height="138" fill="url(#bgRiver4)" />
+          <rect x="0" y="198" width="800" height="10" fill="#cbd5e1" />
+          <path d="M60 198 Q48 166 72 152 Q84 170 72 198 Z" fill="#16a34a" />
+          <path d="M105 198 Q95 170 116 158 Q128 175 116 198 Z" fill="#22c55e" />
+          <path d="M690 198 Q678 166 702 152 Q714 170 702 198 Z" fill="#16a34a" />
+          <path d="M735 198 Q725 170 746 158 Q758 175 746 198 Z" fill="#22c55e" />
+          <path d="M220 245 Q280 236 340 245 T460 245" stroke="#e0f2fe" stroke-width="3" fill="none" opacity="0.7" stroke-linecap="round" />
+          <path d="M440 285 Q510 276 580 285" stroke="#bae6fd" stroke-width="3" fill="none" opacity="0.65" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    // Build Story Scenes for the Visual Novel
+    function buildScenes() {
+      const name = state.playerName || 'Guardian';
+      const p = PRONOUNS[state.pronounKey] || PRONOUNS.they;
+
+      return [
+        {
+          id: 'origins',
+          tag: 'Scene 1 • Origins of the Pasig River',
+          speaker: 'Kuya Marco',
+          role: 'Pasig River Youth Ambassador • Witty, organized, and proud of local history',
+          activeSide: 'right',
+          spriteLeft: 'player',
+          spriteRight: 'marco',
+          funnyTip: `Kuya Marco adjusts ${p.poss} imaginary captain’s hat: “Fun fact: the Pasig River is around 25 kilometers long—short enough to cross in a jeepney ride, big enough to carry centuries of stories!”`,
+          lifeLesson: 'Life Lesson: Knowing where something comes from helps you respect and protect it.',
+          artTheme: 'origins',
+          getNarrative: () =>
+            `Morning sunlight sparkles over the Pasig River as ${name} steps onto the riverside walkway. ` +
+            `“Welcome to the Pasig River, ${name}!” says Kuya Marco with a grin. ` +
+            `“Long ago, this river naturally connected Laguna de Bay to Manila Bay, carrying fresh water, travelers, and trade goods between lakes, towns, and the sea. When people keep its banks clean and plants healthy, the river stays alive for everyone.” ` +
+            `How does ${name} start ${p.poss} morning patrol?`,
+          choices: [
+            {
+              key: 'A',
+              label: 'Map the riverbank & spot clean-up zones',
+              subtext: 'Team up with Kuya Marco to list trash spots and healthy green patches.',
+              cleanDelta: 12,
+              lifeDelta: 8,
+              outcome:
+                `${p.Subj} ${verbForm('walk')} the embankment with Kuya Marco, marking litter pockets and healthy bank plants so the team can clean smart instead of wandering aimlessly.`
+            },
+            {
+              key: 'B',
+              label: 'Quiz Splash on river history first',
+              subtext: 'Ask a playful question about how the Pasig River links Laguna de Bay and Manila Bay.',
+              cleanDelta: 6,
+              lifeDelta: 12,
+              outcome:
+                `Splash pops up and bubbles excitedly about how flowing water connects ecosystems—making ${name} and Kuya Marco laugh while learning how connected waterways are.`
+            },
+            {
+              key: 'C',
+              label: 'Skip the briefing & toss a pebble in',
+              subtext: 'Try to skim a stone across the water before checking the shoreline.',
+              cleanDelta: -4,
+              lifeDelta: -4,
+              outcome:
+                `${p.Subj} ${verbForm('toss')} a pebble right near a resting fish, causing a startled splash while Kuya Marco reminds ${p.obj} to check the area first.`
+            }
+          ]
+        },
+        {
+          id: 'trash',
+          tag: 'Scene 2 • Shoreline Litter & Wildlife',
+          speaker: 'Splash (River Tilapia)',
+          role: 'River Wildlife Mascot • Dramatic, funny, and picky about clean water',
+          activeSide: 'right',
+          spriteLeft: 'player',
+          spriteRight: 'fish',
+          funnyTip: `Splash flicks ${p.poss} tail: “Seriously, folks—a soggy plastic bag is NOT a fashion statement!”`,
+          lifeLesson: 'Life Lesson: Real problem-solving removes the root of a mess instead of just hiding it out of sight.',
+          artTheme: 'trash',
+          getNarrative: () =>
+            `“Heads up, ${name}!” splashes the little tilapia near the river wall. ` +
+            `After a breezy afternoon, plastic bags, food wrappers, foam cups, and tangled twine have gathered along the bank and around shoreline plants, blocking light and making the water look murky. ` +
+            `${p.Subj} ${verbForm('put')} on protective gloves and hold a trash sack. What does ${name} do?`,
+          choices: [
+            {
+              key: 'A',
+              label: 'Collect & sort shoreline waste safely',
+              subtext: 'Use tongs and gloves to separate recyclables from residual trash.',
+              cleanDelta: 16,
+              lifeDelta: 12,
+              outcome:
+                `With steady teamwork, ${p.subj} ${verbForm('clear')} plastic bags and wrappers away from the water’s edge and ${verbForm('sort')} the waste properly so it won’t blow back in.`
+            },
+            {
+              key: 'B',
+              label: 'Push the trash under the dock planks',
+              subtext: 'Slide the wrappers out of sight under the wooden walkway.',
+              cleanDelta: -10,
+              lifeDelta: -10,
+              outcome:
+                `The wrappers stay hidden for a minute—until the next wave washes them right back out toward the fish. Splash sighs loudly.`
+            },
+            {
+              key: 'C',
+              label: 'Clear floating plastic gently with a net',
+              subtext: 'Scoop loose litter near the edge without disturbing resting fish.',
+              cleanDelta: 12,
+              lifeDelta: 10,
+              outcome:
+                `${p.Subj} carefully ${verbForm('scoop', 'scooped')} floating plastics near the bank while keeping a safe distance from Splash and other small fish.`
+            }
+          ]
+        },
+        {
+          id: 'drainage',
+          tag: 'Scene 3 • Street Runoff & Water Quality',
+          speaker: 'Ate Lian',
+          role: 'Environmental Science Mentor • Calm, observant, and encouraging',
+          activeSide: 'right',
+          spriteLeft: 'player',
+          spriteRight: 'lian',
+          funnyTip: `Ate Lian smiles: “Whatever goes down a street drain often visits the river uninvited—with zero manners!”`,
+          lifeLesson: 'Life Lesson: Small everyday habits on land make a big difference in the water.',
+          artTheme: 'drainage',
+          getNarrative: () =>
+            `Near a concrete drainage outlet along the street, Ate Lian checks a water sample cup. ` +
+            `“Look closely, ${name},” Ate Lian explains. “When rain washes dirty water, soap suds, or street litter through storm drains, it flows straight toward the river and lowers oxygen for fish.” ` +
+            `How does ${name} respond?`,
+          choices: [
+            {
+              key: 'A',
+              label: 'Put up a “Drains Lead to River” reminder',
+              subtext: 'Help neighbors and classmates keep trash and oily runoff out of drains.',
+              cleanDelta: 14,
+              lifeDelta: 14,
+              outcome:
+                `Neighbors and passersby read the clear reminder and agree to keep wrappers and dirty wash-water out of street drains.`
+            },
+            {
+              key: 'B',
+              label: 'Test the water & report the runoff spot',
+              subtext: 'Record observations with Ate Lian so local clean-up crews can address it.',
+              cleanDelta: 12,
+              lifeDelta: 12,
+              outcome:
+                `${p.Subj} ${verbForm('take')} neat notes with Ate Lian on water clarity and runoff flow so the community team can take targeted action.`
+            },
+            {
+              key: 'C',
+              label: 'Ignore the drain & keep walking',
+              subtext: 'Leave the runoff issue for someone else another day.',
+              cleanDelta: -8,
+              lifeDelta: -8,
+              outcome:
+                `Dirty street runoff keeps trickling toward the river edge, making the water near the outfall cloudier.`
+            }
+          ]
+        },
+        {
+          id: 'restoration',
+          tag: 'Scene 4 • Planting & Protecting Marine Life',
+          speaker: 'Kuya Marco & Splash',
+          role: `River Team • Cheering on ${name} for the final stretch`,
+          activeSide: 'left',
+          spriteLeft: 'player',
+          spriteRight: 'lian',
+          funnyTip: `Splash does a happy flip: “Plants along the bank give us shade, shelter, and serious main-character energy!”`,
+          lifeLesson: 'Life Lesson: Caring for nature works best when people care for one another too.',
+          artTheme: 'restoration',
+          getNarrative: () =>
+            `Along a sunny stretch of the bank, riverbank grasses and native plants need tender care so their roots hold the soil firm and shelter small aquatic creatures. ` +
+            `Ate Lian and Kuya Marco hand ${name} a trowel and watering can. What is ${name}’s final move?`,
+          choices: [
+            {
+              key: 'A',
+              label: 'Plant native bank greenery & invite classmates',
+              subtext: 'Strengthen the shoreline roots and start a Grade 6 river-care club.',
+              cleanDelta: 16,
+              lifeDelta: 18,
+              outcome:
+                `With roots anchored along the bank and classmates eager to help every month, the river stretch looks brighter and more alive.`
+            },
+            {
+              key: 'B',
+              label: 'Water the plants & keep the path litter-free',
+              subtext: 'Care for the new greenery and pack out every bit of waste.',
+              cleanDelta: 12,
+              lifeDelta: 14,
+              outcome:
+                `${p.Subj} ${verbForm('water')} the young plants gently and ${verbForm('leave')} the walkway spotless from end to end.`
+            },
+            {
+              key: 'C',
+              label: 'Step on the soft soil & rush home',
+              subtext: 'Walk across the newly planted bed in a hurry.',
+              cleanDelta: -6,
+              lifeDelta: -10,
+              outcome:
+                `Stepping on the soft bank presses down a young plant, reminding ${name} that patience protects living things.`
+            }
+          ]
+        }
+      ];
+    }
+
+    // Clamp stats between 0 and 100
+    function clampStat(val) {
+      return Math.max(0, Math.min(100, val));
+    }
+
+    // Determine Good, Bad, or Secret Ending based on choices and river stats
+    function evaluateChoiceEnding() {
+      const choices = state.selectedChoices;
+      const pattern = choices.map((c) => c.choiceKey).join('-');
+      const countA = choices.filter((c) => c.choiceKey === 'A').length;
+      const countB = choices.filter((c) => c.choiceKey === 'B').length;
+      const countC = choices.filter((c) => c.choiceKey === 'C').length;
+      const name = state.playerName || 'Guardian';
+      const p = PRONOUNS[state.pronounKey] || PRONOUNS.they;
+
+      // Secret Ending: Curious-to-Champion discovery path (B-A-B-A) or high harmony across all choice types
+      if (pattern === 'B-A-B-A' || (countA >= 1 && countB >= 1 && countC >= 1 && state.cleanliness >= 75 && state.marineLife >= 75)) {
+        return {
+          category: 'secret',
+          endingType: 'SECRET ENDING • Golden Tilapia & Ancient Current',
+          badge: 'Secret Ending Unlocked!',
+          title: `${name} Awakens the Secret Spirit of the Pasig River!`,
+          summary:
+            `By combining curious questions, hands-on cleanup, careful observation, and community care, ${name} spots a shimmering golden-scaled river fish near a blooming bank plant! ` +
+            `Kuya Marco, Ate Lian, and Splash stare in amazement as the Pasig River’s story—from Laguna de Bay to Manila Bay—shines bright with living water and happy wildlife.`,
+          funnyOutro: `Splash gasps with sparkles in ${p.poss} eyes: “WHOA! A SECRET ENDING?! ${name}, you just unlocked legendary river-guardian status!”`,
+          lifeLesson:
+            'Secret Life Lesson: True mastery comes from listening closely, acting kindly, and learning from every experience—even surprises.'
+        };
+      }
+
+      // Bad Ending: Heavy shortcuts/neglect (All C or low cleanliness/marine life)
+      if (pattern === 'C-C-C-C' || countC >= 3 || state.cleanliness < 45 || state.marineLife < 45) {
+        return {
+          category: 'bad',
+          endingType: 'BAD ENDING • Murky Current & Troubled Waters',
+          badge: 'Bad Ending • Needs Care',
+          title: `The Pasig River Faces Murky Waters & Worried Fish`,
+          summary:
+            `Shortcuts, ignored drains, or brushing off shoreline care left litter and runoff weighing down the river. ` +
+            `The water looks cloudy, riverbank plants struggle to hold firm, and Splash hides near the bottom hoping for a cleaner day ahead.`,
+          funnyOutro: `Splash puffs out ${p.poss} cheeks: “Bloop... that was a rough current, ${name}. Good thing we can replay and turn this around!”`,
+          lifeLesson:
+            'Bad-Ending Life Lesson: Ignoring small messes and taking shortcuts lets problems grow—caring takes effort, and every choice matters.'
+        };
+      }
+
+      // Good Ending: Strong care, cleanup, and protection of marine life
+      if (pattern === 'A-A-A-A' || countA >= 2 || (state.cleanliness >= 65 && state.marineLife >= 65)) {
+        return {
+          category: 'good',
+          endingType: 'GOOD ENDING • Thriving Pasig River Guardian',
+          badge: 'Good Ending • Clean River & Happy Wildlife',
+          title: `${name} Helps Restore a Cleaner, Livelier Pasig River!`,
+          summary:
+            `With thoughtful choices along the riverbank, street drains, and green patches, ${name} helped clear litter, protect water quality, and give fish and shoreline plants a safer home. ` +
+            `Kuya Marco and Ate Lian cheer as ${name} proves Grade 6 students can lead real change.`,
+          funnyOutro: `Splash does a victory flip: “Clean water, happy fins, and zero soggy wrappers—${name} nailed the Good Ending!”`,
+          lifeLesson:
+            'Good-Ending Life Lesson: Steady, responsible habits and teamwork keep waterways healthy and protect living creatures.'
+        };
+      }
+
+      // Balanced / Learning Good Ending
+      return {
+        category: 'good',
+        endingType: 'GOOD ENDING • Thoughtful Eco-Explorer',
+        badge: 'Good Ending • Smart & Caring Choices',
+        title: `${name} Completes the Journey with Wisdom & Care!`,
+        summary:
+          `Through ${p.poss} choices along the Pasig River, ${name} learned how connected the river is to lakes, bays, streets, and wildlife—leaving the waterway in better shape than when ${p.subj} arrived.`,
+        funnyOutro: `Ate Lian smiles: “Every step you took to understand and care for the river counts, ${name}!”`,
+        lifeLesson:
+          'Good-Ending Life Lesson: Learning first and acting with care helps you protect the places and creatures around you.'
+      };
+    }
+
+    // DOM Element References
+    const startScreen = document.getElementById('start-screen');
+    const setupScreen = document.getElementById('setup-screen');
+    const vnScreen = document.getElementById('vn-screen');
+    const endingScreen = document.getElementById('ending-screen');
+
+    const startGameBtn = document.getElementById('start-game-btn');
+    const startSoundToggleBtn = document.getElementById('start-sound-toggle-btn');
+    const playerNameInput = document.getElementById('player-name');
+    const setupError = document.getElementById('setup-error');
+    const startStoryBtn = document.getElementById('start-story-btn');
+    const soundToggleBtn = document.getElementById('sound-toggle-btn');
+    const quickRestartBtn = document.getElementById('quick-restart-btn');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const backToStartBtn = document.getElementById('back-to-start-btn');
+
+    const guardianBadge = document.getElementById('guardian-badge');
+    const sceneProgress = document.getElementById('scene-progress');
+    const cleanScoreEl = document.getElementById('clean-score');
+    const cleanBarEl = document.getElementById('clean-bar');
+    const lifeScoreEl = document.getElementById('life-score');
+    const lifeBarEl = document.getElementById('life-bar');
+
+    const sceneBgContainer = document.getElementById('scene-bg-container');
+    const sceneTagEl = document.getElementById('scene-tag');
+    const spriteLeftEl = document.getElementById('sprite-left');
+    const spriteRightEl = document.getElementById('sprite-right');
+    const spriteLeftLabelEl = document.getElementById('sprite-left-label');
+    const spriteRightLabelEl = document.getElementById('sprite-right-label');
+
+    const speakerNameEl = document.getElementById('speaker-name');
+    const speakerRoleEl = document.getElementById('speaker-role');
+    const narrativeTextEl = document.getElementById('narrative-text');
+    const outcomeBannerEl = document.getElementById('outcome-banner');
+    const funnyTipEl = document.getElementById('funny-tip');
+    const lifeLessonEl = document.getElementById('life-lesson');
+    const choicesContainerEl = document.getElementById('choices-container');
+
+    const endingTypeBadgeEl = document.getElementById('ending-type-badge');
+    const endingPathTagEl = document.getElementById('ending-path-tag');
+    const endingTitleEl = document.getElementById('ending-title');
+    const endingSummaryEl = document.getElementById('ending-summary');
+    const endingFunnyOutroEl = document.getElementById('ending-funny-outro');
+    const endingLifeLessonEl = document.getElementById('ending-life-lesson');
+    const finalCleanEl = document.getElementById('final-clean');
+    const finalLifeEl = document.getElementById('final-life');
+    const choiceHistoryListEl = document.getElementById('choice-history-list');
+
+    function syncSoundButtons() {
+      const label = state.soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      if (soundToggleBtn) soundToggleBtn.textContent = label;
+      if (startSoundToggleBtn) startSoundToggleBtn.textContent = label;
+    }
+
+    function updateMeters() {
+      state.cleanliness = clampStat(state.cleanliness);
+      state.marineLife = clampStat(state.marineLife);
+
+      if (cleanScoreEl) cleanScoreEl.textContent = `${state.cleanliness}%`;
+      if (cleanBarEl) cleanBarEl.style.width = `${state.cleanliness}%`;
+      if (lifeScoreEl) lifeScoreEl.textContent = `${state.marineLife}%`;
+      if (lifeBarEl) lifeBarEl.style.width = `${state.marineLife}%`;
+    }
+
+    function resetStoryProgress() {
+      state.sceneIndex = 0;
+      state.cleanliness = 50;
+      state.marineLife = 50;
+      state.selectedChoices = [];
+      if (outcomeBannerEl) {
+        outcomeBannerEl.classList.add('hidden');
+        outcomeBannerEl.textContent = '';
+      }
+      updateMeters();
+    }
+
+    function renderSpriteLabel(type, name) {
+      if (type === 'marco') return 'Kuya Marco';
+      if (type === 'lian') return 'Ate Lian';
+      if (type === 'fish') return 'Splash';
+      return name || 'Guardian';
+    }
+
+    function renderScene() {
+      const scenes = buildScenes();
+      const scene = scenes[state.sceneIndex];
+      if (!scene) {
+        renderEndingScreen();
+        return;
+      }
+
+      const p = PRONOUNS[state.pronounKey] || PRONOUNS.they;
+      const name = state.playerName || 'Guardian';
+
+      if (guardianBadge) {
+        guardianBadge.textContent = `Guardian ${name} (${p.label})`;
+      }
+      if (sceneProgress) {
+        sceneProgress.textContent = `Scene ${state.sceneIndex + 1} of ${scenes.length}`;
+      }
+      updateMeters();
+
+      if (outcomeBannerEl) {
+        outcomeBannerEl.classList.add('hidden');
+        outcomeBannerEl.textContent = '';
+      }
+
+      if (sceneBgContainer) {
+        sceneBgContainer.innerHTML = renderSceneBackground(scene.artTheme);
+      }
+      if (sceneTagEl) {
+        sceneTagEl.textContent = scene.tag;
+      }
+
+      if (spriteLeftEl) {
+        spriteLeftEl.innerHTML = renderCharacterSprite(scene.spriteLeft, name, p);
+        spriteLeftEl.classList.toggle('opacity-100', scene.activeSide === 'left');
+        spriteLeftEl.classList.toggle('scale-105', scene.activeSide === 'left');
+        spriteLeftEl.classList.toggle('opacity-80', scene.activeSide !== 'left');
+        spriteLeftEl.classList.toggle('scale-95', scene.activeSide !== 'left');
+      }
+      if (spriteRightEl) {
+        spriteRightEl.innerHTML = renderCharacterSprite(scene.spriteRight, name, p);
+        spriteRightEl.classList.toggle('opacity-100', scene.activeSide === 'right');
+        spriteRightEl.classList.toggle('scale-105', scene.activeSide === 'right');
+        spriteRightEl.classList.toggle('opacity-80', scene.activeSide !== 'right');
+        spriteRightEl.classList.toggle('scale-95', scene.activeSide !== 'right');
+      }
+      if (spriteLeftLabelEl) {
+        spriteLeftLabelEl.textContent = renderSpriteLabel(scene.spriteLeft, name);
+      }
+      if (spriteRightLabelEl) {
+        spriteRightLabelEl.textContent = renderSpriteLabel(scene.spriteRight, name);
+      }
+
+      if (speakerNameEl) speakerNameEl.textContent = scene.speaker;
+      if (speakerRoleEl) {
+        speakerRoleEl.textContent = scene.role.replaceAll('${name}', name);
+      }
+      if (narrativeTextEl) narrativeTextEl.textContent = scene.getNarrative();
+      if (funnyTipEl) funnyTipEl.textContent = scene.funnyTip;
+      if (lifeLessonEl) lifeLessonEl.textContent = scene.lifeLesson;
+
+      if (choicesContainerEl) {
+        choicesContainerEl.innerHTML = '';
+        scene.choices.forEach((choice) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'choice-card w-full text-left rounded-2xl bg-slate-900/90 hover:bg-slate-800/95 border border-white/15 hover:border-cyan-300/60 p-3.5 sm:p-4 shadow-lg cursor-pointer';
+          btn.innerHTML = `
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-7 h-7 rounded-xl bg-cyan-400/20 border border-cyan-300/40 text-cyan-200 font-extrabold text-xs flex items-center justify-center mt-0.5">
+                ${choice.key}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-bold text-white leading-snug">${choice.label}</div>
+                <div class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-relaxed">${choice.subtext}</div>
+              </div>
+            </div>
+          `;
+          btn.addEventListener('click', () => handleChoiceSelected(scene, choice));
+          choicesContainerEl.appendChild(btn);
+        });
+      }
+    }
+
+    function handleChoiceSelected(scene, choice) {
+      playChoiceSound(choice.cleanDelta, choice.lifeDelta);
+
+      state.cleanliness = clampStat(state.cleanliness + choice.cleanDelta);
+      state.marineLife = clampStat(state.marineLife + choice.lifeDelta);
+      updateMeters();
+
+      state.selectedChoices.push({
+        sceneTitle: scene.tag,
+        choiceKey: choice.key,
+        choiceLabel: choice.label,
+        cleanDelta: choice.cleanDelta,
+        lifeDelta: choice.lifeDelta
+      });
+
+      if (outcomeBannerEl) {
+        const cleanSign = choice.cleanDelta >= 0 ? `+${choice.cleanDelta}%` : `${choice.cleanDelta}%`;
+        const lifeSign = choice.lifeDelta >= 0 ? `+${choice.lifeDelta}%` : `${choice.lifeDelta}%`;
+        outcomeBannerEl.className =
+          'mb-3 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm border ' +
+          (choice.cleanDelta + choice.lifeDelta >= 0
+            ? 'bg-emerald-950/75 border-emerald-400/35 text-emerald-100'
+            : 'bg-amber-950/75 border-amber-400/35 text-amber-100');
+        outcomeBannerEl.textContent = `${choice.outcome} (Cleanliness ${cleanSign}, Marine Life ${lifeSign})`;
+        outcomeBannerEl.classList.remove('hidden');
+      }
+
+      if (choicesContainerEl) {
+        choicesContainerEl.querySelectorAll('button').forEach((b) => {
+          b.disabled = true;
+          b.classList.add('opacity-60', 'pointer-events-none');
+        });
+      }
+
+      setTimeout(() => {
+        state.sceneIndex += 1;
+        if (state.sceneIndex < buildScenes().length) {
+          renderScene();
+        } else {
+          renderEndingScreen();
+        }
+      }, 1150);
+    }
+
+    function renderEndingScreen() {
+      const ending = evaluateChoiceEnding();
+      playEndingSound(ending.category);
+
+      if (vnScreen) vnScreen.classList.add('hidden');
+      if (setupScreen) setupScreen.classList.add('hidden');
+      if (startScreen) startScreen.classList.add('hidden');
+      if (endingScreen) endingScreen.classList.remove('hidden');
+
+      if (endingTypeBadgeEl) {
+        endingTypeBadgeEl.textContent = ending.endingType;
+        endingTypeBadgeEl.className =
+          'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border ' +
+          (ending.category === 'secret'
+            ? 'bg-amber-400/25 border-amber-300/60 text-amber-200'
+            : ending.category === 'good'
+              ? 'bg-emerald-400/20 border-emerald-300/40 text-emerald-200'
+              : 'bg-rose-500/20 border-rose-400/40 text-rose-200');
+      }
+      if (endingPathTagEl) endingPathTagEl.textContent = ending.badge;
+      if (endingTitleEl) endingTitleEl.textContent = ending.title;
+      if (endingSummaryEl) endingSummaryEl.textContent = ending.summary;
+      if (endingFunnyOutroEl) endingFunnyOutroEl.textContent = ending.funnyOutro;
+      if (endingLifeLessonEl) endingLifeLessonEl.textContent = ending.lifeLesson;
+
+      if (finalCleanEl) finalCleanEl.textContent = `${state.cleanliness}%`;
+      if (finalLifeEl) finalLifeEl.textContent = `${state.marineLife}%`;
+
+      if (choiceHistoryListEl) {
+        choiceHistoryListEl.innerHTML = '';
+        state.selectedChoices.forEach((item) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-xl bg-slate-900/80 border border-white/10 px-3.5 py-2.5 text-xs sm:text-sm text-slate-200 flex flex-wrap items-center justify-between gap-2';
+          li.innerHTML = `
+            <div>
+              <span class="font-bold text-cyan-300">${item.sceneTitle}:</span>
+              <span class="font-semibold text-white"> [${item.choiceKey}] ${item.choiceLabel}</span>
+            </div>
+            <span class="text-xs font-mono text-emerald-300">Clean ${item.cleanDelta >= 0 ? '+' : ''}${item.cleanDelta}% • Life ${item.lifeDelta >= 0 ? '+' : ''}${item.lifeDelta}%</span>
+          `;
+          choiceHistoryListEl.appendChild(li);
+        });
+      }
+    }
+
+    function bindEvents() {
+      if (startGameBtn) {
+        startGameBtn.addEventListener('click', async () => {
+          await initAudio();
+          playClickSound();
+          if (startScreen) startScreen.classList.add('hidden');
+          if (setupScreen) setupScreen.classList.remove('hidden');
+          if (playerNameInput) playerNameInput.focus();
+        });
+      }
+
+      if (startSoundToggleBtn) {
+        startSoundToggleBtn.addEventListener('click', async () => {
+          state.soundEnabled = !state.soundEnabled;
+          syncSoundButtons();
+          if (state.soundEnabled) {
+            await initAudio();
+            playClickSound();
+          }
+        });
+      }
+
+      if (backToStartBtn) {
+        backToStartBtn.addEventListener('click', () => {
+          playClickSound();
+          resetStoryProgress();
+          if (setupScreen) setupScreen.classList.add('hidden');
+          if (vnScreen) vnScreen.classList.add('hidden');
+          if (endingScreen) endingScreen.classList.add('hidden');
+          if (startScreen) startScreen.classList.remove('hidden');
+        });
+      }
+
+      document.querySelectorAll('.pronoun-option').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await initAudio();
+          playClickSound();
+          const selected = btn.getAttribute('data-pronoun');
+          if (selected && PRONOUNS[selected]) {
+            state.pronounKey = selected;
+            document.querySelectorAll('.pronoun-option').forEach((other) => {
+              other.classList.remove('ring-2', 'ring-cyan-300', 'bg-cyan-500/20', 'border-cyan-300');
+            });
+            btn.classList.add('ring-2', 'ring-cyan-300', 'bg-cyan-500/20', 'border-cyan-300');
+          }
+        });
+      });
+
+      if (startStoryBtn) {
+        startStoryBtn.addEventListener('click', async () => {
+          await initAudio();
+          const rawName = playerNameInput ? playerNameInput.value.trim() : '';
+          if (!rawName) {
+            if (setupError) {
+              setupError.textContent = 'Please enter your name so your Guardian badge can greet you!';
+              setupError.classList.remove('hidden');
+            }
+            if (playerNameInput) playerNameInput.focus();
+            return;
+          }
+
+          if (setupError) setupError.classList.add('hidden');
+          state.playerName = rawName;
+          playClickSound();
+          resetStoryProgress();
+
+          if (setupScreen) setupScreen.classList.add('hidden');
+          if (endingScreen) endingScreen.classList.add('hidden');
+          if (startScreen) startScreen.classList.add('hidden');
+          if (vnScreen) vnScreen.classList.remove('hidden');
+
+          renderScene();
+        });
+      }
+
+      if (soundToggleBtn) {
+        soundToggleBtn.addEventListener('click', async () => {
+          state.soundEnabled = !state.soundEnabled;
+          syncSoundButtons();
+          if (state.soundEnabled) {
+            await initAudio();
+            playClickSound();
+          }
+        });
+      }
+
+      if (quickRestartBtn) {
+        quickRestartBtn.addEventListener('click', () => {
+          playClickSound();
+          resetStoryProgress();
+          if (endingScreen) endingScreen.classList.add('hidden');
+          if (vnScreen) vnScreen.classList.remove('hidden');
+          renderScene();
+        });
+      }
+
+      if (playAgainBtn) {
+        playAgainBtn.addEventListener('click', () => {
+          playClickSound();
+          resetStoryProgress();
+          if (endingScreen) endingScreen.classList.add('hidden');
+          if (vnScreen) vnScreen.classList.remove('hidden');
+          renderScene();
+        });
+      }
+    }
+
+    // Initialize application on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      syncSoundButtons();
+
+      const previewMarco = document.getElementById('preview-marco');
+      const previewLian = document.getElementById('preview-lian');
+      const previewFish = document.getElementById('preview-fish');
+      if (previewMarco) previewMarco.innerHTML = renderCharacterSprite('marco', 'Kuya Marco', PRONOUNS.he);
+      if (previewLian) previewLian.innerHTML = renderCharacterSprite('lian', 'Ate Lian', PRONOUNS.she);
+      if (previewFish) previewFish.innerHTML = renderCharacterSprite('fish', 'Splash', PRONOUNS.they);
+
+      if (startScreen) {
+        startScreen.classList.remove('hidden');
+        if (setupScreen) setupScreen.classList.add('hidden');
+        if (vnScreen) vnScreen.classList.add('hidden');
+        if (endingScreen) endingScreen.classList.add('hidden');
+      } else if (setupScreen) {
+        setupScreen.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
