@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mutya ng Pasig: Lakad Pamana (3D)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Game Typography & Theme Styles */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* 3D Game Viewport Container */
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            background: #38bdf8;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(56, 189, 248, 0.35);
+            cursor: grab;
+        }
+        #game-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Tactile 3D-style buttons */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(6px);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- Header & Score HUD -->
+    <header class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-3">
+            <!-- Mutya Water Lily / Pearl SVG Emblem -->
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg border-2 border-white/30">
+                <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C9.5 6 7 9.5 7 13a5 5 0 0 0 10 0c0-3.5-2.5-7-5-11zm0 14a3 3 0 0 1-3-3c0-1.5 1.2-3.5 3-6.2 1.8 2.7 3 4.7 3 6.2a3 3 0 0 1-3 3z"/>
+                    <circle cx="12" cy="13" r="1.5" fill="#fef08a"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">
+                    Mutya ng Pasig: Lakad Pamana 3D
+                </h1>
+                <p class="text-xs text-slate-300">Explore 3D Pasig landmarks & drag screen to rotate camera!</p>
+            </div>
+        </div>
+
+        <!-- HUD Stats -->
+        <div class="flex items-center gap-3 bg-slate-800/90 px-4 py-2 rounded-2xl border border-slate-700 shadow-md">
+            <div class="flex items-center gap-2">
+                <span class="text-amber-400 text-lg">★</span>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Heritage Points</div>
+                    <div class="text-lg font-bold text-white leading-none"><span id="score-display">0</span> / <span id="total-display">6</span></div>
+                </div>
+            </div>
+            <div class="h-8 w-[1px] bg-slate-700 mx-1"></div>
+            <div class="flex items-center gap-1.5" id="hearts-container" title="Focus / Energy">
+                <!-- Hearts populated by JS -->
+            </div>
+            <button id="sound-toggle" class="ml-2 p-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer" title="Toggle Sound">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main 3D Game Stage -->
+    <main class="w-full flex flex-col items-center justify-center flex-grow">
+        <div id="game-container">
+            <!-- Three.js renders inside this container -->
+
+            <!-- Live 3D HUD Progress & Camera Hint -->
+            <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
+                <div class="bg-slate-900/70 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs font-bold text-amber-300">Lakad Progress</span>
+                    <div class="w-28 sm:w-44 h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="progress-fill" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="hidden sm:flex items-center gap-1.5 bg-slate-900/70 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1 text-[11px] text-slate-200">
+                    <span>🖱️ Drag to Orbit Camera</span>
+                </div>
+            </div>
+
+            <!-- Start Screen Overlay -->
+            <div id="start-overlay" class="absolute inset-0 modal-backdrop flex flex-col items-center justify-center p-6 text-center z-20 cursor-default">
+                <div class="w-20 h-20 mb-4 rounded-3xl bg-gradient-to-tr from-amber-400 to-emerald-500 flex items-center justify-center shadow-2xl animate-float">
+                    <span class="text-4xl">🎒</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mb-2">Mabuhay, Young Learner!</h2>
+                <p class="text-slate-200 max-w-md text-sm sm:text-base mb-6 leading-relaxed">
+                    Walk along the 3D heritage avenue of <strong>Pasig City</strong>! Visit 6 historical 3D landmarks to earn <span class="text-amber-300 font-bold">+1 Point</span> for every treasure you learn. Jump over distractions—and remember: <em>never stop learning!</em>
+                </p>
+                <div class="flex flex-wrap justify-center gap-3 mb-6 text-xs sm:text-sm text-slate-300">
+                    <span class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-600">⬅️ ➡️ Arrow Keys to Walk</span>
+                    <span class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-600">⬆️ Up / Space to Jump</span>
+                    <span class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-600">🖱️ Drag Mouse to Rotate 3D View</span>
+                </div>
+                <button id="start-btn" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-lg tracking-wide cursor-pointer">
+                    Start 3D Heritage Walk 🚀
+                </button>
+            </div>
+
+            <!-- Heritage Learning Card Modal -->
+            <div id="learn-modal" class="hidden absolute inset-0 modal-backdrop flex items-center justify-center p-4 z-30 cursor-default">
+                <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-lg w-full p-6 shadow-2xl transform transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                            Pasig Pamana Discovered! (+1 Point)
+                        </span>
+                        <span id="landmark-year" class="text-xs font-semibold text-slate-400">Est. 1573</span>
+                    </div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div id="landmark-icon" class="text-4xl bg-slate-800 p-3 rounded-2xl border border-slate-700">⛪</div>
+                        <h3 id="landmark-title" class="text-2xl font-bold text-white">Pasig Cathedral</h3>
+                    </div>
+                    <p id="landmark-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed mb-4">
+                        Detailed historical description goes here.
+                    </p>
+                    <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-xl p-3 mb-5">
+                        <p class="text-xs text-emerald-300 font-semibold">
+                            💡 <span class="uppercase">Did you know?</span> <span id="landmark-trivia" class="font-normal text-emerald-100">Trivia text here.</span>
+                        </p>
+                    </div>
+                    <button id="continue-btn" class="btn-game w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-base cursor-pointer">
+                        Keep Walking & Learning (+1 Pt) ✨
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Over / Victory Overlay -->
+            <div id="gameover-overlay" class="hidden absolute inset-0 modal-backdrop flex flex-col items-center justify-center p-6 text-center z-40 cursor-default">
+                <div id="gameover-badge" class="w-20 h-20 mb-3 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center text-4xl">
+                    📖
+                </div>
+                <h2 id="gameover-title" class="text-3xl sm:text-4xl font-bold text-rose-400 mb-2">
+                    GAME OVER
+                </h2>
+                <p id="gameover-subtitle" class="text-slate-200 max-w-md text-sm sm:text-base mb-4">
+                    You stumbled along the busy street, but every great scholar faces setbacks!
+                </p>
+                <!-- Core Moral Lesson Box -->
+                <div class="bg-gradient-to-r from-amber-500/20 via-emerald-500/20 to-teal-500/20 border-2 border-amber-400/50 rounded-2xl p-4 max-w-md mb-6">
+                    <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">✨ Lesson of the Mutya ✨</div>
+                    <p id="lesson-text" class="text-base sm:text-lg font-bold text-white">
+                        "The greatest lesson is to KEEP LEARNING! Stand back up, stay curious, and continue discovering Pasig’s heritage."
+                    </p>
+                </div>
+                <div class="text-sm text-slate-300 mb-5">
+                    Heritage Learned: <span id="final-score" class="font-bold text-amber-300">0</span> / 6 Landmarks
+                </div>
+                <button id="restart-btn" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-bold text-lg cursor-pointer">
+                    Keep Learning — Try Again 🔄
+                </button>
+            </div>
+        </div>
+
+        <!-- External Controls (Touch & Mouse Friendly, Outside Canvas) -->
+        <div class="w-full max-w-4xl flex items-center justify-between gap-4 mt-4 px-2">
+            <div class="flex items-center gap-3">
+                <button id="btn-left" class="btn-game w-16 h-14 sm:w-20 sm:h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-2xl text-white active:bg-sky-600 cursor-pointer" aria-label="Walk Left">
+                    ⬅️
+                </button>
+                <button id="btn-right" class="btn-game w-16 h-14 sm:w-20 sm:h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-2xl text-white active:bg-sky-600 cursor-pointer" aria-label="Walk Right">
+                    ➡️
+                </button>
+            </div>
+
+            <div class="hidden md:flex flex-col items-center text-center">
+                <span class="text-xs text-slate-400">
+                    Use <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-slate-200">→</kbd> to walk, <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-slate-200">↑</kbd> to jump & drag mouse to orbit 3D view
+                </span>
+            </div>
+
+            <button id="btn-jump" class="btn-game px-6 h-14 sm:px-8 rounded-2xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-300 flex items-center justify-center gap-2 font-bold text-slate-950 text-base sm:text-lg cursor-pointer" aria-label="Jump">
+                <span>⬆️</span> <span>Jump</span>
+            </button>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * MUTYA NG PASIG: LAKAD PAMANA (3D EDITION)
+         * Built with Three.js & Tone.js
+         * - 3D Young Learner explorer with walking/jumping limb animation
+         * - 6 3D Pasig Heritage Landmarks (+1 point per landmark learned)
+         * - Interactive 3D camera orbit via mouse drag & touch
+         * - Game Over & moral lesson: "Keep Learning!"
+         */
+
+        // --- 1. AUDIO SYNTHESIZER (Tone.js) ---
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'jump') {
+                    synth.triggerAttackRelease("C4", "16n", now);
+                    synth.triggerAttackRelease("G4", "16n", now + 0.06);
+                } else if (type === 'learn') {
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                } else if (type === 'hurt') {
+                    synth.triggerAttackRelease("A2", "8n", now);
+                    synth.triggerAttackRelease("F2", "8n", now + 0.1);
+                } else if (type === 'gameover') {
+                    synth.triggerAttackRelease("E4", "8n", now);
+                    synth.triggerAttackRelease("D4", "8n", now + 0.15);
+                    synth.triggerAttackRelease("C4", "4n", now + 0.3);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+                    synth.triggerAttackRelease(["F4", "A4", "C5"], "8n", now + 0.2);
+                    synth.triggerAttackRelease(["G4", "B4", "D5"], "8n", now + 0.4);
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.6);
+                }
+            } catch (e) {
+                console.warn("Audio playback skipped:", e);
+            }
+        }
+
+        // --- 2. PASIG HERITAGE SITES DATA ---
+        const HERITAGE_SITES = [
+            {
+                id: 1,
+                x: 16,
+                title: "Immaculate Conception Cathedral",
+                year: "Founded July 2, 1573",
+                icon: "⛪",
+                colorHex: 0xf59e0b,
+                roofHex: 0xb45309,
+                style: "cathedral",
+                description: "Known as the Pasig Cathedral, this historic landmark is one of the oldest Roman Catholic parishes in the Philippines, established by Augustinian missionaries in 1573.",
+                trivia: "It served as a vital spiritual center for towns along the Pasig River and became the seat of the Diocese of Pasig in 2003."
+            },
+            {
+                id: 2,
+                x: 38,
+                title: "Bahay na Tisa",
+                year: "Built in 1846",
+                icon: "🏛️",
+                colorHex: 0xdc2626,
+                roofHex: 0x991b1b,
+                style: "bahay",
+                description: "Built by Don Cecilio Tech y Cabrera, Bahay na Tisa is the oldest surviving bahay-na-bato in Pasig, named after its iconic red clay-tiled roof (tisa).",
+                trivia: "Known as the 'Freedom House,' it bravely hosted gatherings of Katipuneros during the Philippine Revolution and civic leaders during Martial Law."
+            },
+            {
+                id: 3,
+                x: 60,
+                title: "Pasig City Museum (Concepcion Mansion)",
+                year: "Built in 1937",
+                icon: "🖼️",
+                colorHex: 0x0284c7,
+                roofHex: 0x0369a1,
+                style: "museum",
+                description: "Originally the grand residence of Don Fortunato Concepcion, this Beaux-Arts style mansion now preserves Pasig's visual arts, historical artifacts, and local culture.",
+                trivia: "During World War II, it was used as headquarters by Japanese forces before being restored into a museum for young learners like you!"
+            },
+            {
+                id: 4,
+                x: 82,
+                title: "Plaza Rizal & Monument",
+                year: "Historic Town Square",
+                icon: "🗽",
+                colorHex: 0x16a34a,
+                roofHex: 0x15803d,
+                style: "monument",
+                description: "Situated across from the Pasig Cathedral, Plaza Rizal honors our national hero Dr. José Rizal and serves as a vibrant gathering place for Pasigueños.",
+                trivia: "Pasig was once the capital of the historic Province of Rizal before Metro Manila was formed in 1975."
+            },
+            {
+                id: 5,
+                x: 104,
+                title: "Bitukang Manok & Pasig River",
+                year: "Lifeblood of Trade",
+                icon: "🌊",
+                colorHex: 0x0d9488,
+                roofHex: 0x115e59,
+                style: "river",
+                description: "The Pasig River and its winding tributary 'Bitukang Manok' (Parian Creek) connected Laguna de Bay to Manila Bay, making Pasig a thriving center of trade and culture.",
+                trivia: "Before modern highways, galleons, cascos, and bancas sailed these waters carrying goods, music, and stories."
+            },
+            {
+                id: 6,
+                x: 126,
+                title: "Mutya ng Pasig Legend",
+                year: "Timeless Cultural Symbol",
+                icon: "👑",
+                colorHex: 0x9333ea,
+                roofHex: 0x6b21a8,
+                style: "mutya",
+                description: "Inspired by Nicanor Abelardo's famous kundiman 'Mutya ng Pasig' (1926), the Mutya symbolizes the grace, resilience, and enduring spirit of Pasig.",
+                trivia: "You have walked the full 3D Lakad Pamana! Carrying knowledge of our past keeps the spirit of the Mutya alive."
+            }
+        ];
+
+        // --- 3. THREE.JS 3D SCENE SETUP ---
+        const container = document.getElementById('game-container');
+        const scene = new THREE.Scene();
+
+        // Procedural Realistic Sky Dome & Atmospheric Fog
+        function createSkyTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 512);
+            grad.addColorStop(0.0, '#1e40af');
+            grad.addColorStop(0.45, '#3b82f6');
+            grad.addColorStop(0.75, '#93c5fd');
+            grad.addColorStop(0.92, '#fde68a');
+            grad.addColorStop(1.0, '#fed7aa');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+            const tex = new THREE.CanvasTexture(canvas);
+            return tex;
+        }
+
+        scene.background = createSkyTexture();
+        scene.fog = new THREE.FogExp2(0xbae6fd, 0.0085);
+
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 300);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.insertBefore(renderer.domElement, container.firstChild);
+
+        // Procedural PBR Textures (Cobblestone, Water Ripples, Plaster/Brick, Grass)
+        function createCobblestoneTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, 0, 256, 256);
+            const rows = 8, cols = 8;
+            const w = 256 / cols, h = 256 / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let col = 0; col < cols; col++) {
+                    const offset = (r % 2) * (w * 0.5);
+                    const shade = 75 + Math.floor(Math.sin(r * 13 + col * 7) * 18 + 18);
+                    ctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 10})`;
+                    ctx.fillRect((col * w + offset) % 256 + 2, r * h + 2, w - 4, h - 4);
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(42, 2);
+            return tex;
+        }
+
+        function createWaterBumpTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let y = 0; y < 256; y += 2) {
+                for (let x = 0; x < 256; x += 2) {
+                    const v = Math.floor(128 + Math.sin(x * 0.14 + Math.cos(y * 0.1)) * 45 + Math.cos(y * 0.22) * 35);
+                    ctx.fillStyle = `rgb(${v},${v},${v})`;
+                    ctx.fillRect(x, y, 2, 2);
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(36, 6);
+            return tex;
+        }
+
+        function createFacadeTexture(baseColor, windowColor) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(0, 0, 256, 256);
+            // Subtle stone/plaster grain
+            for (let i = 0; i < 600; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+                ctx.fillRect((i * 37) % 256, (i * 53) % 256, 3, 3);
+            }
+            // Capiz / Colonial Windows
+            ctx.fillStyle = windowColor;
+            for (let row = 0; row < 2; row++) {
+                for (let col = 0; col < 3; col++) {
+                    const wx = 28 + col * 74;
+                    const wy = 28 + row * 116;
+                    ctx.fillRect(wx, wy, 44, 72);
+                    ctx.strokeStyle = '#451a03';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(wx, wy, 44, 72);
+                    ctx.beginPath();
+                    ctx.moveTo(wx + 22, wy);
+                    ctx.lineTo(wx + 22, wy + 72);
+                    ctx.moveTo(wx, wy + 36);
+                    ctx.lineTo(wx + 44, wy + 36);
+                    ctx.stroke();
+                }
+            }
+            return new THREE.CanvasTexture(c);
+        }
+
+        const cobbleTex = createCobblestoneTexture();
+        const waterBumpTex = createWaterBumpTexture();
+
+        // Realistic Golden-Hour Sunlight + Sky/Ground Hemisphere Light
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.65);
+        hemiLight.position.set(0, 50, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffedd5, 1.35);
+        dirLight.position.set(32, 42, 28);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 180;
+        dirLight.shadow.bias = -0.0005;
+        const d = 52;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // --- 4. BUILD REALISTIC 3D ENVIRONMENT (Walkway, Pasig River, Streetlamps, Trees) ---
+        const WORLD_END_X = 136;
+
+        // Textured Cobblestone Heritage Walkway
+        const roadGeo = new THREE.BoxGeometry(165, 1, 7.2);
+        const roadMat = new THREE.MeshStandardMaterial({
+            map: cobbleTex,
+            bumpMap: cobbleTex,
+            bumpScale: 0.06,
+            roughness: 0.82,
+            metalness: 0.08
+        });
+        const road = new THREE.Mesh(roadGeo, roadMat);
+        road.position.set(68, -0.5, 0);
+        road.receiveShadow = true;
+        scene.add(road);
+
+        // Carved Granite Curb & Riverfront Balustrade Wall
+        const trimGeo = new THREE.BoxGeometry(165, 0.32, 0.45);
+        const graniteMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.75 });
+        const frontTrim = new THREE.Mesh(trimGeo, graniteMat);
+        frontTrim.position.set(68, 0.1, 3.5);
+        frontTrim.castShadow = true;
+        frontTrim.receiveShadow = true;
+        scene.add(frontTrim);
+
+        const backTrim = new THREE.Mesh(trimGeo, graniteMat);
+        backTrim.position.set(68, 0.1, -3.5);
+        backTrim.receiveShadow = true;
+        scene.add(backTrim);
+
+        // Riverfront Stone Posts & Wrought-Iron Heritage Streetlamps
+        const postGeo = new THREE.BoxGeometry(0.45, 0.85, 0.45);
+        const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
+        const lampBulbMat = new THREE.MeshStandardMaterial({
+            color: 0xfef3c7,
+            emissive: 0xf59e0b,
+            emissiveIntensity: 0.85
+        });
+
+        for (let x = -2; x < 142; x += 6) {
+            const post = new THREE.Mesh(postGeo, graniteMat);
+            post.position.set(x, 0.42, 3.5);
+            post.castShadow = true;
+            scene.add(post);
+
+            if (x % 12 === 4) {
+                const lampGroup = new THREE.Group();
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 3.6, 10), lampPoleMat);
+                pole.position.y = 1.8;
+                pole.castShadow = true;
+                const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.42, 6), lampBulbMat);
+                lantern.position.y = 3.7;
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 6), lampPoleMat);
+                cap.position.y = 4.0;
+                lampGroup.add(pole, lantern, cap);
+                lampGroup.position.set(x, 0, -3.3);
+                scene.add(lampGroup);
+            }
+        }
+
+        // Lush Grass Park Strip behind Walkway
+        const grassGeo = new THREE.BoxGeometry(165, 1, 16);
+        const grassMat = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.95 });
+        const grass = new THREE.Mesh(grassGeo, grassMat);
+        grass.position.set(68, -0.55, -11.5);
+        grass.receiveShadow = true;
+        scene.add(grass);
+
+        // Realistic Reflective Pasig River with Animated Ripples
+        const riverGeo = new THREE.PlaneGeometry(170, 32, 32, 8);
+        const riverMat = new THREE.MeshStandardMaterial({
+            color: 0x0369a1,
+            bumpMap: waterBumpTex,
+            bumpScale: 0.14,
+            roughness: 0.14,
+            metalness: 0.65
+        });
+        const riverFront = new THREE.Mesh(riverGeo, riverMat);
+        riverFront.rotation.x = -Math.PI / 2;
+        riverFront.position.set(68, -0.45, 19.5);
+        riverFront.receiveShadow = true;
+        scene.add(riverFront);
+
+        // Floating Water Lilies (Mutya ng Pasig symbol) on the River
+        const lilyGroup = new THREE.Group();
+        const padGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.06, 16);
+        const padMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
+        const flowerGeo = new THREE.ConeGeometry(0.24, 0.32, 8);
+        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 0.25 });
+
+        for (let i = 0; i < 30; i++) {
+            const lily = new THREE.Group();
+            const pad = new THREE.Mesh(padGeo, padMat);
+            lily.add(pad);
+            if (i % 2 === 0) {
+                const flower = new THREE.Mesh(flowerGeo, flowerMat);
+                flower.position.y = 0.16;
+                lily.add(flower);
+            }
+            lily.position.set(-4 + i * 5.0, -0.41, 5.4 + (i % 3) * 1.8);
+            lilyGroup.add(lily);
+        }
+        scene.add(lilyGroup);
+
+        // Realistic Multi-Cluster Acacia / Narra Trees & Distant Ortigas Skyline
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.92 });
+        const foliageMat1 = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+        const foliageMat2 = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.82 });
+        const glassBuildingMat = new THREE.MeshStandardMaterial({
+            color: 0x64748b,
+            roughness: 0.25,
+            metalness: 0.6
+        });
+
+        for (let x = 2; x < 140; x += 11) {
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 2.2, 10), trunkMat);
+            trunk.position.y = 1.1;
+            trunk.castShadow = true;
+
+            const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), foliageMat1);
+            crown1.position.set(0, 2.6, 0);
+            crown1.castShadow = true;
+
+            const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 1), foliageMat2);
+            crown2.position.set(0.65, 2.35, 0.35);
+            crown2.castShadow = true;
+
+            const crown3 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 1), foliageMat2);
+            crown3.position.set(-0.6, 2.4, -0.25);
+            crown3.castShadow = true;
+
+            tree.add(trunk, crown1, crown2, crown3);
+            tree.position.set(x, 0, -4.8);
+            scene.add(tree);
+
+            // Distant Ortigas / Pasig Skyline Tower
+            const bHeight = 8 + (x % 7) * 2.6;
+            const bMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, bHeight, 4.2), glassBuildingMat);
+            bMesh.position.set(x + 3, bHeight / 2 - 0.5, -28);
+            scene.add(bMesh);
+        }
+
+        // Soft Volumetric-Style Clouds
+        const cloudMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 1.0,
+            transparent: true,
+            opacity: 0.88
+        });
+        const clouds3D = [];
+        for (let i = 0; i < 14; i++) {
+            const cGroup = new THREE.Group();
+            const p1 = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 16), cloudMat);
+            const p2 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 16, 16), cloudMat);
+            p2.position.set(1.4, -0.2, 0.2);
+            const p3 = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 16), cloudMat);
+            p3.position.set(-1.3, -0.25, -0.1);
+            cGroup.add(p1, p2, p3);
+            cGroup.position.set(i * 11, 12.5 + (i % 3) * 1.8, -16 - (i % 4) * 3);
+            scene.add(cGroup);
+            clouds3D.push(cGroup);
+        }
+
+        // --- 5. BUILD REALISTIC PROPORTIONED 3D YOUNG LEARNER CHARACTER ---
+        const playerMesh = new THREE.Group();
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0a986, roughness: 0.65 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.75 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+        // Sculpted Capsule/Cylinder Torso
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 1.02, 16), shirtMat);
+        torso.position.y = 1.38;
+        torso.castShadow = true;
+        playerMesh.add(torso);
+
+        // Blue Student Neckerchief / Scarf
+        const scarf = new THREE.Mesh(
+            new THREE.ConeGeometry(0.28, 0.42, 8),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 })
+        );
+        scarf.rotation.x = Math.PI;
+        scarf.position.set(0, 1.72, 0.28);
+        playerMesh.add(scarf);
+
+        // Detailed Explorer Backpack with Straps
+        const backpack = new THREE.Mesh(
+            new THREE.BoxGeometry(0.58, 0.78, 0.32),
+            new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.75 })
+        );
+        backpack.position.set(0, 1.42, -0.36);
+        backpack.castShadow = true;
+        playerMesh.add(backpack);
+
+        // Head & Hair
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), skinMat);
+        head.position.y = 2.24;
+        head.castShadow = true;
+        playerMesh.add(head);
+
+        const hair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.39, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+            new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.85 })
+        );
+        hair.rotation.x = -0.25;
+        hair.position.y = 2.26;
+        playerMesh.add(hair);
+
+        // Explorer Cap & Visor
+        const capDome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.41, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.48),
+            new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 })
+        );
+        capDome.position.y = 2.3;
+        playerMesh.add(capDome);
+
+        const visor = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.38, 0.4, 0.05, 16, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 })
+        );
+        visor.position.set(0, 2.32, 0.16);
+        playerMesh.add(visor);
+
+        // Expressive Eyes
+        const eyeGeo = new THREE.SphereGeometry(0.048, 12, 12);
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+        leftEye.position.set(-0.14, 2.22, 0.35);
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+        rightEye.position.set(0.14, 2.22, 0.35);
+        playerMesh.add(leftEye, rightEye);
+
+        // Articulated Legs with Shoes & Arms
+        const leftLegGroup = new THREE.Group();
+        leftLegGroup.position.set(-0.18, 0.88, 0);
+        const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.78, 12), pantsMat);
+        leftLeg.position.y = -0.39;
+        leftLeg.castShadow = true;
+        const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.38), shoeMat);
+        leftShoe.position.set(0, -0.8, 0.06);
+        leftLegGroup.add(leftLeg, leftShoe);
+
+        const rightLegGroup = new THREE.Group();
+        rightLegGroup.position.set(0.18, 0.88, 0);
+        const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.78, 12), pantsMat);
+        rightLeg.position.y = -0.39;
+        rightLeg.castShadow = true;
+        const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.38), shoeMat);
+        rightShoe.position.set(0, -0.8, 0.06);
+        rightLegGroup.add(rightLeg, rightShoe);
+
+        playerMesh.add(leftLegGroup, rightLegGroup);
+
+        const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.72, 12), skinMat);
+        leftArm.position.set(-0.46, 1.4, 0);
+        leftArm.castShadow = true;
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.72, 12), skinMat);
+        rightArm.position.set(0.46, 1.4, 0);
+        rightArm.castShadow = true;
+        playerMesh.add(leftArm, rightArm);
+
+        playerMesh.rotation.y = Math.PI / 2;
+        scene.add(playerMesh);
+
+        // --- 6. BUILD REALISTIC 3D HERITAGE LANDMARKS ---
+        const landmarkMeshes = [];
+
+        function create3DLandmarks() {
+            const bahayFacadeTex = createFacadeTexture('#f5f5f4', '#334155');
+            const museumFacadeTex = createFacadeTexture('#fef3c7', '#1e293b');
+            const cathedralFacadeTex = createFacadeTexture('#e7e5e4', '#451a03');
+
+            HERITAGE_SITES.forEach((site) => {
+                const group = new THREE.Group();
+                group.position.set(site.x, 0, -4.8);
+
+                // Travertine Stone Pedestal
+                const base = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.6, 0.45, 4.4),
+                    new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.8 })
+                );
+                base.position.y = 0.22;
+                base.receiveShadow = true;
+                group.add(base);
+
+                if (site.style === 'cathedral') {
+                    const nave = new THREE.Mesh(
+                        new THREE.BoxGeometry(4.4, 3.4, 3.3),
+                        new THREE.MeshStandardMaterial({ map: cathedralFacadeTex, roughness: 0.78 })
+                    );
+                    nave.position.y = 2.1;
+                    nave.castShadow = true;
+                    group.add(nave);
+
+                    const roof = new THREE.Mesh(
+                        new THREE.ConeGeometry(3.3, 1.5, 4),
+                        new THREE.MeshStandardMaterial({ color: site.roofHex, roughness: 0.7 })
+                    );
+                    roof.rotation.y = Math.PI / 4;
+                    roof.position.y = 4.55;
+                    group.add(roof);
+
+                    const tower = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.35, 5.5, 1.35),
+                        new THREE.MeshStandardMaterial({ map: cathedralFacadeTex, roughness: 0.75 })
+                    );
+                    tower.position.set(-1.65, 2.95, 0.85);
+                    tower.castShadow = true;
+                    group.add(tower);
+
+                    const spire = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.02, 1.5, 4),
+                        new THREE.MeshStandardMaterial({ color: site.colorHex, roughness: 0.5, metalness: 0.2 })
+                    );
+                    spire.rotation.y = Math.PI / 4;
+                    spire.position.set(-1.65, 6.45, 0.85);
+                    group.add(spire);
+                } else if (site.style === 'bahay' || site.style === 'museum') {
+                    const facadeTex = site.style === 'bahay' ? bahayFacadeTex : museumFacadeTex;
+                    const lowerStone = new THREE.Mesh(
+                        new THREE.BoxGeometry(4.6, 1.65, 3.3),
+                        new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 })
+                    );
+                    lowerStone.position.y = 1.25;
+                    lowerStone.castShadow = true;
+                    group.add(lowerStone);
+
+                    const upperWood = new THREE.Mesh(
+                        new THREE.BoxGeometry(4.9, 1.9, 3.6),
+                        new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.72 })
+                    );
+                    upperWood.position.y = 3.0;
+                    upperWood.castShadow = true;
+                    group.add(upperWood);
+
+                    const tisaRoof = new THREE.Mesh(
+                        new THREE.ConeGeometry(3.75, 1.65, 4),
+                        new THREE.MeshStandardMaterial({ color: site.roofHex, roughness: 0.68 })
+                    );
+                    tisaRoof.rotation.y = Math.PI / 4;
+                    tisaRoof.position.y = 4.75;
+                    tisaRoof.castShadow = true;
+                    group.add(tisaRoof);
+                } else if (site.style === 'monument') {
+                    const plinth = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.6, 1.65, 2.6),
+                        new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.75 })
+                    );
+                    plinth.position.y = 1.25;
+                    plinth.castShadow = true;
+                    group.add(plinth);
+
+                    const obelisk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.35, 0.72, 4.0, 4),
+                        new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.6 })
+                    );
+                    obelisk.rotation.y = Math.PI / 4;
+                    obelisk.position.y = 4.05;
+                    obelisk.castShadow = true;
+                    group.add(obelisk);
+                } else if (site.style === 'river') {
+                    const bridge = new THREE.Mesh(
+                        new THREE.BoxGeometry(5.0, 1.45, 3.3),
+                        new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 })
+                    );
+                    bridge.position.y = 1.15;
+                    bridge.castShadow = true;
+                    group.add(bridge);
+
+                    const arch = new THREE.Mesh(
+                        new THREE.TorusGeometry(1.55, 0.35, 12, 24, Math.PI),
+                        new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.8 })
+                    );
+                    arch.position.set(0, 1.85, 0);
+                    group.add(arch);
+                } else {
+                    const pavilion = new THREE.Mesh(
+                        new THREE.CylinderGeometry(2.1, 2.3, 0.45, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.7 })
+                    );
+                    pavilion.position.y = 0.65;
+                    group.add(pavilion);
+
+                    const dome = new THREE.Mesh(
+                        new THREE.ConeGeometry(2.4, 1.65, 16),
+                        new THREE.MeshStandardMaterial({ color: site.colorHex, roughness: 0.45, metalness: 0.25 })
+                    );
+                    dome.position.y = 4.3;
+                    group.add(dome);
+
+                    const pearl = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.75, 28, 28),
+                        new THREE.MeshStandardMaterial({
+                            color: 0xfef9c3,
+                            emissive: 0xf59e0b,
+                            emissiveIntensity: 0.4,
+                            roughness: 0.15,
+                            metalness: 0.3
+                        })
+                    );
+                    pearl.position.y = 2.25;
+                    group.add(pearl);
+                }
+
+                // Glowing Interactive Pathway Beacon Ring on the Walkway (z = 0)
+                const ringGeo = new THREE.TorusGeometry(1.35, 0.1, 16, 36);
+                const ringMat = new THREE.MeshStandardMaterial({
+                    color: 0xf59e0b,
+                    emissive: 0xf59e0b,
+                    emissiveIntensity: 0.55,
+                    roughness: 0.3
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.set(0, 0.14, 4.8);
+                group.add(ring);
+
+                // Floating 3D Knowledge Crystal above the Beacon
+                const crystalGeo = new THREE.OctahedronGeometry(0.5);
+                const crystalMat = new THREE.MeshStandardMaterial({
+                    color: 0xfbbf24,
+                    emissive: 0xd97706,
+                    emissiveIntensity: 0.45,
+                    roughness: 0.15,
+                    metalness: 0.4
+                });
+                const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+                crystal.position.set(0, 2.8, 4.8);
+                group.add(crystal);
+
+                scene.add(group);
+                landmarkMeshes.push({ site, group, ring, crystal });
+            });
+        }
+
+        create3DLandmarks();
+// ... existing code ... -->
+        function updateGame() {
+            clockTime += 0.03;
+
+            // Animate Water Ripples, 3D Heritage Crystals & Water Lilies
+            waterBumpTex.offset.x += 0.0025;
+            waterBumpTex.offset.y += 0.0012;
+
+            landmarkMeshes.forEach((lm, idx) => {
+                lm.crystal.rotation.y += 0.035;
+                lm.crystal.position.y = 2.7 + Math.sin(clockTime * 2 + idx) * 0.25;
+            });
+            lilyGroup.position.x = Math.sin(clockTime * 0.5) * 0.4;
+
+            if (gameState !== 'PLAYING') return;
+
+            // Player Horizontal Walk
+            if (keys.left) {
+                playerState.vx = -playerState.speed;
+                playerState.facing = -1;
+                playerState.walkCycle += 0.24;
+            } else if (keys.right) {
+                playerState.vx = playerState.speed;
+                playerState.facing = 1;
+                playerState.walkCycle += 0.24;
+            } else {
+                playerState.vx = 0;
+                playerState.walkCycle = 0;
+            }
+
+            // Player Jump
+            if (keys.up && playerState.grounded) {
+                playerState.vy = playerState.jumpPower;
+                playerState.grounded = false;
+                playSound('jump');
+            }
+
+            // Physics Integration
+            playerState.x += playerState.vx;
+            playerState.vy -= playerState.gravity;
+            playerState.y += playerState.vy;
+
+            if (playerState.y <= 0) {
+                playerState.y = 0;
+                playerState.vy = 0;
+                playerState.grounded = true;
+            }
+
+            // Clamp World X Bounds
+            playerState.x = Math.max(-1, Math.min(WORLD_END_X, playerState.x));
+
+            // Update 3D Player Mesh Transform & Articulated Limb Swing
+            playerMesh.position.set(playerState.x, playerState.y, 0);
+            const targetRotY = playerState.facing === 1 ? Math.PI / 2 : -Math.PI / 2;
+            playerMesh.rotation.y += (targetRotY - playerMesh.rotation.y) * 0.25;
+
+            const swing = playerState.grounded ? Math.sin(playerState.walkCycle) * 0.65 : 0.45;
+            leftLegGroup.rotation.x = swing;
+            rightLegGroup.rotation.x = -swing;
+            leftArm.rotation.x = -swing * 0.8;
+            rightArm.rotation.x = swing * 0.8;
+// ... existing code ... -->

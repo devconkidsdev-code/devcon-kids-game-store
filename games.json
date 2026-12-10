@@ -1,5 +1,187 @@
 [
   {
+    "id": "balete-and-breeze",
+    "name": "Balete & Breeze: Tales of Maybunga",
+    "tagline": "Restore the rainforest park, one habitat at a time.",
+    "description": "Explore Maybunga Rainforest Park with Kuya Nestor the park caretaker. Gather, water, observe, and whistle to restore habitats across 5 levels, and keep notes in your journal.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/balete-and-breeze/",
+    "cover": "assets/covers/balete-and-breeze.png",
+    "accent": "#15803D",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "guardians-of-pasig",
+    "name": "Guardians of Pasig",
+    "tagline": "A choose-your-path visual novel on the Pasig River.",
+    "description": "An interactive visual novel along the historic Pasig River. Pick your name, learn how the river links Laguna de Bay to Manila Bay, team up with river buddies, and unlock Good, Bad, or Secret endings.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/guardians-of-pasig/",
+    "cover": "assets/covers/guardians-of-pasig.png",
+    "accent": "#7C3AED",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "old-pasig-heritage-walk",
+    "name": "Old Pasig: Heritage Walk",
+    "tagline": "Beat the 1894 curfew. Escape Peta-Peta.",
+    "description": "A first-person 3D horror maze set in Old Pasig, 1894. Separated from Nanay, you have 60 seconds to find your way through colonial alleys, hiding in aparador closets to evade the shadow spirit Peta-Peta.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/old-pasig-heritage-walk/",
+    "cover": "assets/covers/old-pasig-heritage-walk.png",
+    "accent": "#44403C",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "clean-up-missions",
+    "name": "Clean-Up Missions 3D",
+    "tagline": "Steer your Eco-Bangka and scoop the trash.",
+    "description": "Steer a 3D Eco-Bangka up the Pasig River, scoop floating trash, protect fish and ducks, and reach the finish line at the Revolving Tower. Easy, Medium, and Hard modes.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/clean-up-missions/",
+    "cover": "assets/covers/clean-up-missions.png",
+    "accent": "#0284C7",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "biyaheng-ilog-pasig",
+    "name": "Biyaheng Ilog Pasig",
+    "tagline": "Ferry passengers. Pick up plastic. Dodge the water lilies.",
+    "description": "Drive a Pasig River Ferry from Manila Bay to Laguna de Bay past historic landmarks. Pick up plastic bottles and passengers while avoiding water lilies, logs, and moss. Fully in Filipino.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/biyaheng-ilog-pasig/",
+    "cover": "assets/covers/biyaheng-ilog-pasig.png",
+    "accent": "#0369A1",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "mutya-ng-pasig-lakad-pamana",
+    "name": "Mutya ng Pasig: Lakad Pamana",
+    "tagline": "Walk the 3D heritage avenue of Pasig City.",
+    "description": "Walk a 3D heritage avenue of Pasig City, visit 6 historical landmarks to earn Heritage Points, and jump over distractions. Remember: never stop learning!",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/mutya-ng-pasig-lakad-pamana/",
+    "cover": "assets/covers/mutya-ng-pasig-lakad-pamana.png",
+    "accent": "#B45309",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "flowing-market",
+    "name": "Flowing Market",
+    "tagline": "Buy everything on Mom’s list. No wrong items!",
+    "description": "Help a little boy shop at the market for the 10 items on Mom’s list without picking the wrong ones. A lesson in independence and buying things responsibly.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/flowing-market/",
+    "cover": "assets/covers/flowing-market.png",
+    "accent": "#EA580C",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "clean-trash-to-clean-the-river",
+    "name": "Clean Trash to Clean the River",
+    "tagline": "30 seconds to make the river 100% clean.",
+    "description": "Floating trash is drifting down the river! Click or tap every piece within 30 seconds to restore the river to 100% cleanliness.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/clean-trash-to-clean-the-river/",
+    "cover": "assets/covers/clean-trash-to-clean-the-river.png",
+    "accent": "#0D9488",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "homeground-city-builder",
+    "name": "Homeground: City Builder",
+    "tagline": "Build a green, happy, smooth-flowing city.",
+    "description": "Become Mayor Aria and build a futuristic city with solar eco-pods and more. Balance your budget, keep citizens happy, and keep traffic flowing.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/homeground-city-builder/",
+    "cover": "assets/covers/homeground-city-builder.png",
+    "accent": "#16A34A",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "a-raft-to-pasig-river",
+    "name": "A Raft to Pasig River",
+    "tagline": "Cross the lake before dawn breaks.",
+    "description": "A lone fisherman on a bamboo raft must reach the mouth of the Pasig River within 5 minutes before dawn. Avoid waves and trash, and catch glowing fish and valuables along the way.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/a-raft-to-pasig-river/",
+    "cover": "assets/covers/a-raft-to-pasig-river.png",
+    "accent": "#1E3A8A",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "old-pasig-heritage-walk-adventure",
+    "name": "Old Pasig Heritage Walk: 5th Grade Adventure",
+    "tagline": "Collect all 6 stamps on your Heritage Passport.",
+    "description": "A time-traveling walking tour of historic Pasig Poblacion. Visit glowing landmarks, collect stamps in your Heritage Passport, and find pan de sal along the way.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/old-pasig-heritage-walk-adventure/",
+    "cover": "assets/covers/old-pasig-heritage-walk-adventure.png",
+    "accent": "#CA8A04",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "pasig-overdrive",
+    "name": "PASIG OVERDRIVE",
+    "tagline": "Drive the jeepney. Obey the rules. Drop off every passenger.",
+    "description": "A Pasig City jeepney simulator. Drive through Ortigas Center and other routes, pick up and drop off commuters, use your horn, and follow traffic rules to avoid warnings.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/pasig-overdrive/",
+    "cover": "assets/covers/pasig-overdrive.png",
+    "accent": "#DC2626",
+    "createdAt": "2026-12-10"
+  },
+  {
+    "id": "maybunga-before-the-last-lung",
+    "name": "Maybunga: Before the Last Lung",
+    "tagline": "Restore the city’s breath in 5 chapters.",
+    "description": "Clear debris, stop saboteurs, and awaken springs to bring Maybunga and the Eastern Metro corridor back to life across 5 chapters. Earn coins and raise the City Breath meter.",
+    "creators": [
+      "San Joaquin"
+    ],
+    "school": "Students of San Joaquin Pasig Elementary School",
+    "playUrl": "SanJoaquin/maybunga-before-the-last-lung/",
+    "cover": "assets/covers/maybunga-before-the-last-lung.png",
+    "accent": "#059669",
+    "createdAt": "2026-12-10"
+  },
+  {
     "id": "dont-spill",
     "name": "DON'T SPILL",
     "tagline": "Fill the bucket. Don't waste a drop.",

@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Clean-Up Missions 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D River Environment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        h1, h2, h3, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 920px;
+            aspect-ratio: 16 / 10;
+            max-height: 68vh;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45), 0 0 0 4px #38bdf8;
+            overflow: hidden;
+            background: #0284c7;
+        }
+
+        #three-mount, canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Floating 3D Item Labels Overlay */
+        #labels-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .item-badge {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 6px;
+            color: #ffffff;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+            letter-spacing: 0.03em;
+        }
+
+        .badge-trash {
+            background: #b45309;
+            border: 1px solid #fbbf24;
+        }
+
+        .badge-wildlife {
+            background: #0369a1;
+            border: 1px solid #7dd3fc;
+        }
+
+        .floating-popup {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Bubble & Gradient Game Buttons */
+        .btn-game {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border-bottom: 4px solid #047857;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-game:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .btn-game:active {
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border-bottom: 4px solid #0369a1;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border-bottom: 4px solid #b45309;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4);
+        }
+
+        .diff-btn {
+            transition: all 0.15s ease;
+        }
+        .diff-btn.selected {
+            transform: scale(1.04);
+            box-shadow: 0 0 0 3px #ffffff, 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .dpad-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.1s, background 0.1s;
+        }
+        .dpad-btn:active, .dpad-btn.active {
+            background: rgba(56, 189, 248, 0.5);
+            transform: scale(0.92);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+
+        /* Festive Filipino Crowd Cheer Celebration Animation */
+        @keyframes cheerBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.06); }
+        }
+        @keyframes crowdWave {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-14px) rotate(3deg); }
+        }
+        .cheer-celebration {
+            background: radial-gradient(circle at center, rgba(16, 185, 129, 0.35) 0%, rgba(15, 23, 42, 0.92) 100%);
+        }
+        .cheer-bounce {
+            animation: cheerBounce 0.65s infinite ease-in-out;
+        }
+        .crowd-member {
+            animation: crowdWave 0.55s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5">
+
+    <!-- Header & Live HUD -->
+    <header class="w-full max-w-[920px] flex flex-wrap items-center justify-between gap-2 bg-slate-800/90 backdrop-blur-md p-3 sm:px-5 rounded-2xl border border-slate-700 shadow-lg mb-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-2xl">
+                🚤
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-bold text-sky-300 leading-tight">Clean-Up Missions 3D</h1>
+                <p class="text-xs text-slate-300 hidden sm:block">Pasig River Course • <span id="hud-diff-label" class="text-amber-300 font-bold">Medium</span></p>
+            </div>
+        </div>
+
+        <!-- Score, River Health & Finish Line Progress -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- River Clarity Meter -->
+            <div class="hidden lg:flex flex-col w-28 bg-slate-900/80 p-2 rounded-xl border border-slate-700">
+                <div class="flex justify-between text-[10px] font-bold text-emerald-300 mb-1">
+                    <span>WATER</span>
+                    <span id="health-text">40%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="health-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300" style="width: 40%;"></div>
+                </div>
+            </div>
+
+            <!-- Score Box -->
+            <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-emerald-500/40 text-center min-w-[72px]">
+                <span class="block text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Points</span>
+                <span id="score-display" class="game-font text-lg sm:text-2xl font-bold text-white">0</span>
+            </div>
+
+            <!-- Trash Collected Counter Box -->
+            <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-sky-500/40 text-center min-w-[78px]">
+                <span class="block text-[10px] uppercase tracking-wider text-sky-400 font-bold">Trash 🗑️</span>
+                <span id="trash-display" class="game-font text-lg sm:text-2xl font-bold text-sky-300">0</span>
+            </div>
+
+            <!-- Finish Line & Revolving Tower Progress -->
+            <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-amber-500/40 min-w-[115px] sm:min-w-[140px]">
+                <div class="flex justify-between items-center text-[10px] uppercase tracking-wider text-amber-300 font-bold mb-1">
+                    <span>🗼 Finish Line</span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 3D Interactive Game Stage -->
+    <main class="w-full flex flex-col items-center justify-center flex-grow">
+        <div id="game-container">
+            <!-- Three.js WebGL Mount -->
+            <div id="three-mount"></div>
+
+            <!-- Projected 2D Badges & Floating Popups over 3D Objects -->
+            <div id="labels-layer"></div>
+
+            <!-- Hover Tooltip near Cursor -->
+            <div id="cursor-tooltip" class="hidden absolute z-15 pointer-events-none px-2.5 py-1 rounded-lg bg-slate-900/90 border border-emerald-400 text-white text-xs font-bold shadow-lg -translate-x-1/2 -translate-y-full">
+                🎯 Click to Scoop!
+            </div>
+
+            <!-- Start Screen Overlay -->
+            <div id="start-screen" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20 overflow-y-auto">
+                <div class="bg-slate-800/95 border-2 border-sky-400/50 rounded-3xl p-4 sm:p-6 max-w-lg w-full shadow-2xl">
+                    <div class="inline-block px-3 py-1 bg-sky-500/20 text-sky-300 rounded-full text-xs font-bold uppercase tracking-wider mb-1.5">
+                        Grade 6 Science & Araling Panlipunan • 3D Edition
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-white mb-1.5">Clean-Up Missions 🌊</h2>
+                    <p class="text-slate-300 text-xs sm:text-sm mb-4">
+                        Steer your 3D <strong>Eco-Bangka</strong> upstream along the Pasig River! Scoop floating trash, protect fish & ducks, and cross the <strong>Finish Line</strong> at the grand <strong>Revolving Tower</strong>!
+                    </p>
+
+                    <!-- Difficulty Level Selector -->
+                    <div class="mb-4">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-2">Choose Mission Speed & Difficulty:</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-diff="easy" class="diff-btn py-2 px-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 border border-emerald-300/50 text-white font-bold text-xs sm:text-sm cursor-pointer">
+                                🌱 Easy<br><span class="text-[10px] font-normal text-emerald-100">Slow Current</span>
+                            </button>
+                            <button type="button" data-diff="medium" class="diff-btn selected py-2 px-2 rounded-xl bg-amber-600/90 hover:bg-amber-500 border border-amber-300/60 text-white font-bold text-xs sm:text-sm cursor-pointer">
+                                ⚡ Medium<br><span class="text-[10px] font-normal text-amber-100">Normal Flow</span>
+                            </button>
+                            <button type="button" data-diff="hard" class="diff-btn py-2 px-2 rounded-xl bg-rose-600/80 hover:bg-rose-500 border border-rose-300/50 text-white font-bold text-xs sm:text-sm cursor-pointer">
+                                🔥 Hard<br><span class="text-[10px] font-normal text-rose-100">Fast Rapids</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Legend Grid -->
+                    <div class="grid grid-cols-2 gap-2 text-left bg-slate-900/70 p-3 rounded-2xl border border-slate-700 mb-4 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🧴</span>
+                            <div>
+                                <p class="font-bold text-amber-300">TRASH (+10 to +25)</p>
+                                <p class="text-slate-400 text-[11px]">Scoop Bottles, Cans & Oil</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🐟</span>
+                            <div>
+                                <p class="font-bold text-sky-300">FISH / WILDLIFE (-15)</p>
+                                <p class="text-slate-400 text-[11px]">Avoid Bangus & Ducks!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button id="open-instructions-btn" type="button" class="btn-blue py-3 px-4 rounded-2xl font-bold text-sm sm:text-base text-white game-font cursor-pointer flex items-center justify-center gap-1.5">
+                            📖 How to Play
+                        </button>
+                        <button id="start-btn" type="button" class="btn-game flex-1 py-3 px-6 rounded-2xl font-bold text-base sm:text-lg text-white game-font tracking-wide animate-pulse-slow cursor-pointer">
+                            🚀 Start 3D Mission!
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How to Play / Mission Instructions Modal (with Background Music) -->
+            <div id="instructions-screen" class="hidden absolute inset-0 bg-slate-900/92 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-30 overflow-y-auto">
+                <div class="bg-slate-800 border-2 border-sky-400 rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl text-left">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xl sm:text-2xl font-bold text-sky-300 flex items-center gap-2">
+                            <span>📖</span> Mission Instructions
+                        </h2>
+                        <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-1 rounded-full font-bold">
+                            🎵 Guide Music Active
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 mb-5">
+                        <div class="bg-slate-900/75 p-3 rounded-xl border border-slate-700 flex items-start gap-3">
+                            <span class="text-xl">1️⃣</span>
+                            <div>
+                                <p class="font-bold text-white">Steer Your 3D Eco-Bangka</p>
+                                <p class="text-slate-300">Move your <strong>Cursor</strong> on the water, use <strong>Arrow Keys / WASD</strong>, or tap the <strong>D-Pad</strong>. Drag with right-click or use the camera button to change viewing angles!</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/75 p-3 rounded-xl border border-amber-500/40 flex items-start gap-3">
+                            <span class="text-xl">2️⃣</span>
+                            <div>
+                                <p class="font-bold text-amber-300">Scoop Items Marked "TRASH"</p>
+                                <p class="text-slate-300">Steer into or click 3D bottles (<strong>+10</strong>), cans (<strong>+10</strong>), hyacinths (<strong>+15</strong>), and oil drums (<strong>+25</strong>) to clean the river.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/75 p-3 rounded-xl border border-sky-500/40 flex items-start gap-3">
+                            <span class="text-xl">3️⃣</span>
+                            <div>
+                                <p class="font-bold text-sky-300">Protect "FISH" & "WILDLIFE"</p>
+                                <p class="text-slate-300">Steer around native Bangus fish and ducks (or click them to gently shoo them aside!). Bumping them subtracts <strong>-15 points</strong>.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/75 p-3 rounded-xl border border-emerald-500/40 flex items-start gap-3">
+                            <span class="text-xl">4️⃣</span>
+                            <div>
+                                <p class="font-bold text-emerald-300">Reach the Finish Line & Revolving Tower</p>
+                                <p class="text-slate-300">Voyage all the way upstream to the <strong>Revolving Eco-Tower</strong> at <strong>100%</strong> to complete your mission!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <button id="close-instructions-btn" type="button" class="py-2.5 px-4 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm game-font cursor-pointer">
+                            ← Back
+                        </button>
+                        <button id="instructions-start-btn" type="button" class="btn-game flex-1 py-2.5 px-5 rounded-2xl text-white font-bold text-sm sm:text-base game-font cursor-pointer">
+                            🚀 Start Mission Now!
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Finish Line Filipino Crowd Cheer Overlay -->
+            <div id="cheer-screen" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-4 text-center cheer-celebration pointer-events-auto">
+                <div class="max-w-lg w-full">
+                    <div class="inline-block px-4 py-1 rounded-full bg-amber-400/25 border border-amber-300 text-amber-200 font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2 cheer-bounce">
+                        🎉 Mabuhay! Finish Line Reached! 🎉
+                    </div>
+                    <h2 class="text-3xl sm:text-5xl font-extrabold text-emerald-300 tracking-wide drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
+                        GALING MO!
+                    </h2>
+                    <p class="text-white font-bold text-sm sm:text-base mt-1 mb-4">
+                        The Filipino crowd cheers for your Pasig River clean-up!
+                    </p>
+
+                    <!-- Cheering Filipino Crowd Row -->
+                    <div class="flex items-end justify-center gap-2 sm:gap-3 bg-slate-900/75 border-2 border-emerald-400/50 rounded-3xl py-4 px-3 shadow-2xl">
+                        <div class="crowd-member flex flex-col items-center" style="animation-delay: 0.0s;">
+                            <span class="text-lg">🇵🇭</span>
+                            <span class="text-3xl sm:text-4xl">🙋‍♂️</span>
+                        </div>
+                        <div class="crowd-member flex flex-col items-center" style="animation-delay: 0.12s;">
+                            <span class="text-lg">👏</span>
+                            <span class="text-3xl sm:text-4xl">🙋‍♀️</span>
+                        </div>
+                        <div class="crowd-member flex flex-col items-center" style="animation-delay: 0.24s;">
+                            <span class="text-lg">🎉</span>
+                            <span class="text-4xl sm:text-5xl">🥳</span>
+                        </div>
+                        <div class="crowd-member flex flex-col items-center" style="animation-delay: 0.18s;">
+                            <span class="text-lg">👏</span>
+                            <span class="text-3xl sm:text-4xl">🙋‍♂️</span>
+                        </div>
+                        <div class="crowd-member flex flex-col items-center" style="animation-delay: 0.08s;">
+                            <span class="text-lg">🇵🇭</span>
+                            <span class="text-3xl sm:text-4xl">🙋‍♀️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- End / Finish Line Victory Screen Overlay -->
+            <div id="end-screen" class="hidden absolute inset-0 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-30">
+                <div class="bg-slate-800 border-2 border-emerald-400/60 rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-2xl">
+                    <div id="badge-icon" class="text-5xl sm:text-6xl mb-2">🗼</div>
+                    <h2 id="end-title" class="text-2xl sm:text-3xl font-bold text-emerald-300 mb-1">Finish Line Reached!</h2>
+                    <p id="end-rank" class="text-sm font-bold text-sky-300 uppercase tracking-wider mb-4">Revolving Tower Eco-Champion</p>
+
+                    <!-- Stats Breakdown -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-900/80 p-3 rounded-2xl border border-slate-700 mb-4">
+                        <div>
+                            <span class="block text-xs text-slate-400">Final Score</span>
+                            <span id="final-score" class="game-font text-2xl font-bold text-white">0</span>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">Trash Collected</span>
+                            <span id="final-trash" class="game-font text-2xl font-bold text-emerald-400">0</span>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">River Health</span>
+                            <span id="final-health" class="game-font text-2xl font-bold text-sky-400">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- Grade 6 Science Eco-Fact Box -->
+                    <div class="bg-sky-950/70 border border-sky-500/40 rounded-2xl p-3.5 text-left mb-5">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-1 flex items-center gap-1.5">
+                            <span>💡</span> Grade 6 Science & Civics Fact:
+                        </h3>
+                        <p id="eco-fact-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            The Pasig River connects Laguna de Bay to Manila Bay! Proper waste segregation (Nabubulok at Di-Nabubulok) stops plastics from blocking esteros and causing floods.
+                        </p>
+                    </div>
+
+                    <button id="restart-btn" class="btn-game w-full py-3 px-6 rounded-2xl font-bold text-lg text-white game-font cursor-pointer">
+                        🔄 Sail Again & Beat Your Score
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom External Controls -->
+    <footer class="w-full max-w-[920px] flex flex-wrap items-center justify-between gap-2.5 mt-3 px-1">
+        <!-- Audio, Camera & Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="sound-toggle-btn" class="btn-blue px-3 py-2 rounded-xl font-bold text-xs sm:text-sm text-white flex items-center gap-1.5 cursor-pointer">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-label">SFX: ON</span>
+            </button>
+            <button id="music-toggle-btn" class="btn-game px-3 py-2 rounded-xl font-bold text-xs sm:text-sm text-white flex items-center gap-1.5 cursor-pointer">
+                <span id="music-icon">🎵</span>
+                <span id="music-label">Music: ON</span>
+            </button>
+            <button id="cam-btn" class="btn-blue px-3 py-2 rounded-xl font-bold text-xs sm:text-sm text-white flex items-center gap-1.5 cursor-pointer" title="Switch 3D Camera Angle">
+                <span>🎥</span>
+                <span id="cam-label">Cam: Chase</span>
+            </button>
+            <button id="pause-btn" class="btn-amber px-3 py-2 rounded-xl font-bold text-xs sm:text-sm text-white hidden items-center gap-1.5 cursor-pointer">
+                <span id="pause-icon">⏸️</span>
+                <span id="pause-label">Pause</span>
+            </button>
+        </div>
+
+        <!-- Mobile / Tablet Touch D-Pad -->
+        <div class="flex items-center gap-2 ml-auto" aria-label="Boat Steering Controls">
+            <span class="text-xs text-slate-400 hidden md:inline mr-1">Steer 3D Boat:</span>
+            <button id="btn-left" class="dpad-btn w-11 h-11 rounded-xl flex items-center justify-center text-xl font-bold text-white" aria-label="Move Left">◀</button>
+            <div class="flex flex-col gap-1">
+                <button id="btn-up" class="dpad-btn w-11 h-9 rounded-xl flex items-center justify-center text-base font-bold text-white" aria-label="Move Forward">▲</button>
+                <button id="btn-down" class="dpad-btn w-11 h-9 rounded-xl flex items-center justify-center text-base font-bold text-white" aria-label="Move Backward">▼</button>
+            </div>
+            <button id="btn-right" class="dpad-btn w-11 h-11 rounded-xl flex items-center justify-center text-xl font-bold text-white" aria-label="Move Right">▶</button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * CLEAN-UP MISSIONS 3D (PASIG RIVER EDITION)
+         * Three.js 3D Eco-Adventure for Grade 6 Students
+         * - No timer: Voyage upstream to the Finish Line & Revolving Tower!
+         * - Difficulty controls speed (Easy = Slow, Medium = Normal, Hard = Fast)
+         * - Interactive 3D raycasting cursor, click-to-scoop trash, click-to-shoo wildlife, & orbit camera angles
+         */
+
+        // ==========================================
+        // 1. AUDIO SYNTHESIZER (SFX + Background Music)
+        // ==========================================
+        class SoundEffects {
+            constructor() {
+                this.enabled = true;
+                this.musicEnabled = true;
+                this.ctx = null;
+                this.musicInterval = null;
+                this.noteStep = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+
+            startMusic() {
+                this.init();
+                if (this.musicInterval) return;
+
+                const melody = [
+                    523.25, 659.25, 783.99, 659.25,
+                    587.33, 659.25, 783.99, 880.00,
+                    783.99, 659.25, 587.33, 523.25,
+                    587.33, 659.25, 523.25, 0
+                ];
+
+                this.musicInterval = setInterval(() => {
+                    if (!this.musicEnabled || !this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                    const freq = melody[this.noteStep % melody.length];
+                    this.noteStep++;
+
+                    if (freq > 0) {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(0.055, now + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                    }
+                }, 320);
+            }
+
+            stopMusic() {
+                if (this.musicInterval) {
+                    clearInterval(this.musicInterval);
+                    this.musicInterval = null;
+                }
+            }
+
+            playCollect(isBonus = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const freqs = isBonus ? [587.33, 880, 1174.66] : [523.25, 783.99];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const t = now + idx * 0.055;
+                    osc.type = isBonus ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.008, t + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.17);
+                });
+            }
+
+            playPenalty() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.26);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            }
+
+            playWin() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.11;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.42);
+                });
+            }
+
+            playFilipinoCrowdCheer() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+
+                // 1. Crowd applause & cheering wave using filtered noise bursts
+                const duration = 1.45;
+                const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+
+                const whiteNoise = this.ctx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+
+                const bandpass = this.ctx.createBiquadFilter();
+                bandpass.type = 'bandpass';
+                bandpass.frequency.setValueAtTime(1250, now);
+                bandpass.Q.setValueAtTime(0.85, now);
+
+                const crowdGain = this.ctx.createGain();
+                crowdGain.gain.setValueAtTime(0.01, now);
+                crowdGain.gain.linearRampToValueAtTime(0.28, now + 0.25);
+                crowdGain.gain.setValueAtTime(0.25, now + 0.9);
+                crowdGain.gain.exponentialRampToValueAtTime(0.005, now + duration);
+
+                whiteNoise.connect(bandpass);
+                bandpass.connect(crowdGain);
+                crowdGain.connect(this.ctx.destination);
+                whiteNoise.start(now);
+                whiteNoise.stop(now + duration);
+
+                // 2. Joyful "Mabuhay!" celebratory brass/bell chimes
+                const cheerChords = [
+                    { freq: 523.25, start: 0.05, dur: 0.25 },
+                    { freq: 659.25, start: 0.12, dur: 0.25 },
+                    { freq: 783.99, start: 0.19, dur: 0.30 },
+                    { freq: 1046.50, start: 0.45, dur: 0.55 },
+                    { freq: 783.99, start: 0.52, dur: 0.50 }
+                ];
+
+                cheerChords.forEach(item => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(item.freq, now + item.start);
+                    g.gain.setValueAtTime(0.001, now + item.start);
+                    g.gain.linearRampToValueAtTime(0.14, now + item.start + 0.04);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + item.start + item.dur);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + item.start);
+                    osc.stop(now + item.start + item.dur + 0.02);
+                });
+            }
+        }
+
+        const sfx = new SoundEffects();
+
+        // ==========================================
+        // 2. DIFFICULTY & COURSE CONFIGURATION
+        // ==========================================
+        const DIFFICULTY_SETTINGS = {
+            easy: {
+                label: 'Easy',
+                courseSpeed: 14,       // Slow river speed
+                towerSpinSpeed: 0.7,   // Slow revolving tower
+                boatLateralSpeed: 18,
+                spawnInterval: 1.05,
+                wildlifeMultiplier: 0.65
+            },
+            medium: {
+                label: 'Medium',
+                courseSpeed: 23,       // Normal river speed
+                towerSpinSpeed: 1.8,   // Normal revolving tower
+                boatLateralSpeed: 22,
+                spawnInterval: 0.72,
+                wildlifeMultiplier: 1.0
+            },
+            hard: {
+                label: 'Hard',
+                courseSpeed: 35,       // Fast river speed
+                towerSpinSpeed: 3.8,   // Fast revolving tower
+                boatLateralSpeed: 27,
+                spawnInterval: 0.48,
+                wildlifeMultiplier: 1.4
+            }
+        };
+
+        let selectedDifficulty = 'medium';
+        const COURSE_LENGTH = 950; // Total 3D distance to reach the Finish Line & Revolving Tower
+        const RIVER_HALF_WIDTH = 13.5;
+
+        const state = {
+            running: false,
+            paused: false,
+            score: 0,
+            trashCollected: 0,
+            riverHealth: 40,
+            distanceTraveled: 0,
+            spawnTimer: 0,
+            lastTimestamp: 0,
+            cameraMode: 0 // 0 = Chase View, 1 = High Bird's-Eye, 2 = Low Hero Angle
+        };
+
+        const ITEM_TYPES = [
+            { id: 'bottle', label: 'TRASH', isTrash: true, points: 10, healthDelta: 3, weight: 30 },
+            { id: 'can', label: 'TRASH', isTrash: true, points: 10, healthDelta: 3, weight: 28 },
+            { id: 'bag', label: 'TRASH', isTrash: true, points: 12, healthDelta: 3, weight: 24 },
+            { id: 'hyacinth', label: 'TRASH', isTrash: true, points: 15, healthDelta: 4, weight: 18 },
+            { id: 'oil', label: 'TRASH', isTrash: true, points: 25, healthDelta: 6, weight: 12 },
+            { id: 'bangus', label: 'FISH', isTrash: false, points: -15, healthDelta: -5, weight: 22 },
+            { id: 'duck', label: 'WILDLIFE', isTrash: false, points: -15, healthDelta: -5, weight: 16 }
+        ];
+
+        const ECO_FACTS = [
+            "The Pasig River connects Laguna de Bay to Manila Bay! Proper waste segregation (Nabubulok at Di-Nabubulok) stops plastics from blocking esteros and causing floods.",
+            "Native Bangus (Milkfish) and river birds thrive when dissolved oxygen levels rise—every piece of plastic and oil removed helps aquatic life breathe!",
+            "Water hyacinths multiply rapidly when excess nutrients and waste enter the river, blocking sunlight from reaching underwater plants.",
+            "Practicing the 3Rs—Reduce, Reuse, Recycle—at home and school keeps single-use plastics out of Metro Manila's waterways."
+        ];
+
+        // ==========================================
+        // 3. THREE.JS 3D SCENE, LIGHTING & MODELS
+        // ==========================================
+        const container = document.getElementById('game-container');
+        const mount = document.getElementById('three-mount');
+        const labelsLayer = document.getElementById('labels-layer');
+        const cursorTooltip = document.getElementById('cursor-tooltip');
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x38bdf8);
+        scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0075);
+
+        const camera = new THREE.PerspectiveCamera(55, 16 / 10, 0.1, 450);
+        camera.position.set(0, 14, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        mount.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+        sunLight.position.set(35, 65, 30);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        scene.add(sunLight);
+
+        // 3D Water Surface (with animated vertex ripples)
+        const waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2, 520, 24, 60);
+        waterGeo.rotateX(-Math.PI / 2);
+        const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x0284c7,
+            roughness: 0.25,
+            metalness: 0.15,
+            flatShading: true
+        });
+        const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh.position.z = -200;
+        waterMesh.receiveShadow = true;
+        scene.add(waterMesh);
+
+        // Riverbanks (Left & Right Embankments)
+        const bankGeo = new THREE.BoxGeometry(28, 3.2, 520);
+        const bankMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+        const leftBank = new THREE.Mesh(bankGeo, bankMat);
+        leftBank.position.set(-RIVER_HALF_WIDTH - 14, 1.1, -200);
+        leftBank.receiveShadow = true;
+        scene.add(leftBank);
+
+        const rightBank = new THREE.Mesh(bankGeo, bankMat);
+        rightBank.position.set(RIVER_HALF_WIDTH + 14, 1.1, -200);
+        rightBank.receiveShadow = true;
+        scene.add(rightBank);
+
+        // Concrete Seawalls
+        const wallGeo = new THREE.BoxGeometry(1.2, 2.4, 520);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 });
+        const leftWall = new THREE.Mesh(wallGeo, wallMat);
+        leftWall.position.set(-RIVER_HALF_WIDTH - 0.5, 0.9, -200);
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(wallGeo, wallMat);
+        rightWall.position.set(RIVER_HALF_WIDTH + 0.5, 0.9, -200);
+        scene.add(rightWall);
+
+        // ==========================================
+        // 4. 3D PLAYER ECO-BANGKA BOAT
+        // ==========================================
+        const playerBoat = new THREE.Group();
+
+        // Main Hull
+        const hullGeo = new THREE.ConeGeometry(1.35, 5.2, 6);
+        hullGeo.rotateX(-Math.PI / 2);
+        hullGeo.scale(1.1, 0.55, 1);
+        const hullMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
+        const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+        hullMesh.position.y = 0.45;
+        hullMesh.castShadow = true;
+        playerBoat.add(hullMesh);
+
+        // Blue Deck Trim
+        const deckGeo = new THREE.BoxGeometry(1.4, 0.35, 3.0);
+        const deckMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+        const deckMesh = new THREE.Mesh(deckGeo, deckMat);
+        deckMesh.position.set(0, 0.7, 0.2);
+        playerBoat.add(deckMesh);
+
+        // Bamboo Outriggers (Katig)
+        const katigMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
+        const crossBeamGeo = new THREE.CylinderGeometry(0.08, 0.08, 4.8);
+        crossBeamGeo.rotateZ(Math.PI / 2);
+        const beam1 = new THREE.Mesh(crossBeamGeo, katigMat);
+        beam1.position.set(0, 0.65, -0.7);
+        const beam2 = new THREE.Mesh(crossBeamGeo, katigMat);
+        beam2.position.set(0, 0.65, 0.9);
+        playerBoat.add(beam1, beam2);
+
+        const pontoonGeo = new THREE.CylinderGeometry(0.14, 0.14, 4.4);
+        pontoonGeo.rotateX(Math.PI / 2);
+        const leftPontoon = new THREE.Mesh(pontoonGeo, katigMat);
+        leftPontoon.position.set(-2.3, 0.25, 0.1);
+        const rightPontoon = new THREE.Mesh(pontoonGeo, katigMat);
+        rightPontoon.position.set(2.3, 0.25, 0.1);
+        playerBoat.add(leftPontoon, rightPontoon);
+
+        // Eco-Ranger Character & Salakot Hat
+        const bodyMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.35, 0.42, 1.0, 8),
+            new THREE.MeshStandardMaterial({ color: 0x10b981 })
+        );
+        bodyMesh.position.set(0, 1.25, 0.3);
+        const headMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 12, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfde68a })
+        );
+        headMesh.position.set(0, 1.95, 0.3);
+        const hatMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.7, 0.35, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        hatMesh.position.set(0, 2.25, 0.3);
+        playerBoat.add(bodyMesh, headMesh, hatMesh);
+
+        // Front Scoop Net
+        const netGroup = new THREE.Group();
+        netGroup.position.set(0.8, 1.1, -1.6);
+        const poleMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, 1.8),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+        );
+        poleMesh.rotation.x = Math.PI / 3;
+        poleMesh.position.set(0, 0, -0.7);
+        const hoopMesh = new THREE.Mesh(
+            new THREE.TorusGeometry(0.65, 0.06, 8, 16),
+            new THREE.MeshStandardMaterial({ color: 0x34d399 })
+        );
+        hoopMesh.rotation.x = Math.PI / 2;
+        hoopMesh.position.set(0, -0.35, -1.55);
+        netGroup.add(poleMesh, hoopMesh);
+        playerBoat.add(netGroup);
+
+        playerBoat.position.set(0, 0, 6);
+        scene.add(playerBoat);
+
+        // Target Ring on Water (shows where cursor/click is steering)
+        const targetRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.9, 1.35, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        targetRing.rotation.x = -Math.PI / 2;
+        targetRing.position.set(0, 0.12, 6);
+        scene.add(targetRing);
+
+        // ==========================================
+        // 5. 3D SCENERY (MOVING TREES, BUILDINGS) & FINISH LINE REVOLVING TOWER
+        // ==========================================
+        const sceneryProps = [];
+
+        function createTree(x, z) {
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35, 0.5, 2.6, 7),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+            );
+            trunk.position.y = 1.3;
+            trunk.castShadow = true;
+
+            const leaves1 = new THREE.Mesh(
+                new THREE.ConeGeometry(2.1, 3.4, 8),
+                new THREE.MeshStandardMaterial({ color: 0x22c55e })
+            );
+            leaves1.position.y = 3.5;
+            leaves1.castShadow = true;
+
+            const leaves2 = new THREE.Mesh(
+                new THREE.ConeGeometry(1.5, 2.6, 8),
+                new THREE.MeshStandardMaterial({ color: 0x4ade80 })
+            );
+            leaves2.position.y = 5.0;
+
+            tree.add(trunk, leaves1, leaves2);
+            tree.position.set(x, 2.5, z);
+            scene.add(tree);
+            return tree;
+        }
+
+        function createBuilding(x, z) {
+            const h = 8 + Math.random() * 14;
+            const w = 4.5 + Math.random() * 4;
+            const d = 4.5 + Math.random() * 4;
+            const colors = [0x64748b, 0x475569, 0x94a3b8, 0x0ea5e9];
+            const bld = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    roughness: 0.6
+                })
+            );
+            bld.position.set(x, 2.5 + h / 2, z);
+            bld.castShadow = true;
+            scene.add(bld);
+            return bld;
+        }
+
+        // Populate riverside trees & city skyline that move backwards
+        for (let z = 30; z > -360; z -= 18) {
+            sceneryProps.push(createTree(-RIVER_HALF_WIDTH - 4 - Math.random() * 3, z));
+            sceneryProps.push(createTree(RIVER_HALF_WIDTH + 4 + Math.random() * 3, z - 8));
+            if (Math.abs(z) % 36 < 18) {
+                sceneryProps.push(createBuilding(-RIVER_HALF_WIDTH - 14 - Math.random() * 5, z - 4));
+                sceneryProps.push(createBuilding(RIVER_HALF_WIDTH + 14 + Math.random() * 5, z - 12));
+            }
+        }
+
+        // FINISH LINE & GRAND REVOLVING TOWER AT THE END OF THE RIVER
+        const finishGroup = new THREE.Group();
+
+        // Checkered Finish Line Banner spanning across the river
+        const archPillarGeo = new THREE.CylinderGeometry(0.6, 0.7, 13, 12);
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.3, roughness: 0.3 });
+        const leftPillar = new THREE.Mesh(archPillarGeo, pillarMat);
+        leftPillar.position.set(-RIVER_HALF_WIDTH - 0.5, 6.5, 0);
+        const rightPillar = new THREE.Mesh(archPillarGeo, pillarMat);
+        rightPillar.position.set(RIVER_HALF_WIDTH + 0.5, 6.5, 0);
+        finishGroup.add(leftPillar, rightPillar);
+
+        // Checkered Crossbeam
+        const bannerWidth = (RIVER_HALF_WIDTH + 1) * 2;
+        const segments = 16;
+        const segW = bannerWidth / segments;
+        for (let i = 0; i < segments; i++) {
+            const tile = new THREE.Mesh(
+                new THREE.BoxGeometry(segW, 1.8, 0.8),
+                new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xffffff : 0x0f172a })
+            );
+            tile.position.set(-bannerWidth / 2 + segW * (i + 0.5), 11.8, 0);
+            finishGroup.add(tile);
+        }
+
+        // Floating Finish Line Buoy Line on Water
+        for (let x = -RIVER_HALF_WIDTH + 1; x <= RIVER_HALF_WIDTH - 1; x += 2.2) {
+            const buoy = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 10, 10),
+                new THREE.MeshStandardMaterial({ color: Math.round(x) % 2 === 0 ? 0xef4444 : 0xffffff })
+            );
+            buoy.position.set(x, 0.25, 0);
+            finishGroup.add(buoy);
+        }
+
+        // GRAND REVOLVING TOWER right behind the Finish Line!
+        const towerBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.5, 6.2, 8, 16),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        );
+        towerBase.position.set(0, 4, -22);
+        finishGroup.add(towerBase);
+
+        const towerShaft = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.4, 3.6, 26, 16),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.2, roughness: 0.3 })
+        );
+        towerShaft.position.set(0, 17, -22);
+        finishGroup.add(towerShaft);
+
+        // Revolving Observation Deck & Rotating Rings (spins according to Easy/Medium/Hard speed!)
+        const revolvingDeck = new THREE.Group();
+        revolvingDeck.position.set(0, 26, -22);
+
+        const podMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(6.8, 5.2, 4.2, 16),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.35 })
+        );
+        revolvingDeck.add(podMesh);
+
+        // Glowing Revolving Ring & Turret Fins so rotation is super clear & exciting
+        const spinRing = new THREE.Mesh(
+            new THREE.TorusGeometry(8.2, 0.45, 10, 28),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.4 })
+        );
+        spinRing.rotation.x = Math.PI / 2;
+        revolvingDeck.add(spinRing);
+
+        for (let a = 0; a < 6; a++) {
+            const angle = (a / 6) * Math.PI * 2;
+            const fin = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 3.5, 2.4),
+                new THREE.MeshStandardMaterial({ color: a % 2 === 0 ? 0x34d399 : 0xf59e0b })
+            );
+            fin.position.set(Math.cos(angle) * 7.8, 0.5, Math.sin(angle) * 7.8);
+            fin.rotation.y = -angle;
+            revolvingDeck.add(fin);
+        }
+
+        // Top Spire & Beacon
+        const spire = new THREE.Mesh(
+            new THREE.ConeGeometry(1.4, 9, 12),
+            new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.4 })
+        );
+        spire.position.y = 6.5;
+        revolvingDeck.add(spire);
+
+        finishGroup.add(revolvingDeck);
+        finishGroup.position.z = -COURSE_LENGTH;
+        scene.add(finishGroup);
+
+        // ==========================================
+        // 6. 3D FLOATING TRASH & WILDLIFE ENTITIES
+        // ==========================================
+        let activeEntities = []; // { mesh, type, bobPhase, badgeEl }
+        let floatingPopups = []; // { el, worldPos, life }
+
+        function buildEntityMesh(itemType) {
+            const group = new THREE.Group();
+
+            // Glowing base ring on water (Amber for Trash, Sky Blue for Wildlife)
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(1.15, 1.5, 20),
+                new THREE.MeshBasicMaterial({
+                    color: itemType.isTrash ? 0xfbbf24 : 0x38bdf8,
+                    side: THREE.DoubleSide
+                })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.08;
+            group.add(ring);
+
+            if (itemType.id === 'bottle') {
+                const bottle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.42, 0.45, 1.5, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+                );
+                bottle.rotation.z = Math.PI / 2.4;
+                bottle.position.y = 0.55;
+                const cap = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.2, 0.2, 0.3, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xef4444 })
+                );
+                cap.rotation.z = Math.PI / 2.4;
+                cap.position.set(-0.75, 0.75, 0);
+                group.add(bottle, cap);
+            } else if (itemType.id === 'can') {
+                const can = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.45, 0.45, 1.0, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.6, roughness: 0.3 })
+                );
+                can.rotation.x = Math.PI / 3;
+                can.position.y = 0.5;
+                group.add(can);
+            } else if (itemType.id === 'bag') {
+                const bag = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.75, 0),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+                );
+                bag.position.y = 0.65;
+                group.add(bag);
+            } else if (itemType.id === 'hyacinth') {
+                for (let k = 0; k < 5; k++) {
+                    const pad = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.55, 8, 6),
+                        new THREE.MeshStandardMaterial({ color: 0x16a34a })
+                    );
+                    pad.scale.y = 0.35;
+                    pad.position.set(Math.cos(k * 1.2) * 0.55, 0.3, Math.sin(k * 1.2) * 0.55);
+                    group.add(pad);
+                }
+                const flower = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.28, 0.6, 6),
+                    new THREE.MeshStandardMaterial({ color: 0xc084fc })
+                );
+                flower.position.y = 0.65;
+                group.add(flower);
+            } else if (itemType.id === 'oil') {
+                const drum = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.68, 0.68, 1.45, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+                );
+                drum.rotation.z = Math.PI / 3;
+                drum.position.y = 0.65;
+                const stripe = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.71, 0.71, 0.35, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+                );
+                stripe.rotation.z = Math.PI / 3;
+                stripe.position.y = 0.65;
+                group.add(drum, stripe);
+            } else if (itemType.id === 'bangus') {
+                // Swimming Bangus Fish
+                const fishBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.65, 12, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, metalness: 0.4, roughness: 0.2 })
+                );
+                fishBody.scale.set(1.6, 0.7, 0.55);
+                fishBody.position.y = 0.55;
+                const tail = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.45, 0.7, 4),
+                    new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+                );
+                tail.rotation.z = -Math.PI / 2;
+                tail.position.set(-1.1, 0.55, 0);
+                group.add(fishBody, tail);
+            } else {
+                // River Duck
+                const duckBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.65, 10, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a })
+                );
+                duckBody.scale.set(1.25, 0.85, 0.9);
+                duckBody.position.y = 0.55;
+                const duckHead = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.38, 10, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xfde047 })
+                );
+                duckHead.position.set(0.55, 1.15, 0);
+                const beak = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.18, 0.45, 6),
+                    new THREE.MeshStandardMaterial({ color: 0xf97316 })
+                );
+                beak.rotation.z = -Math.PI / 2;
+                beak.position.set(0.95, 1.12, 0);
+                group.add(duckBody, duckHead, beak);
+            }
+
+            return group;
+        }
+
+        function spawnEntity() {
+            // Stop spawning right near the finish line so the Revolving Tower approach is clear
+            if (state.distanceTraveled > COURSE_LENGTH - 75) return;
+
+            const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+            const pool = ITEM_TYPES.map(t => ({
+                t,
+                w: t.isTrash ? t.weight : t.weight * diff.wildlifeMultiplier
+            }));
+            const totalW = pool.reduce((acc, p) => acc + p.w, 0);
+            let roll = Math.random() * totalW;
+            let chosen = pool[0].t;
+            for (const p of pool) {
+                roll -= p.w;
+                if (roll <= 0) {
+                    chosen = p.t;
+                    break;
+                }
+            }
+
+            const mesh = buildEntityMesh(chosen);
+            const x = (Math.random() * 2 - 1) * (RIVER_HALF_WIDTH - 2.4);
+            const z = -115 - Math.random() * 35;
+            mesh.position.set(x, 0, z);
+            scene.add(mesh);
+
+            const badgeEl = document.createElement('div');
+            badgeEl.className = `item-badge ${chosen.isTrash ? 'badge-trash' : 'badge-wildlife'}`;
+            badgeEl.textContent = chosen.label;
+            labelsLayer.appendChild(badgeEl);
+
+            activeEntities.push({
+                mesh,
+                type: chosen,
+                bobPhase: Math.random() * Math.PI * 2,
+                badgeEl
+            });
+        }
+
+        function spawn3DPopup(text, worldPos, color = '#34d399') {
+            const el = document.createElement('div');
+            el.className = 'floating-popup';
+            el.style.color = color;
+            el.textContent = text;
+            labelsLayer.appendChild(el);
+            floatingPopups.push({
+                el,
+                worldPos: worldPos.clone(),
+                life: 1.0
+            });
+        }
+
+        function clearAllEntities() {
+            activeEntities.forEach(ent => {
+                scene.remove(ent.mesh);
+                if (ent.badgeEl && ent.badgeEl.parentNode) ent.badgeEl.parentNode.removeChild(ent.badgeEl);
+            });
+            activeEntities = [];
+
+            floatingPopups.forEach(p => {
+                if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
+            });
+            floatingPopups = [];
+        }
+
+        // ==========================================
+        // 7. POINTER RAYCASTING, INPUTS & CAMERA CONTROL
+        // ==========================================
+        const raycaster = new THREE.Raycaster();
+        const mouseNDC = new THREE.Vector2();
+        const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const intersectPoint = new THREE.Vector3();
+
+        const boatControl = {
+            targetX: 0,
+            targetZ: 6,
+            lockedEntity: null,
+            hoveredEntity: null,
+            netSwing: 0
+        };
+
+        const keys = {
+            ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+            KeyW: false, KeyS: false, KeyA: false, KeyD: false
+        };
+
+        function updatePointerRay(clientX, clientY, isClick = false) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouseNDC, camera);
+
+            // Check if hovering or clicking on any 3D floating trash or wildlife
+            let foundEntity = null;
+            for (const ent of activeEntities) {
+                const hits = raycaster.intersectObjects(ent.mesh.children, true);
+                if (hits.length > 0) {
+                    foundEntity = ent;
+                    break;
+                }
+            }
+            boatControl.hoveredEntity = foundEntity;
+
+            // Update cursor tooltip
+            if (foundEntity && state.running && !state.paused) {
+                cursorTooltip.classList.remove('hidden');
+                cursorTooltip.style.left = `${clientX - rect.left}px`;
+                cursorTooltip.style.top = `${clientY - rect.top - 14}px`;
+                if (foundEntity.type.isTrash) {
+                    cursorTooltip.textContent = `🎯 Scoop ${foundEntity.type.label} (+${foundEntity.type.points})`;
+                    cursorTooltip.style.borderColor = '#34d399';
+                } else {
+                    cursorTooltip.textContent = `👋 Click to Shoo ${foundEntity.type.label}!`;
+                    cursorTooltip.style.borderColor = '#38bdf8';
+                }
+            } else {
+                cursorTooltip.classList.add('hidden');
+            }
+
+            if (!state.running || state.paused) return;
+
+            if (isClick && foundEntity) {
+                if (foundEntity.type.isTrash) {
+                    boatControl.lockedEntity = foundEntity;
+                    spawn3DPopup('Target Locked! 🎯', foundEntity.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '#34d399');
+                } else {
+                    // Gently shoo wildlife sideways out of harm's way
+                    const pushDir = foundEntity.mesh.position.x < 0 ? 1 : -1;
+                    foundEntity.mesh.position.x = Math.max(
+                        -RIVER_HALF_WIDTH + 2,
+                        Math.min(RIVER_HALF_WIDTH - 2, foundEntity.mesh.position.x + pushDir * 4.5)
+                    );
+                    spawn3DPopup('Safe Swim! 🐟', foundEntity.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '#38bdf8');
+                }
+                return;
+            }
+
+            // Intersect river water plane to steer the 3D Eco-Bangka smoothly
+            if (raycaster.ray.intersectPlane(waterPlane, intersectPoint)) {
+                if (isClick) boatControl.lockedEntity = null;
+                if (!boatControl.lockedEntity) {
+                    boatControl.targetX = Math.max(-RIVER_HALF_WIDTH + 2.5, Math.min(RIVER_HALF_WIDTH - 2.5, intersectPoint.x));
+                    boatControl.targetZ = Math.max(-14, Math.min(11, intersectPoint.z));
+                }
+            }
+        }
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            updatePointerRay(e.clientX, e.clientY, false);
+        });
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            updatePointerRay(e.clientX, e.clientY, true);
+        });
+
+        renderer.domElement.addEventListener('pointerleave', () => {
+            cursorTooltip.classList.add('hidden');
+            boatControl.hoveredEntity = null;
+        });
+
+        // ==========================================
+        // 8. MAIN 3D SIMULATION & HUD UPDATE
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('trash-display').textContent = state.trashCollected;
+
+            const clampedHealth = Math.max(0, Math.min(100, Math.round(state.riverHealth)));
+            document.getElementById('health-text').textContent = `${clampedHealth}%`;
+            document.getElementById('health-bar').style.width = `${clampedHealth}%`;
+
+            const pct = Math.max(0, Math.min(100, Math.round((state.distanceTraveled / COURSE_LENGTH) * 100)));
+            document.getElementById('progress-text').textContent = `${pct}%`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        function updateSimulation(dt, elapsed) {
+            const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+
+            // Always spin the Revolving Tower at the end of the river (speed depends on Easy / Medium / Hard!)
+            revolvingDeck.rotation.y += diff.towerSpinSpeed * dt;
+
+            // Animate subtle 3D water waves
+            const posAttr = waterGeo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const vx = posAttr.getX(i);
+                const vz = posAttr.getZ(i);
+                posAttr.setY(i, Math.sin(vx * 0.4 + vz * 0.25 + elapsed * 3.2) * 0.14);
+            }
+            posAttr.needsUpdate = true;
+
+            if (!state.running || state.paused) return;
+
+            // Advance along the Pasig River toward the Finish Line & Revolving Tower
+            const forwardSpeed = diff.courseSpeed;
+            state.distanceTraveled += forwardSpeed * dt;
+
+            // Move riverside trees & skyline buildings backwards
+            sceneryProps.forEach(prop => {
+                prop.position.z += forwardSpeed * dt;
+                if (prop.position.z > 45) {
+                    prop.position.z -= 390;
+                }
+            });
+
+            // Move Finish Line & Revolving Tower closer as distance increases
+            const remainingDist = COURSE_LENGTH - state.distanceTraveled;
+            finishGroup.position.z = playerBoat.position.z - remainingDist;
+
+            // Check Finish Line Crossing!
+            if (remainingDist <= 0) {
+                updateHUD();
+                endGame();
+                return;
+            }
+
+            // Boat Steering (Keyboard / D-Pad overrides pointer target)
+            let moveX = 0;
+            let moveZ = 0;
+            if (keys.ArrowLeft || keys.KeyA) moveX -= 1;
+            if (keys.ArrowRight || keys.KeyD) moveX += 1;
+            if (keys.ArrowUp || keys.KeyW) moveZ -= 1;
+            if (keys.ArrowDown || keys.KeyS) moveZ += 1;
+
+            if (moveX !== 0 || moveZ !== 0) {
+                boatControl.lockedEntity = null;
+                const len = Math.hypot(moveX, moveY = moveZ);
+                playerBoat.position.x += (moveX / len) * diff.boatLateralSpeed * dt;
+                playerBoat.position.z += (moveZ / len) * (diff.boatLateralSpeed * 0.8) * dt;
+                boatControl.targetX = playerBoat.position.x;
+                boatControl.targetZ = playerBoat.position.z;
+                playerBoat.rotation.y = -(moveX / len) * 0.28;
+            } else {
+                if (boatControl.lockedEntity && activeEntities.includes(boatControl.lockedEntity)) {
+                    boatControl.targetX = boatControl.lockedEntity.mesh.position.x;
+                    boatControl.targetZ = Math.max(-14, Math.min(11, boatControl.lockedEntity.mesh.position.z));
+                } else {
+                    boatControl.lockedEntity = null;
+                }
+
+                const dx = boatControl.targetX - playerBoat.position.x;
+                const dz = boatControl.targetZ - playerBoat.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist > 0.25) {
+                    playerBoat.position.x += (dx / dist) * Math.min(dist, diff.boatLateralSpeed * dt);
+                    playerBoat.position.z += (dz / dist) * Math.min(dist, diff.boatLateralSpeed * 0.85 * dt);
+                    playerBoat.rotation.y = -(dx / Math.max(2, dist)) * 0.32;
+                } else {
+                    playerBoat.rotation.y *= 0.85;
+                }
+            }
+
+            // Clamp Boat within the 3D Pasig River
+            playerBoat.position.x = Math.max(-RIVER_HALF_WIDTH + 2.4, Math.min(RIVER_HALF_WIDTH - 2.4, playerBoat.position.x));
+            playerBoat.position.z = Math.max(-14, Math.min(11, playerBoat.position.z));
+            playerBoat.position.y = Math.sin(elapsed * 5) * 0.08;
+
+            // Update 3D Target Ring on water
+            targetRing.position.x = boatControl.targetX;
+            targetRing.position.z = boatControl.targetZ;
+            targetRing.rotation.z = elapsed * 2;
+
+            // Animate Scoop Net
+            if (boatControl.netSwing > 0) {
+                boatControl.netSwing = Math.max(0, boatControl.netSwing - dt * 4);
+                netGroup.rotation.x = Math.sin(boatControl.netSwing * Math.PI) * 0.6;
+            }
+
+            // Dynamic Water Color based on River Health
+            const hRatio = Math.max(0, Math.min(1, state.riverHealth / 100));
+            waterMat.color.setRGB(
+                0.06 * (1 - hRatio) + 0.01 * hRatio,
+                0.36 * (1 - hRatio) + 0.52 * hRatio,
+                0.34 * (1 - hRatio) + 0.78 * hRatio
+            );
+
+            // Spawn new 3D trash & wildlife
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+                spawnEntity();
+                state.spawnTimer = diff.spawnInterval * (0.75 + Math.random() * 0.5);
+            }
+
+            // Update floating entities & check 3D collisions
+            for (let i = activeEntities.length - 1; i >= 0; i--) {
+                const ent = activeEntities[i];
+                ent.mesh.position.z += (forwardSpeed * 0.92) * dt;
+                ent.bobPhase += dt * 3;
+                ent.mesh.position.y = Math.sin(ent.bobPhase) * 0.14;
+                if (ent.type.isTrash) {
+                    ent.mesh.rotation.y += dt * 1.1;
+                } else {
+                    ent.mesh.position.x += Math.sin(ent.bobPhase * 0.7) * 1.5 * dt;
+                }
+
+                const distToBoat = Math.hypot(
+                    playerBoat.position.x - ent.mesh.position.x,
+                    playerBoat.position.z - ent.mesh.position.z
+                );
+
+                if (distToBoat < 2.45) {
+                    const popupPos = ent.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+                    if (ent.type.isTrash) {
+                        state.score += ent.type.points;
+                        state.trashCollected += 1;
+                        state.riverHealth = Math.min(100, state.riverHealth + ent.type.healthDelta);
+                        boatControl.netSwing = 1;
+                        sfx.playCollect(ent.type.points >= 20);
+                        spawn3DPopup(`+${ent.type.points} pts!`, popupPos, '#34d399');
+                    } else {
+                        state.score = Math.max(0, state.score + ent.type.points);
+                        state.riverHealth = Math.max(10, state.riverHealth + ent.type.healthDelta);
+                        sfx.playPenalty();
+                        spawn3DPopup(`${ent.type.points} Watch out!`, popupPos, '#f87171');
+                    }
+
+                    if (boatControl.lockedEntity === ent) boatControl.lockedEntity = null;
+                    scene.remove(ent.mesh);
+                    if (ent.badgeEl.parentNode) ent.badgeEl.parentNode.removeChild(ent.badgeEl);
+                    activeEntities.splice(i, 1);
+                    continue;
+                }
+
+                if (ent.mesh.position.z > 24) {
+                    if (boatControl.lockedEntity === ent) boatControl.lockedEntity = null;
+                    scene.remove(ent.mesh);
+                    if (ent.badgeEl.parentNode) ent.badgeEl.parentNode.removeChild(ent.badgeEl);
+                    activeEntities.splice(i, 1);
+                }
+            }
+
+            // Update Camera Position based on selected Camera Angle
+            if (state.cameraMode === 0) {
+                // Chase Camera
+                camera.position.lerp(new THREE.Vector3(playerBoat.position.x * 0.45, 13.5, 22), 0.1);
+                camera.lookAt(playerBoat.position.x * 0.3, 1.5, -14);
+            } else if (state.cameraMode === 1) {
+                // High Bird's-Eye Overview
+                camera.position.lerp(new THREE.Vector3(0, 27, 18), 0.1);
+                camera.lookAt(0, 0, -12);
+            } else {
+                // Low Hero Action Angle (great view of the Revolving Tower!)
+                camera.position.lerp(new THREE.Vector3(playerBoat.position.x * 0.6, 8.2, 18.5), 0.1);
+                camera.lookAt(playerBoat.position.x * 0.4, 4.5, -25);
+            }
+
+            updateHUD();
+        }
+
+        // Project 3D world coordinates onto the 2D HUD layer for clear TRASH / FISH badges
+        function updateProjectedLabels(dt) {
+            const w = renderer.domElement.clientWidth;
+            const h = renderer.domElement.clientHeight;
+            const tempV = new THREE.Vector3();
+
+            activeEntities.forEach(ent => {
+                tempV.copy(ent.mesh.position);
+                tempV.y += 1.65;
+                tempV.project(camera);
+
+                if (tempV.z > 1 || tempV.z < -1) {
+                    ent.badgeEl.style.display = 'none';
+                } else {
+                    const sx = (tempV.x * 0.5 + 0.5) * w;
+                    const sy = (-tempV.y * 0.5 + 0.5) * h;
+                    ent.badgeEl.style.display = 'block';
+                    ent.badgeEl.style.left = `${sx}px`;
+                    ent.badgeEl.style.top = `${sy}px`;
+                }
+            });
+
+            for (let i = floatingPopups.length - 1; i >= 0; i--) {
+                const p = floatingPopups[i];
+                p.life -= dt * 1.1;
+                p.worldPos.y += dt * 2.8;
+
+                if (p.life <= 0) {
+                    if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+                    floatingPopups.splice(i, 1);
+                    continue;
+                }
+
+                tempV.copy(p.worldPos).project(camera);
+                const sx = (tempV.x * 0.5 + 0.5) * w;
+                const sy = (-tempV.y * 0.5 + 0.5) * h;
+                p.el.style.left = `${sx}px`;
+                p.el.style.top = `${sy}px`;
+                p.el.style.opacity = Math.max(0, p.life);
+            }
+        }
+
+        function animate(timestamp) {
+            if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+            state.lastTimestamp = timestamp;
+            const elapsed = timestamp * 0.001;
+
+            updateSimulation(dt, elapsed);
+            renderer.render(scene, camera);
+            updateProjectedLabels(dt);
+
+            requestAnimationFrame(animate);
+        }
+
+        // ==========================================
+        // 9. MISSION LIFECYCLE & UI EVENT HANDLERS
+        // ==========================================
+        function startGame() {
+            sfx.init();
+            if (sfx.musicEnabled) sfx.startMusic();
+
+            clearAllEntities();
+
+            const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+            playerBoat.position.set(0, 0, 6);
+            playerBoat.rotation.set(0, 0, 0);
+            boatControl.targetX = 0;
+            boatControl.targetZ = 6;
+            boatControl.lockedEntity = null;
+
+            state.score = 0;
+            state.trashCollected = 0;
+            state.riverHealth = 40;
+            state.distanceTraveled = 0;
+            state.spawnTimer = 0.2;
+            state.running = true;
+            state.paused = false;
+            state.lastTimestamp = performance.now();
+
+            finishGroup.position.z = -COURSE_LENGTH;
+
+            document.getElementById('hud-diff-label').textContent = diff.label;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('instructions-screen').classList.add('hidden');
+            document.getElementById('cheer-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+
+            const pauseBtn = document.getElementById('pause-btn');
+            pauseBtn.classList.remove('hidden');
+            pauseBtn.classList.add('flex');
+            document.getElementById('pause-icon').textContent = '⏸️';
+            document.getElementById('pause-label').textContent = 'Pause';
+
+            updateHUD();
+        }
+
+        function endGame() {
+            state.running = false;
+            state.paused = false;
+            cursorTooltip.classList.add('hidden');
+
+            const pauseBtn = document.getElementById('pause-btn');
+            pauseBtn.classList.add('hidden');
+            pauseBtn.classList.remove('flex');
+
+            // Trigger Festive Filipino Crowd Cheer at the Finish Line!
+            const cheerEl = document.getElementById('cheer-screen');
+            cheerEl.classList.remove('hidden');
+            sfx.playFilipinoCrowdCheer();
+
+            document.getElementById('final-score').textContent = state.score;
+            document.getElementById('final-trash').textContent = state.trashCollected;
+            document.getElementById('final-health').textContent = `${Math.round(state.riverHealth)}%`;
+
+            let badge = '🗼';
+            let rank = 'Junior River Steward';
+            if (state.score >= 250) {
+                badge = '👑';
+                rank = 'Legendary Revolving Tower Guardian';
+            } else if (state.score >= 150) {
+                badge = '🏆';
+                rank = 'Pasig River Eco-Hero';
+            } else if (state.score >= 70) {
+                badge = '⭐';
+                rank = 'Clean Water Defender';
+            }
+
+            document.getElementById('badge-icon').textContent = badge;
+            document.getElementById('end-rank').textContent = rank;
+            document.getElementById('eco-fact-text').textContent =
+                ECO_FACTS[Math.floor(Math.random() * ECO_FACTS.length)];
+
+            // Transition from the Crowd Cheer to the Victory Summary Screen
+            setTimeout(() => {
+                cheerEl.classList.add('hidden');
+                sfx.playWin();
+                document.getElementById('end-screen').classList.remove('hidden');
+            }, 1600);
+        }
+
+        // Keyboard Listeners
+        window.addEventListener('keydown', (e) => {
+            if (e.code in keys) {
+                e.preventDefault();
+                keys[e.code] = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code in keys) {
+                keys[e.code] = false;
+            }
+        });
+
+        // Touch D-Pad Listeners
+        function bindDpadButton(btnId, keyCode) {
+            const btn = document.getElementById(btnId);
+            const press = (e) => {
+                e.preventDefault();
+                keys[keyCode] = true;
+                btn.classList.add('active');
+            };
+            const release = (e) => {
+                if (e) e.preventDefault();
+                keys[keyCode] = false;
+                btn.classList.remove('active');
+            };
+            btn.addEventListener('pointerdown', press);
+            btn.addEventListener('pointerup', release);
+            btn.addEventListener('pointerleave', release);
+            btn.addEventListener('pointercancel', release);
+        }
+
+        bindDpadButton('btn-up', 'ArrowUp');
+        bindDpadButton('btn-down', 'ArrowDown');
+        bindDpadButton('btn-left', 'ArrowLeft');
+        bindDpadButton('btn-right', 'ArrowRight');
+
+        // Difficulty Buttons
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedDifficulty = btn.dataset.diff;
+                document.getElementById('hud-diff-label').textContent = DIFFICULTY_SETTINGS[selectedDifficulty].label;
+            });
+        });
+
+        // Start, Instructions, Restart & Audio Buttons
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+        document.getElementById('instructions-start-btn').addEventListener('click', startGame);
+
+        document.getElementById('open-instructions-btn').addEventListener('click', () => {
+            document.getElementById('instructions-screen').classList.remove('hidden');
+            if (sfx.musicEnabled) sfx.startMusic();
+        });
+
+        document.getElementById('close-instructions-btn').addEventListener('click', () => {
+            document.getElementById('instructions-screen').classList.add('hidden');
+        });
+
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('sound-icon').textContent = sfx.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+        });
+
+        document.getElementById('music-toggle-btn').addEventListener('click', () => {
+            sfx.musicEnabled = !sfx.musicEnabled;
+            document.getElementById('music-icon').textContent = sfx.musicEnabled ? '🎵' : '🔇';
+            document.getElementById('music-label').textContent = sfx.musicEnabled ? 'Music: ON' : 'Music: OFF';
+            if (sfx.musicEnabled) sfx.startMusic();
+            else sfx.stopMusic();
+        });
+
+        const CAM_NAMES = ['Cam: Chase', 'Cam: Top', 'Cam: Tower'];
+        document.getElementById('cam-btn').addEventListener('click', () => {
+            state.cameraMode = (state.cameraMode + 1) % CAM_NAMES.length;
+            document.getElementById('cam-label').textContent = CAM_NAMES[state.cameraMode];
+        });
+
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            if (!state.running) return;
+            state.paused = !state.paused;
+            document.getElementById('pause-icon').textContent = state.paused ? '▶️' : '⏸️';
+            document.getElementById('pause-label').textContent = state.paused ? 'Resume' : 'Pause';
+        });
+
+        function handleResize() {
+            const rect = container.getBoundingClientRect();
+            const w = Math.max(320, rect.width);
+            const h = Math.max(200, rect.height);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        window.addEventListener('resize', handleResize);
+
+        window.onload = function () {
+            handleResize();
+            updateHUD();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flowing Market</title>
+    <!-- Google Fonts for a warm, playful storybook aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        :root {
+            --bg-cream: #FFF8EB;
+            --market-amber: #F59E0B;
+            --market-terracotta: #EA580C;
+            --market-teal: #0D9488;
+            --market-green: #16A34A;
+            --market-red: #DC2626;
+            --paper-yellow: #FEF3C7;
+            --paper-border: #D97706;
+            --text-dark: #292524;
+            --text-muted: #57534E;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top, #FDE68A 0%, #FED7AA 50%, #FDBA74 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Main Game Wrapper */
+        .game-wrapper {
+            width: 100%;
+            max-width: 980px;
+            background: var(--bg-cream);
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(120, 53, 15, 0.22), 0 0 0 6px #FFFFFF;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+
+        /* Top HUD Bar */
+        .hud-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+            border: 3px solid #F59E0B;
+            border-radius: 20px;
+            padding: 10px 18px;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-title h1 {
+            font-size: clamp(1.3rem, 3vw, 1.8rem);
+            color: #9A3412;
+            letter-spacing: 0.5px;
+            text-shadow: 1px 1px 0px #FFF;
+        }
+
+        .stats-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .stat-pill {
+            background: #FFFFFF;
+            border: 2px solid #FDBA74;
+            border-radius: 999px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            box-shadow: 0 3px 0 #FDBA74;
+        }
+
+        .stat-score {
+            color: var(--market-green);
+        }
+
+        .mistakes-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mistake-slot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #F5F5F4;
+            border: 2px dashed #A8A29E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .mistake-slot.active {
+            background: #FEE2E2;
+            border: 2px solid var(--market-red);
+            transform: scale(1.15);
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+        }
+
+        /* Main Play Area: Canvas + Mom's Shopping List */
+        .play-area {
+            display: grid;
+            grid-template-columns: 1fr 270px;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 780px) {
+            .play-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Canvas Container */
+        .canvas-frame {
+            position: relative;
+            width: 100%;
+            height: 430px;
+            background: #E0F2FE;
+            border-radius: 22px;
+            border: 4px solid #D97706;
+            overflow: hidden;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        @media (max-width: 600px) {
+            .canvas-frame {
+                height: 360px;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Mom's Shopping List Clipboard */
+        .shopping-clipboard {
+            background: #FFFBEB;
+            border: 3px solid #D97706;
+            border-radius: 22px;
+            padding: 16px 14px 14px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 16px rgba(180, 83, 9, 0.12);
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 31px,
+                #FDE68A 32px
+            );
+        }
+
+        .clipboard-clip {
+            width: 90px;
+            height: 18px;
+            background: linear-gradient(180deg, #9CA3AF 0%, #4B5563 100%);
+            border-radius: 8px;
+            margin: -24px auto 8px;
+            border: 2px solid #374151;
+            box-shadow: 0 3px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .clipboard-header {
+            text-align: center;
+            border-bottom: 2px dashed #D97706;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            background: rgba(255, 251, 235, 0.85);
+            border-radius: 8px;
+        }
+
+        .clipboard-header h2 {
+            font-size: 1.2rem;
+            color: #9A3412;
+        }
+
+        .clipboard-header p {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .shopping-list-items {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            flex: 1;
+            align-content: start;
+            max-height: 290px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        @media (max-width: 780px) {
+            .shopping-list-items {
+                max-height: 210px;
+            }
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #FCD34D;
+            border-radius: 12px;
+            padding: 5px 8px;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .list-item-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .list-item-emoji {
+            font-size: 1.25rem;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+            flex-shrink: 0;
+        }
+
+        .list-item-name {
+            font-weight: 800;
+            font-size: 0.8rem;
+            color: var(--text-dark);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .list-item-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid #D97706;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.78rem;
+            color: transparent;
+            background: #FFF;
+            flex-shrink: 0;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #FCD34D;
+            border-radius: 14px;
+            padding: 8px 12px;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .list-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .list-item-emoji {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+        }
+
+        .list-item-name {
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+
+        .list-item-check {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            border: 2px solid #D97706;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.9rem;
+            color: transparent;
+            background: #FFF;
+        }
+
+        .list-item.bought {
+            background: #DCFCE7;
+            border-color: #22C55E;
+            transform: scale(0.98);
+        }
+
+        .list-item.bought .list-item-name {
+            text-decoration: line-through;
+            color: #15803D;
+        }
+
+        .list-item.bought .list-item-check {
+            background: #22C55E;
+            border-color: #16A34A;
+            color: #FFF;
+        }
+
+        .lesson-badge {
+            margin-top: 10px;
+            background: #FEF3C7;
+            border: 2px solid #F59E0B;
+            border-radius: 12px;
+            padding: 8px;
+            font-size: 0.78rem;
+            text-align: center;
+            color: #92400E;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        /* Controls Bar Outside Canvas */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .game-btn {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 16px;
+            padding: 12px 22px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            color: #FFFFFF;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+
+        .game-btn:active {
+            transform: translateY(4px);
+        }
+
+        .btn-move {
+            background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+            box-shadow: 0 5px 0 #0369A1, 0 8px 14px rgba(2, 132, 199, 0.25);
+            min-width: 110px;
+            padding: 14px 24px;
+            font-size: 1.2rem;
+        }
+
+        .btn-move:active {
+            box-shadow: 0 1px 0 #0369A1;
+        }
+
+        .btn-buy {
+            background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+            box-shadow: 0 5px 0 #15803D, 0 8px 14px rgba(22, 163, 74, 0.3);
+            padding: 14px 28px;
+            font-size: 1.2rem;
+        }
+
+        .btn-buy:active {
+            box-shadow: 0 1px 0 #15803D;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+            box-shadow: 0 4px 0 #B45309;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+        }
+
+        .btn-secondary:active {
+            box-shadow: 0 1px 0 #B45309;
+        }
+
+        /* Overlays / Modals (Start, Game Over, Victory) */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(41, 37, 36, 0.72);
+            backdrop-filter: blur(5px);
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 30;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            background: #FFFBEB;
+            border: 5px solid #F59E0B;
+            border-radius: 26px;
+            max-width: 520px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 22px 20px;
+            text-align: center;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.3);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .mom-note-box {
+            background: #FFFFFF;
+            border: 2px solid #FDBA74;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 14px;
+            text-align: left;
+            box-shadow: 0 4px 10px rgba(180, 83, 9, 0.08);
+        }
+
+        .modal-list-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            list-style: none;
+        }
+
+        .modal-list-pill {
+            background: #FEF3C7;
+            border: 1.5px solid #F59E0B;
+            border-radius: 10px;
+            padding: 5px 8px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #451A03;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rule-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+
+        .lesson-highlight {
+            background: #ECFDF5;
+            border: 2px solid #10B981;
+            color: #065F46;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            margin-bottom: 18px;
+        }
+
+        /* Toast Banner for Instant Feedback */
+        .feedback-banner {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: #FFFFFF;
+            border: 3px solid #F59E0B;
+            border-radius: 999px;
+            padding: 6px 18px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        .feedback-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .feedback-banner.good {
+            border-color: #16A34A;
+            color: #15803D;
+            background: #F0FDF4;
+        }
+
+        .feedback-banner.bad {
+            border-color: #DC2626;
+            color: #B91C1C;
+            background: #FEF2F2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+        <div class="brand-title">
+            <span style="font-size: 1.9rem;">🧺</span>
+            <div>
+                <h1>Flowing Market</h1>
+            </div>
+        </div>
+
+        <div class="stats-group">
+            <div class="stat-pill">
+                <span>⭐ Score:</span>
+                <span id="scoreDisplay" class="stat-score">0</span>
+            </div>
+
+            <div class="stat-pill" title="3 wrong items and you must restart!">
+                <span>❌ Wrong Items:</span>
+                <div class="mistakes-container" id="mistakesContainer">
+                    <div class="mistake-slot" id="mSlot1">✖</div>
+                    <div class="mistake-slot" id="mSlot2">✖</div>
+                    <div class="mistake-slot" id="mSlot3">✖</div>
+                </div>
+            </div>
+
+            <button id="soundToggleBtn" class="game-btn btn-secondary" title="Toggle Sound">
+                🔊 Sound
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="play-area">
+        <!-- Market Canvas -->
+        <div class="canvas-frame" id="canvasContainer">
+            <div id="feedbackBanner" class="feedback-banner">Check Mom's list carefully!</div>
+            <canvas id="marketCanvas"></canvas>
+        </div>
+
+        <!-- Mom's Shopping List Clipboard -->
+        <aside class="shopping-clipboard">
+            <div class="clipboard-clip"></div>
+            <div class="clipboard-header">
+                <h2>📝 Mom's Shopping List</h2>
+                <p id="listProgressSubtitle">Buy all 10 items (0/10)</p>
+            </div>
+
+            <ul class="shopping-list-items" id="shoppingListUI">
+                <!-- Populated dynamically -->
+            </ul>
+
+            <div class="lesson-badge">
+                🌱 <strong>Lesson:</strong> Learning to be independent by buying things responsibly yourself!
+            </div>
+        </aside>
+    </main>
+
+    <!-- Action & Movement Buttons Outside Canvas -->
+    <footer class="controls-bar">
+        <button id="btnLeft" class="game-btn btn-move" aria-label="Move Left">
+            ⬅️ Left
+        </button>
+        <button id="btnBuy" class="game-btn btn-buy" aria-label="Buy Item">
+            🛍️ Buy Item
+        </button>
+        <button id="btnRight" class="game-btn btn-move" aria-label="Move Right">
+            Right ➡️
+        </button>
+        <button id="btnRestartTop" class="game-btn btn-secondary" aria-label="Restart Game">
+            🔄 Restart
+        </button>
+    </footer>
+
+    <!-- Start Screen Modal: Animated Cutscene of Mom Giving the 10-Item Shopping List -->
+    <div id="startModal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 style="margin-bottom: 8px;">Flowing Market</h2>
+            
+            <!-- Animated Scene: Mother hands the 10-item list to the boy, then the boy says "Opo, mama." -->
+            <div class="intro-scene-stage">
+                <div class="intro-canvas-wrap">
+                    <canvas id="introAnimCanvas"></canvas>
+                </div>
+                <div id="convoCaptionBar" class="convo-caption-bar">
+                    👩🏽 Mama: "Anak, here is our shopping list of 10 items..."
+    <!-- Start Screen Modal: Mom Gives the Shopping List First -->
+    <div id="startModal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 style="margin-bottom: 8px;">Flowing Market</h2>
+            <p style="margin-bottom: 12px;">
+                Mom has prepared your shopping list! Help the little boy buy the right items from the market and learn to be independent.
+            </p>
+
+            <div class="mom-note-box">
+                <div style="font-family: 'Fredoka', sans-serif; font-size: 0.92rem; font-weight: 700; color: #9A3412; margin-bottom: 8px; text-align: center;">
+                    📝 Mom's Shopping List:
+                </div>
+                <ul class="modal-list-grid" id="modalShoppingList">
+                    <!-- Populated with the shopping list before game begins -->
+                </ul>
+            </div>
+
+            <div class="rules-box">
+                <div class="rule-row" style="color: #15803D;">
+                    <span>✅</span>
+                    <span>Buy an item on Mom's list: <strong>+2 POINTS</strong></span>
+                </div>
+                <div class="rule-row" style="color: #B45309;">
+                    <span>⚠️</span>
+                    <span>Buy 1 wrong item: Drop it &amp; <strong>-1 POINT</strong></span>
+                </div>
+                <div class="rule-row" style="color: #B91C1C;">
+                    <span>🚫</span>
+                    <span>Buy 3 wrong items: <strong>Restart the game</strong></span>
+                </div>
+            </div>
+            <div class="lesson-highlight">
+                💡 Lesson: Learning to be independent by buying things yourself!
+            </div>
+            <button id="startGameBtn" class="game-btn btn-buy" style="width: 100%; font-size: 1.2rem;">
+                🛒 Start Shopping
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="endModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-icon" id="endModalIcon">🎉</div>
+            <h2 id="endModalTitle">Great Job!</h2>
+            <p id="endModalMessage">You bought everything on Mom's list!</p>
+            <div class="rules-box" style="text-align: center; align-items: center;">
+                <div style="font-size: 1.2rem; font-weight: 800; color: #9A3412;">
+                    Final Score: <span id="finalScoreText">0</span> Points
+                </div>
+                <div id="endStatsDetail" style="font-size: 0.9rem; color: #57534E;">
+                    Items Collected: 5/5 | Wrong Picks: 0/3
+                </div>
+            </div>
+            <div class="lesson-highlight" id="endLessonBox">
+                🌟 Lesson Learned: Checking your list carefully and making smart choices helps you become independent!
+            </div>
+            <button id="playAgainBtn" class="game-btn btn-buy" style="width: 100%; font-size: 1.2rem;">
+                🔄 Play Again
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * FLOWING MARKET
+ * A game about a little boy learning independence by shopping from his mother's list.
+ * Rules:
+ * - Buy item on Mom's list: +2 POINTS
+ * - Buy 1 wrong item: Drop item and -1 POINT
+ * - Buy 3 wrong items: Restart the game
+ */
+
+// Complete catalog of market goods (16 items so 10 are on the list and 6 are distractors)
+const MARKET_CATALOG = [
+// ... existing code ... -->
+// Show temporary banner message
+let bannerTimeout = null;
+function showBanner(text, type = 'neutral') {
+    feedbackBanner.textContent = text;
+    feedbackBanner.className = 'feedback-banner show ' + type;
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+        feedbackBanner.classList.remove('show');
+    }, 1800);
+}
+
+// Generate Mom's Shopping List (10 items) and display it in both the intro modal and clipboard
+// ... existing code ... -->
+function openMomListModal() {
+    gameState.isRunning = false;
+    generateShoppingList();
+    endModal.classList.add('hidden');
+    startModal.classList.remove('hidden');
+}
+
+startGameBtn.addEventListener('click', () => startNewGame(true));
+document.getElementById('playAgainBtn').addEventListener('click', openMomListModal);
+document.getElementById('btnRestartTop').addEventListener('click', openMomListModal);
+
+document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+    gameState.soundEnabled = !gameState.soundEnabled;
+    e.currentTarget.textContent = gameState.soundEnabled ? '🔊 Sound' : '🔇 Muted';
+});
+// ... existing code ... -->

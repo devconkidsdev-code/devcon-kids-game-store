@@ -1,0 +1,2840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balete &amp; Breeze: Tales of Maybunga</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #16281c;
+      color: #f8f5ec;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #284b31 0%, #15261a 100%);
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass-panel {
+      background: rgba(20, 38, 25, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 226, 158, 0.24);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .warm-btn {
+      transition: transform 0.14s ease, filter 0.14s ease, background-color 0.14s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .warm-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .warm-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .tool-active {
+      background: linear-gradient(135deg, #d9822b 0%, #b45d18 100%) !important;
+      border-color: #ffe39f !important;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(217, 130, 43, 0.45);
+    }
+
+    .seed-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fff29c, #e39b18 70%, #8c5200 100%);
+      border: 1px solid rgba(255, 248, 210, 0.75);
+      box-shadow: 0 0 8px rgba(255, 214, 92, 0.55);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 224, 158, 0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Fullscreen Three.js 3D Viewport -->
+    <div id="canvas-container" aria-label="3D Maybunga Rainforest Park Viewport"></div>
+
+    <!-- Top HUD Bar -->
+    <header class="pointer-events-none absolute top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col gap-1 max-w-full sm:max-w-md">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="level-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold tracking-wide bg-amber-500/25 text-amber-200 border border-amber-300/40">
+            Level 1/5
+          </span>
+          <h1 id="zone-title" class="text-sm sm:text-base font-bold text-amber-50 truncate">
+            Sunlit Entrance &amp; Picnic Grove
+          </h1>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-xs text-emerald-100/90">
+          <span id="objective-text">Restored: 0/4 habitat tasks</span>
+          <span id="breeze-indicator" class="px-2 py-0.5 rounded-lg bg-emerald-950/70 text-emerald-200 font-semibold border border-emerald-400/20">
+            Breeze: Calm
+          </span>
+        </div>
+        <div class="flex items-center gap-2 pt-0.5">
+          <span class="text-[11px] uppercase tracking-wider text-amber-200/80 font-semibold">Seed Notes:</span>
+          <div class="flex items-center gap-1.5">
+            <span id="seed-dot-1" class="seed-dot" style="opacity:0.3" title="Seed Note 1"></span>
+            <span id="seed-dot-2" class="seed-dot" style="opacity:0.3" title="Seed Note 2"></span>
+            <span id="seed-dot-3" class="seed-dot" style="opacity:0.3" title="Seed Note 3"></span>
+            <span id="seed-dot-4" class="seed-dot" style="opacity:0.3" title="Seed Note 4"></span>
+            <span id="seed-dot-5" class="seed-dot" style="opacity:0.3" title="Seed Note 5"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="pointer-events-auto flex items-center gap-2 flex-wrap">
+        <button id="btn-journal" class="warm-btn glass-panel rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-amber-100 flex items-center gap-1.5">
+          <span>📖</span>
+          <span>Journal</span>
+        </button>
+        <button id="btn-voice-toggle" class="warm-btn glass-panel rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-100 flex items-center gap-1.5" title="Toggle Spoken Character Voices">
+          <span id="voice-icon">🔊</span>
+          <span id="voice-label" class="hidden sm:inline">Voice On</span>
+        </button>
+        <button id="btn-audio-toggle" class="warm-btn glass-panel rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-100 flex items-center gap-1.5" title="Toggle Ambient Sound">
+          <span id="audio-icon">🎵</span>
+          <span id="audio-label" class="hidden sm:inline">Sound On</span>
+        </button>
+        <button id="btn-help" class="warm-btn glass-panel rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-amber-100">
+          <span>?</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast / Status Banner -->
+    <div id="status-toast" class="pointer-events-none hidden absolute top-24 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-2.5 text-center text-xs sm:text-sm font-semibold text-amber-100 max-w-md w-[90%]">
+      Welcome to Maybunga Rainforest Park!
+    </div>
+
+    <!-- Bottom Eco-Toolkit & Interact Bar -->
+    <footer class="pointer-events-none absolute bottom-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+      <!-- Touch D-Pad for Mobile / Tablet -->
+      <div class="pointer-events-auto grid grid-cols-3 gap-1.5 sm:hidden glass-panel p-2 rounded-2xl">
+        <div></div>
+        <button id="touch-up" class="warm-btn w-11 h-11 rounded-xl bg-emerald-900/90 border border-amber-200/30 font-bold text-amber-100 flex items-center justify-center">▲</button>
+        <div></div>
+        <button id="touch-left" class="warm-btn w-11 h-11 rounded-xl bg-emerald-900/90 border border-amber-200/30 font-bold text-amber-100 flex items-center justify-center">◀</button>
+        <button id="touch-down" class="warm-btn w-11 h-11 rounded-xl bg-emerald-900/90 border border-amber-200/30 font-bold text-amber-100 flex items-center justify-center">▼</button>
+        <button id="touch-right" class="warm-btn w-11 h-11 rounded-xl bg-emerald-900/90 border border-amber-200/30 font-bold text-amber-100 flex items-center justify-center">▶</button>
+      </div>
+
+      <!-- 4-Tool Eco-Toolkit Hotbar -->
+      <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 mx-auto">
+        <button data-tool="gather" class="tool-btn tool-active warm-btn rounded-xl px-2.5 sm:px-3.5 py-2 bg-emerald-950/80 border border-amber-200/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-50">
+          <span>🧺</span>
+          <span>1. Gather</span>
+        </button>
+        <button data-tool="water" class="tool-btn warm-btn rounded-xl px-2.5 sm:px-3.5 py-2 bg-emerald-950/80 border border-amber-200/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-50">
+          <span>🚿</span>
+          <span>2. Water</span>
+        </button>
+        <button data-tool="observe" class="tool-btn warm-btn rounded-xl px-2.5 sm:px-3.5 py-2 bg-emerald-950/80 border border-amber-200/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-50">
+          <span>🔍</span>
+          <span>3. Observe</span>
+        </button>
+        <button data-tool="whistle" class="tool-btn warm-btn rounded-xl px-2.5 sm:px-3.5 py-2 bg-emerald-950/80 border border-amber-200/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-50">
+          <span>🪈</span>
+          <span>4. Whistle</span>
+        </button>
+      </div>
+
+      <!-- Interact / Action Button -->
+      <button id="btn-interact" class="pointer-events-auto warm-btn rounded-2xl px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 border border-amber-200/60 text-xs sm:text-sm font-extrabold text-stone-950 flex items-center gap-1.5">
+        <span>✨</span>
+        <span>Interact (Space)</span>
+      </button>
+    </footer>
+
+    <!-- Dialogue Overlay -->
+    <div id="dialogue-overlay" class="hidden absolute bottom-24 sm:bottom-20 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-2xl glass-panel rounded-2xl p-4 sm:p-5 border-2 border-amber-300/40">
+      <div class="flex items-start gap-3 sm:gap-4">
+        <div id="dialogue-avatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-900/90 border border-amber-300/40 flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+          🌿
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 id="dialogue-speaker" class="text-sm sm:text-base font-extrabold text-amber-200">Kuya Nestor</h2>
+              <p id="dialogue-role" class="text-[11px] text-emerald-200/80 font-medium">Head Park Caretaker</p>
+            </div>
+            <button id="btn-replay-voice" class="warm-btn rounded-xl px-2.5 py-1 bg-emerald-800/80 hover:bg-emerald-700/80 border border-amber-200/30 text-xs font-bold text-amber-100 flex items-center gap-1">
+              <span>🔊</span>
+              <span>Speak</span>
+            </button>
+          </div>
+          <p id="dialogue-text" class="mt-2 text-xs sm:text-sm leading-relaxed text-amber-50/95">
+            Welcome to Maybunga Rainforest Park!
+          </p>
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <span id="voice-status" class="text-[11px] text-emerald-200/75 italic">Voice ready</span>
+            <button id="btn-next-dialogue" class="warm-btn rounded-xl px-4 py-1.5 bg-amber-400 text-stone-950 font-extrabold text-xs sm:text-sm">
+              Continue ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level 4 Mushroom House Mini-Puzzle Modal -->
+    <div id="mushroom-modal" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 border border-amber-300/40">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-extrabold text-amber-200">🍄 Modular Mushroom Chamber</h2>
+          <button id="close-mushroom-modal" class="warm-btn rounded-xl px-2.5 py-1 bg-emerald-900 text-amber-100 text-xs font-bold">✕</button>
+        </div>
+        <p class="mt-1.5 text-xs sm:text-sm text-emerald-100/90">
+          Oyster mushrooms thrive around <strong>80% Humidity</strong> and <strong>65% Airflow</strong> so fungi recycle rice hulls and wood chips cleanly.
+        </p>
+
+        <div class="mt-4 space-y-4">
+          <div class="bg-emerald-950/70 rounded-2xl p-3 border border-emerald-400/20">
+            <div class="flex justify-between text-xs font-bold text-amber-100 mb-1.5">
+              <span>💧 Mist &amp; Humidity</span>
+              <span id="humidity-val">40%</span>
+            </div>
+            <input id="humidity-slider" type="range" min="10" max="100" value="40" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+
+          <div class="bg-emerald-950/70 rounded-2xl p-3 border border-emerald-400/20">
+            <div class="flex justify-between text-xs font-bold text-amber-100 mb-1.5">
+              <span>🍃 Gentle Airflow</span>
+              <span id="airflow-val">25%</span>
+            </div>
+            <input id="airflow-slider" type="range" min="10" max="100" value="25" class="w-full accent-emerald-400 cursor-pointer" />
+          </div>
+
+          <div id="mushroom-feedback" class="text-xs font-semibold text-amber-200 bg-amber-500/10 border border-amber-300/25 rounded-xl p-2.5">
+            Adjust mist and airflow, then press Stabilize Chamber.
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+          <button id="btn-stabilize-mushroom" class="warm-btn rounded-xl px-4 py-2 bg-amber-400 text-stone-950 font-extrabold text-xs sm:text-sm">
+            Stabilize Chamber
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level 5 Balete Wind-Chime Rhythm Modal -->
+    <div id="chime-modal" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 border border-amber-300/40">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-extrabold text-amber-200">🔔 Balete Canopy Wind-Chimes</h2>
+          <button id="close-chime-modal" class="warm-btn rounded-xl px-2.5 py-1 bg-emerald-900 text-amber-100 text-xs font-bold">✕</button>
+        </div>
+        <p class="mt-1.5 text-xs sm:text-sm text-emerald-100/90">
+          Listen to Silay's breeze melody, then tap the matching chime stones in order to awaken the 70-Year-Old Heritage Balete lanterns!
+        </p>
+
+        <div class="mt-3 flex items-center justify-between gap-2 bg-emerald-950/70 rounded-2xl px-3.5 py-2.5 border border-amber-200/20">
+          <span id="chime-status" class="text-xs font-bold text-amber-200">Pattern Ready</span>
+          <button id="btn-play-chime-pattern" class="warm-btn rounded-xl px-3 py-1.5 bg-emerald-700 text-amber-50 text-xs font-bold">
+            ▶ Hear Melody
+          </button>
+        </div>
+
+        <div class="mt-4 grid grid-cols-4 gap-2.5">
+          <button data-chime="0" class="chime-pad warm-btn h-20 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-extrabold text-sm flex flex-col items-center justify-center">
+            <span>🍃</span>
+            <span>Do</span>
+          </button>
+          <button data-chime="1" class="chime-pad warm-btn h-20 rounded-2xl bg-gradient-to-b from-emerald-300 to-emerald-500 text-stone-950 font-extrabold text-sm flex flex-col items-center justify-center">
+            <span>🌱</span>
+            <span>Mi</span>
+          </button>
+          <button data-chime="2" class="chime-pad warm-btn h-20 rounded-2xl bg-gradient-to-b from-teal-300 to-cyan-500 text-stone-950 font-extrabold text-sm flex flex-col items-center justify-center">
+            <span>💧</span>
+            <span>Sol</span>
+          </button>
+          <button data-chime="3" class="chime-pad warm-btn h-20 rounded-2xl bg-gradient-to-b from-orange-300 to-amber-600 text-stone-950 font-extrabold text-sm flex flex-col items-center justify-center">
+            <span>🏮</span>
+            <span>La</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ranger Field Journal Modal -->
+    <div id="journal-modal" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col p-5 sm:p-6 border border-amber-300/40">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-amber-200/20">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-amber-200">📖 Tala's Ranger Field Journal</h2>
+            <p id="journal-steward-badge" class="text-xs text-emerald-200/85">Junior Eco-Ranger • Maybunga Rainforest Park, Pasig</p>
+          </div>
+          <button id="close-journal-modal" class="warm-btn rounded-xl px-3 py-1.5 bg-emerald-900 text-amber-100 text-xs font-bold">Close</button>
+        </div>
+        <div id="journal-entries" class="mt-4 overflow-y-auto custom-scroll space-y-3 pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Help & Controls Modal -->
+    <div id="help-modal" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-amber-300/40">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-amber-200">🌿 How to Play Balete &amp; Breeze</h2>
+          <button id="close-help-modal" class="warm-btn rounded-xl px-3 py-1 bg-emerald-900 text-amber-100 text-xs font-bold">Got It</button>
+        </div>
+        <ul class="mt-3 space-y-2 text-xs sm:text-sm text-emerald-100/95">
+          <li><strong>Move:</strong> <code>WASD</code> or <code>Arrow Keys</code> (or on-screen D-pad on mobile).</li>
+          <li><strong>Camera Orbit:</strong> Drag anywhere on the 3D park to rotate your view; scroll to zoom.</li>
+          <li><strong>Eco-Toolkit (1–4):</strong> Switch between <strong>Gather</strong> (litter &amp; seeds), <strong>Water</strong> (saplings &amp; roots), <strong>Observe</strong> (butterflies, birds &amp; mushrooms), and <strong>Whistle</strong> (calm breeze &amp; guide spirits).</li>
+          <li><strong>Interact:</strong> Press <code>Space</code> / <code>E</code> or tap <strong>Interact</strong> near NPCs, glowing nodes, or park guides.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Title / Level Complete / Finale Overlay Card -->
+    <div id="start-overlay" class="fixed inset-0 z-40 bg-emerald-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 border-2 border-amber-300/45 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold mb-3">
+          <span>🌳</span>
+          <span>Maybunga Rainforest Park • Pasig City</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-amber-100 tracking-tight">
+          Balete &amp; Breeze
+        </h1>
+        <p class="text-sm sm:text-base font-semibold text-emerald-200 mt-1">
+          Tales of Maybunga — A 3D Eco-Adventure
+        </p>
+        <p class="mt-4 text-xs sm:text-sm leading-relaxed text-amber-50/90">
+          Step into the woven sun-hat of <strong>Junior Ranger Tala</strong>. When a gusty river breeze scatters the five <strong>Heritage Seed Notes</strong>, team up with Kuya Nestor, Ate Marisol, Lola Bining, Kiko, and Silay to restore each habitat and awaken the <strong>70-Year-Old Heritage Balete Tree</strong> before dusk.
+        </p>
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btn-start-game" class="warm-btn w-full sm:w-auto rounded-2xl px-6 py-3 bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-extrabold text-sm sm:text-base">
+            Begin Ranger Journey ▶
+          </button>
+          <button id="btn-start-journal" class="warm-btn w-full sm:w-auto rounded-2xl px-5 py-3 bg-emerald-900/90 border border-amber-200/30 text-amber-100 font-bold text-sm">
+            Open Field Journal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GAME STATE & CORE CONFIGURATION
+    // =========================================================================
+    const GAME = {
+      width: 960,
+      height: 640,
+      started: false,
+      paused: false,
+      levelIndex: 0,
+      levelTransitioning: false,
+      completedAll: false,
+      time: 0,
+      breezeTimer: 0,
+      breezeGusting: false,
+      voiceEnabled: true,
+      soundEnabled: true,
+      selectedTool: 'gather',
+      player: {
+        x: 170,
+        y: 340,
+        vx: 0,
+        vy: 0,
+        radius: 14,
+        speed: 155,
+        facing: 0,
+        inBoat: false
+      },
+      silay: {
+        x: 220,
+        y: 310,
+        bobPhase: 0
+      },
+      keys: new Set(),
+      entities: [],
+      npcs: [],
+      particles: [],
+      collectedNotes: [false, false, false, false, false],
+      levelProgress: { done: 0, total: 0 },
+      dialogueQueue: [],
+      activeDialogue: null,
+      journalEntries: [
+        {
+          id: 'maybunga-welcome',
+          title: 'Maybunga Rainforest Sanctuary',
+          category: 'Park Heritage',
+          unlocked: true,
+          summary: 'Protected urban green space in Pasig City where lush canopies, cacao groves, wetlands, and heritage trees keep city life thriving.'
+        }
+      ],
+      mushroomSolved: false,
+      chimeSolved: false
+    };
+
+    const TOOLS = {
+      gather: { label: 'Gather', icon: '🧺', hint: 'Collect litter & floating seeds' },
+      water: { label: 'Water', icon: '🚿', hint: 'Water seedlings & Balete roots' },
+      observe: { label: 'Observe', icon: '🔍', hint: 'Log wildlife & inspect chambers' },
+      whistle: { label: 'Whistle', icon: '🪈', hint: 'Calm breeze gusts & call spirits' }
+    };
+
+    const CHARACTER_META = {
+      'Kuya Nestor': {
+        avatar: '👴🏽',
+        role: 'Head Park Caretaker',
+        skin: '#b57b52',
+        shirt: '#e6d8bd',
+        trim: '#7c5233',
+        hat: '#d8b467',
+        voiceName: 'Charon',
+        pitch: 0.88,
+        rate: 0.96
+      },
+      'Ate Marisol': {
+        avatar: '👩🏽‍🔬',
+        role: 'Botanist & Cacao Steward',
+        skin: '#be8359',
+        shirt: '#3f7d4c',
+        trim: '#8c532b',
+        hair: '#241811',
+        voiceName: 'Aoede',
+        pitch: 1.12,
+        rate: 1.04
+      },
+      'Lola Bining': {
+        avatar: '👵🏽',
+        role: 'Butterfly & Aviary Keeper',
+        skin: '#b27850',
+        shirt: '#d49a4a',
+        trim: '#5c4328',
+        hair: '#dcdcdc',
+        voiceName: 'Sulafat',
+        pitch: 1.05,
+        rate: 0.92
+      },
+      'Kiko': {
+        avatar: '🧑🏽‍🔬',
+        role: 'Modular Mushroom Researcher',
+        skin: '#ba7e55',
+        shirt: '#2e6f73',
+        trim: '#4f3a27',
+        cap: '#c96a38',
+        voiceName: 'Puck',
+        pitch: 1.08,
+        rate: 1.06
+      },
+      'Silay': {
+        avatar: '🍃',
+        role: 'Canopy Leaf-Sprite',
+        skin: '#88d457',
+        shirt: '#57ad36',
+        trim: '#ffd166',
+        voiceName: 'Leda',
+        pitch: 1.32,
+        rate: 1.12
+      }
+    };
+
+    // =========================================================================
+    // 2. AUDIO & SPOKEN CHARACTER VOICE SYSTEM (GEMINI TTS + SPEECH SYNTHESIS)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.currentAudio = null;
+        this.voiceRequestId = 0;
+        this.audioCache = new Map();
+      }
+
+      ensureContext() {
+        if (!GAME.soundEnabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playTone(freq = 523.25, duration = 0.14, type = 'sine', volume = 0.06) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(volume, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (err) {
+          // Ignore audio scheduling errors
+        }
+      }
+
+      playChimeSequence(notes = [523.25, 659.25, 783.99, 880.0]) {
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playTone(n, 0.24, 'triangle', 0.08), idx * 170);
+        });
+      }
+
+      stopVoice() {
+        this.voiceRequestId += 1;
+        if (this.currentAudio) {
+          try {
+            this.currentAudio.pause();
+            this.currentAudio.currentTime = 0;
+          } catch (e) {}
+          this.currentAudio = null;
+        }
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+        if (ui.voiceStatus) {
+          ui.voiceStatus.textContent = GAME.voiceEnabled ? 'Voice ready' : 'Voice muted';
+        }
+      }
+
+      base64ToArrayBuffer(base64) {
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+      }
+
+      pcm16ToWavBlob(pcm16, sampleRate = 24000) {
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+        const blockAlign = numChannels * (bitsPerSample / 8);
+        const dataSize = pcm16.length * 2;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        let offset = 44;
+        for (let i = 0; i < pcm16.length; i++) {
+          view.setInt16(offset, pcm16[i], true);
+          offset += 2;
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      async fetchGeminiTTSUrl(speaker, text) {
+        const meta = CHARACTER_META[speaker] || {};
+        const voiceName = meta.voiceName || 'Kore';
+        const cacheKey = `${voiceName}::${text}`;
+        if (this.audioCache.has(cacheKey)) {
+          return this.audioCache.get(cacheKey);
+        }
+
+        const apiKey = '';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const promptText = `Speak warmly, clearly, and expressively in character as ${speaker} (${meta.role || 'Park Guide'}): ${text}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName }
+              }
+            }
+          },
+          model: 'gemini-2.5-flash-preview-tts'
+        };
+
+        let delay = 700;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            const part = data?.candidates?.[0]?.content?.parts?.[0];
+            const audioB64 = part?.inlineData?.data;
+            const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
+            if (!audioB64) {
+              throw new Error('No audio inlineData');
+            }
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const pcmBuf = this.base64ToArrayBuffer(audioB64);
+            const pcm16 = new Int16Array(pcmBuf);
+            const wavBlob = this.pcm16ToWavBlob(pcm16, sampleRate);
+            const blobUrl = URL.createObjectURL(wavBlob);
+            this.audioCache.set(cacheKey, blobUrl);
+            return blobUrl;
+          } catch (err) {
+            if (attempt < 2) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+            } else {
+              return null;
+            }
+          }
+        }
+        return null;
+      }
+
+      speakFallback(speaker, text) {
+        if (!('speechSynthesis' in window)) {
+          if (ui.voiceStatus) ui.voiceStatus.textContent = 'Text dialogue active';
+          return;
+        }
+        const meta = CHARACTER_META[speaker] || {};
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.pitch = meta.pitch || 1.0;
+          utter.rate = meta.rate || 1.0;
+          const voices = window.speechSynthesis.getVoices();
+          const preferred = voices.find((v) =>
+            /en-PH|fil|en-US|en-GB/i.test(v.lang)
+          );
+          if (preferred) utter.voice = preferred;
+          utter.onstart = () => {
+            if (ui.voiceStatus) ui.voiceStatus.textContent = `Speaking as ${speaker}...`;
+          };
+          utter.onend = () => {
+            if (ui.voiceStatus) ui.voiceStatus.textContent = 'Voice ready';
+          };
+          utter.onerror = () => {
+            if (ui.voiceStatus) ui.voiceStatus.textContent = 'Voice ready';
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          if (ui.voiceStatus) ui.voiceStatus.textContent = 'Voice ready';
+        }
+      }
+
+      async speakCharacter(speaker, text) {
+        this.stopVoice();
+        if (!GAME.voiceEnabled || !text) {
+          if (ui.voiceStatus) ui.voiceStatus.textContent = 'Voice muted';
+          return;
+        }
+        const reqId = this.voiceRequestId;
+        if (ui.voiceStatus) ui.voiceStatus.textContent = `Preparing ${speaker}'s voice...`;
+
+        const audioUrl = await this.fetchGeminiTTSUrl(speaker, text);
+        if (reqId !== this.voiceRequestId) return;
+
+        if (audioUrl) {
+          try {
+            const audio = new Audio(audioUrl);
+            this.currentAudio = audio;
+            if (ui.voiceStatus) ui.voiceStatus.textContent = `Speaking as ${speaker}...`;
+            audio.onended = () => {
+              if (ui.voiceStatus) ui.voiceStatus.textContent = 'Voice ready';
+            };
+            audio.onerror = () => {
+              if (reqId === this.voiceRequestId) {
+                this.speakFallback(speaker, text);
+              }
+            };
+            await audio.play();
+            return;
+          } catch (e) {
+            // Fall through to browser speech synthesis
+          }
+        }
+
+        if (reqId === this.voiceRequestId) {
+          this.speakFallback(speaker, text);
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+
+    // =========================================================================
+    // 3. ALL 5 MAYBUNGA RAINFOREST PARK LEVELS & STORY DATA
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 1,
+        zoneTitle: 'Sunlit Entrance & Picnic Grove',
+        seedIndex: 0,
+        skyColor: '#9ad9ea',
+        fogColor: '#a4d9a5',
+        sunColor: '#ffe09e',
+        spawn: { x: 155, y: 340 },
+        intro: [
+          {
+            speaker: 'Kuya Nestor',
+            role: 'Head Park Caretaker',
+            avatar: '👴🏽',
+            text: 'Welcome aboard, Junior Ranger Tala! Tomorrow is Pasig\'s Eco-Harvest Festival—a day to celebrate how Maybunga Rainforest Park keeps our city breathing.'
+          },
+          {
+            speaker: 'Silay',
+            role: 'Canopy Leaf-Sprite',
+            avatar: '🍃',
+            text: '*Chirp-twinkle!* (Silay twirls happily and points toward scattered picnic litter and thirsty seedlings along the shaded path.)'
+          }
+        ],
+        learningDialogue: {
+          speaker: 'Kuya Nestor',
+          role: 'Head Park Caretaker',
+          avatar: '👴🏽',
+          text: 'Notice how cool it feels under these branches? Trees shade concrete and release water vapor through transpiration, cooling the neighborhood while clean soil helps roots drink.'
+        },
+        journalEntry: {
+          id: 'lvl1-canopy',
+          title: 'Urban Canopy & Transpiration',
+          category: 'Level 1 • Picnic Grove',
+          summary: 'Rainforest canopies block harsh sun and release moisture into the air, cooling Pasig\'s streets and creating restful shade.'
+        },
+        npcs: [
+          {
+            name: 'Kuya Nestor',
+            x: 230,
+            y: 250,
+            line: 'Use Gather (1) on blown litter and Water (2) on thirsty seedlings. Keep the picnic grove fresh for tomorrow\'s festival!'
+          }
+        ],
+        obstacles: [
+          { x: 470, y: 170, w: 120, h: 46, kind: 'table' },
+          { x: 640, y: 450, w: 120, h: 46, kind: 'table' }
+        ],
+        entities: [
+          { id: 'l1', kind: 'litter', x: 310, y: 210, label: 'Windblown Wrapper', done: false },
+          { id: 'l2', kind: 'litter', x: 540, y: 390, label: 'Stray Cup', done: false },
+          { id: 's1', kind: 'sapling', x: 410, y: 450, label: 'Picnic Sapling', done: false },
+          { id: 's2', kind: 'sapling', x: 710, y: 220, label: 'Shade Seedling', done: false }
+        ]
+      },
+      {
+        id: 2,
+        zoneTitle: 'Botanical & Cacao Trail',
+        seedIndex: 1,
+        skyColor: '#98d6c8',
+        fogColor: '#8ec99a',
+        sunColor: '#ffd98e',
+        spawn: { x: 120, y: 320 },
+        intro: [
+          {
+            speaker: 'Ate Marisol',
+            role: 'Botanist & Cacao Steward',
+            avatar: '👩🏽‍🔬',
+            text: 'Welcome to the Botanical & Cacao Trail, Tala! Weave through the leafy hedges and water each young cacao tree without over-soaking.'
+          }
+        ],
+        learningDialogue: {
+          speaker: 'Ate Marisol',
+          role: 'Botanist & Cacao Steward',
+          avatar: '👩🏽‍🔬',
+          text: 'Cacao saplings thrive under dappled shade and balanced moisture. Every healthy tree locks carbon dioxide inside its wood and roots!'
+        },
+        journalEntry: {
+          id: 'lvl2-cacao',
+          title: 'Cacao Microclimates & Carbon Storage',
+          category: 'Level 2 • Botanical Trail',
+          summary: 'Young cacao and tropical trees need balanced water and canopy shade, while storing carbon dioxide safely in trunks and roots.'
+        },
+        npcs: [
+          {
+            name: 'Ate Marisol',
+            x: 205,
+            y: 235,
+            line: 'Follow the hedge openings and water all four cacao saplings using Tool 2 (Water).'
+          }
+        ],
+        obstacles: [
+          { x: 320, y: 120, w: 34, h: 240, kind: 'hedge' },
+          { x: 320, y: 450, w: 34, h: 150, kind: 'hedge' },
+          { x: 520, y: 40, w: 34, h: 190, kind: 'hedge' },
+          { x: 520, y: 310, w: 34, h: 290, kind: 'hedge' },
+          { x: 710, y: 140, w: 34, h: 260, kind: 'hedge' }
+        ],
+        entities: [
+          { id: 'c1', kind: 'cacao', x: 255, y: 480, label: 'Cacao Sapling A', done: false },
+          { id: 'c2', kind: 'cacao', x: 430, y: 170, label: 'Cacao Sapling B', done: false },
+          { id: 'c3', kind: 'cacao', x: 620, y: 470, label: 'Cacao Sapling C', done: false },
+          { id: 'c4', kind: 'cacao', x: 810, y: 260, label: 'Cacao Sapling D', done: false }
+        ]
+      },
+      {
+        id: 3,
+        zoneTitle: 'Butterfly Garden & Aviary',
+        seedIndex: 2,
+        skyColor: '#a8e3df',
+        fogColor: '#a8d8a8',
+        sunColor: '#ffe7ad',
+        spawn: { x: 140, y: 320 },
+        intro: [
+          {
+            speaker: 'Lola Bining',
+            role: 'Butterfly & Aviary Keeper',
+            avatar: '👵🏽',
+            text: 'Shh—watch the breeze! When gusts blow, pause or use your Whistle (4) to soothe the air, then use Observe (3) near butterflies and aviary birds.'
+          }
+        ],
+        learningDialogue: {
+          speaker: 'Lola Bining',
+          role: 'Butterfly & Aviary Keeper',
+          avatar: '👵🏽',
+          text: 'Butterflies carry pollen between blossoms while birds disperse seeds—together they keep wild plants and fruit trees flourishing.'
+        },
+        journalEntry: {
+          id: 'lvl3-pollinators',
+          title: 'Pollination & Seed Dispersal',
+          category: 'Level 3 • Butterfly & Aviary',
+          summary: 'Butterflies pollinate flowering plants as they sip nectar, and birds spread seeds across the forest floor.'
+        },
+        npcs: [
+          {
+            name: 'Lola Bining',
+            x: 215,
+            y: 230,
+            line: 'Select Observe (3) and press Space near each butterfly or aviary perch. If a gust hits, use Whistle (4) to calm it!'
+          }
+        ],
+        obstacles: [
+          { x: 460, y: 290, w: 90, h: 90, kind: 'flowerbed' }
+        ],
+        entities: [
+          { id: 'b1', kind: 'butterfly', x: 350, y: 210, baseX: 350, baseY: 210, phase: 0, label: 'Tangerine Swallowtail', done: false },
+          { id: 'b2', kind: 'butterfly', x: 580, y: 440, baseX: 580, baseY: 440, phase: 1.8, label: 'Blue Morpho-Leaf', done: false },
+          { id: 'a1', kind: 'bird', x: 650, y: 180, baseX: 650, baseY: 180, phase: 3.1, label: 'Sunbird on Perch', done: false },
+          { id: 'a2', kind: 'bird', x: 790, y: 360, baseX: 790, baseY: 360, phase: 4.5, label: 'Canopy Dove', done: false }
+        ]
+      },
+      {
+        id: 4,
+        zoneTitle: 'Modular Mushroom House & Lagoon',
+        seedIndex: 3,
+        skyColor: '#8ecae6',
+        fogColor: '#8ec5b6',
+        sunColor: '#ffd180',
+        spawn: { x: 130, y: 310 },
+        intro: [
+          {
+            speaker: 'Kiko',
+            role: 'Modular Mushroom Researcher',
+            avatar: '🧑🏽‍🔬',
+            text: 'Welcome to the Mushroom House and Lagoon! Use Observe (3) on the Mushroom Chamber to balance mist & airflow, and Gather (1) on floating lagoon seeds.'
+          }
+        ],
+        learningDialogue: {
+          speaker: 'Kiko',
+          role: 'Modular Mushroom Researcher',
+          avatar: '🧑🏽‍🔬',
+          text: 'Mushrooms decompose fallen wood and farm waste into rich compost, while clean lagoon edges and wetlands filter water naturally.'
+        },
+        journalEntry: {
+          id: 'lvl4-fungi-lagoon',
+          title: 'Fungal Decomposers & Lagoon Filtration',
+          category: 'Level 4 • Mushroom House & Lagoon',
+          summary: 'Fungi break down organic matter into fertile soil, and shoreline plants help filter water around the park lagoon.'
+        },
+        npcs: [
+          {
+            name: 'Kiko',
+            x: 195,
+            y: 220,
+            line: 'Tune the Mushroom Chamber to 80% Humidity and 65% Airflow, then gather the floating seeds along the lagoon!'
+          }
+        ],
+        obstacles: [
+          { x: 350, y: 120, w: 150, h: 120, kind: 'mushroom_house' }
+        ],
+        lagoon: { x: 540, y: 240, w: 360, h: 320 },
+        entities: [
+          { id: 'm1', kind: 'mushroom_chamber', x: 425, y: 265, label: 'Modular Mushroom Chamber', done: false },
+          { id: 'w1', kind: 'seed_float', x: 640, y: 330, label: 'Floating Lagoon Seed A', done: false },
+          { id: 'w2', kind: 'seed_float', x: 790, y: 380, label: 'Floating Lagoon Seed B', done: false },
+          { id: 'w3', kind: 'seed_float', x: 710, y: 480, label: 'Floating Lagoon Seed C', done: false }
+        ]
+      },
+      {
+        id: 5,
+        zoneTitle: '70-Year-Old Heritage Balete Grove',
+        seedIndex: 4,
+        skyColor: '#4c3b6e',
+        fogColor: '#354f42',
+        sunColor: '#ffbe6b',
+        spawn: { x: 160, y: 330 },
+        intro: [
+          {
+            speaker: 'Kuya Nestor',
+            role: 'Head Park Caretaker',
+            avatar: '👴🏽',
+            text: 'Here stands the 70-Year-Old Heritage Balete Tree! Clear tangled vines with Gather (1), water dry roots with Water (2), and ring the Balete Wind-Chimes with Observe (3).'
+          }
+        ],
+        learningDialogue: {
+          speaker: 'Silay',
+          role: 'Canopy Leaf-Sprite',
+          avatar: '🍃',
+          text: 'The ancient Balete and all five Seed Notes shine together! Caring for trees, soil, water, and wildlife keeps Maybunga alive for everyone.'
+        },
+        journalEntry: {
+          id: 'lvl5-balete',
+          title: 'Heritage Balete & Community Stewardship',
+          category: 'Level 5 • Heritage Balete Grove',
+          summary: 'Protecting old-growth heritage trees and urban parks preserves living history, wildlife habitats, and community well-being.'
+        },
+        npcs: [
+          {
+            name: 'Kuya Nestor',
+            x: 230,
+            y: 235,
+            line: 'Restore the vines, roots, and wind-chimes around the Heritage Balete to light up the Eco-Harvest Festival!'
+          }
+        ],
+        obstacles: [
+          { x: 620, y: 320, w: 120, h: 120, kind: 'balete_trunk' }
+        ],
+        entities: [
+          { id: 'v1', kind: 'vine', x: 430, y: 220, label: 'Tangled Canopy Vine', done: false },
+          { id: 'r1', kind: 'root_bed', x: 470, y: 450, label: 'Dry Heritage Root-Bed', done: false },
+          { id: 'ch1', kind: 'chime_node', x: 560, y: 250, label: 'Balete Wind-Chimes', done: false }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. DOM REFERENCES & UI CONTROLLERS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const ui = {
+      levelBadge: document.getElementById('level-badge'),
+      zoneTitle: document.getElementById('zone-title'),
+      objective: document.getElementById('objective-text'),
+      breezeIndicator: document.getElementById('breeze-indicator'),
+      statusToast: document.getElementById('status-toast'),
+      dialogueOverlay: document.getElementById('dialogue-overlay'),
+      dialogueAvatar: document.getElementById('dialogue-avatar'),
+      dialogueSpeaker: document.getElementById('dialogue-speaker'),
+      dialogueRole: document.getElementById('dialogue-role'),
+      dialogueText: document.getElementById('dialogue-text'),
+      voiceStatus: document.getElementById('voice-status'),
+      voiceIcon: document.getElementById('voice-icon'),
+      voiceLabel: document.getElementById('voice-label'),
+      audioIcon: document.getElementById('audio-icon'),
+      audioLabel: document.getElementById('audio-label'),
+      mushroomModal: document.getElementById('mushroom-modal'),
+      humiditySlider: document.getElementById('humidity-slider'),
+      airflowSlider: document.getElementById('airflow-slider'),
+      humidityVal: document.getElementById('humidity-val'),
+      airflowVal: document.getElementById('airflow-val'),
+      mushroomFeedback: document.getElementById('mushroom-feedback'),
+      chimeModal: document.getElementById('chime-modal'),
+      chimeStatus: document.getElementById('chime-status'),
+      journalModal: document.getElementById('journal-modal'),
+      journalEntries: document.getElementById('journal-entries'),
+      journalStewardBadge: document.getElementById('journal-steward-badge'),
+      helpModal: document.getElementById('help-modal'),
+      startOverlay: document.getElementById('start-overlay')
+    };
+
+    let toastTimeout = null;
+    function showToast(msg, duration = 2600) {
+      ui.statusToast.textContent = msg;
+      ui.statusToast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        ui.statusToast.classList.add('hidden');
+      }, duration);
+    }
+
+    function openDialogue(lines) {
+      GAME.dialogueQueue = lines.map((l) => ({ ...l }));
+      GAME.paused = true;
+      advanceDialogue();
+    }
+
+    function advanceDialogue() {
+      if (GAME.dialogueQueue.length === 0) {
+        audio.stopVoice();
+        GAME.activeDialogue = null;
+        ui.dialogueOverlay.classList.add('hidden');
+        GAME.paused = false;
+        return;
+      }
+      const line = GAME.dialogueQueue.shift();
+      GAME.activeDialogue = line;
+      ui.dialogueAvatar.textContent = line.avatar || '🌿';
+      ui.dialogueSpeaker.textContent = line.speaker;
+      ui.dialogueRole.textContent = line.role || '';
+      ui.dialogueText.textContent = line.text;
+      ui.dialogueOverlay.classList.remove('hidden');
+      audio.playTone(440, 0.08, 'triangle', 0.05);
+      audio.speakCharacter(line.speaker, line.text);
+    }
+
+    function unlockJournalEntry(entry) {
+      if (!entry) return;
+      const exists = GAME.journalEntries.some((e) => e.id === entry.id);
+      if (!exists) {
+        GAME.journalEntries.push({ ...entry, unlocked: true });
+      }
+    }
+
+    function renderJournal() {
+      ui.journalStewardBadge.textContent = GAME.completedAll
+        ? '⭐ Certified Maybunga Steward • All 5 Seed Notes Restored!'
+        : `Junior Eco-Ranger • ${GAME.collectedNotes.filter(Boolean).length}/5 Seed Notes Collected`;
+
+      ui.journalEntries.innerHTML = GAME.journalEntries
+        .map(
+          (item) => `
+          <div class="rounded-2xl bg-emerald-950/75 border border-amber-300/25 p-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold text-amber-200">${item.title}</h3>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-semibold">${item.category}</span>
+            </div>
+            <p class="mt-1.5 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">${item.summary}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function selectTool(toolKey) {
+      if (!TOOLS[toolKey]) return;
+      GAME.selectedTool = toolKey;
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.classList.toggle('tool-active', btn.dataset.tool === toolKey);
+      });
+      audio.playTone(587.33, 0.07, 'sine', 0.04);
+      showToast(`${TOOLS[toolKey].icon} ${TOOLS[toolKey].label}: ${TOOLS[toolKey].hint}`, 1500);
+    }
+
+    // =========================================================================
+    // 5. THREE.JS 3D SCENE, REALISTIC FILIPINO CHARACTERS & WORLD BUILDER
+    // =========================================================================
+    let scene, camera, renderer, sunLight, hemiLight, worldGroup, dynamicGroup;
+    let playerMesh, boatMesh, silayMesh, fireflyParticles;
+    let npcMeshes = [];
+    let entityMeshes = new Map();
+    let butterflyMeshes = [];
+
+    const WORLD_SCALE = 0.045;
+    const SCALE_X = WORLD_SCALE;
+    const SCALE_Z = WORLD_SCALE;
+
+    const camOrbit = {
+      yaw: 0,
+      pitch: 0.78,
+      distance: 19,
+      isDragging: false,
+      dragMoved: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    function toWorldX(x) {
+      return (x - GAME.width / 2) * SCALE_X;
+    }
+
+    function toWorldZ(y) {
+      return (y - GAME.height / 2) * SCALE_Z;
+    }
+
+    function makeBox(w, h, d, color, yOffset = 0, castShadow = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.72,
+        metalness: 0.04
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function makeCylinder(rTop, rBot, h, color, yOffset = 0, segs = 16) {
+      const geo = new THREE.CylinderGeometry(rTop, rBot, h, segs);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.68,
+        metalness: 0.04
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function makeSphere(r, color, yOffset = 0, wSeg = 18, hSeg = 14) {
+      const geo = new THREE.SphereGeometry(r, wSeg, hSeg);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.62,
+        metalness: 0.03
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function spawnSparkles(x, y, color = '#ffe066', count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const spd = 25 + Math.random() * 45;
+        GAME.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 15,
+          life: 0.55 + Math.random() * 0.3,
+          color
+        });
+      }
+    }
+
+    function updateHUD() {
+      const lvl = LEVELS[GAME.levelIndex];
+      ui.levelBadge.textContent = `Level ${lvl.id}/5`;
+      ui.zoneTitle.textContent = lvl.zoneTitle;
+      ui.objective.textContent = `Restored: ${GAME.levelProgress.done}/${GAME.levelProgress.total} habitat tasks`;
+
+      if (GAME.breezeGusting) {
+        ui.breezeIndicator.textContent = 'Breeze: Gusting (Whistle 4)';
+        ui.breezeIndicator.className = 'px-2 py-0.5 rounded-lg bg-amber-500/25 text-amber-200 font-semibold border border-amber-300/40';
+      } else {
+        ui.breezeIndicator.textContent = 'Breeze: Calm';
+        ui.breezeIndicator.className = 'px-2 py-0.5 rounded-lg bg-emerald-950/70 text-emerald-200 font-semibold border border-emerald-400/20';
+      }
+
+      GAME.collectedNotes.forEach((collected, idx) => {
+        const dot = document.getElementById(`seed-dot-${idx + 1}`);
+        if (dot) {
+          dot.style.opacity = collected ? '1' : '0.28';
+          dot.style.transform = collected ? 'scale(1.15)' : 'scale(1)';
+        }
+      });
+    }
+
+    // Build realistic Filipino character mesh with expressive head, eyes, nose, and attire
+    function createFilipinoCharacter({
+      skin = '#b87d54',
+      shirt = '#487a4e',
+      pants = '#4a3a28',
+      hair = '#22160f',
+      hatColor = null,
+      capColor = null,
+      bun = false,
+      shawlColor = null,
+      scale = 1
+    }) {
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      // Legs & boots
+      const legL = makeCylinder(0.11, 0.095, 0.52, pants, 0.28);
+      legL.position.x = -0.13;
+      const legR = makeCylinder(0.11, 0.095, 0.52, pants, 0.28);
+      legR.position.x = 0.13;
+      const bootL = makeBox(0.2, 0.14, 0.28, '#3b2516', 0.07);
+      bootL.position.set(-0.13, 0.07, 0.04);
+      const bootR = makeBox(0.2, 0.14, 0.28, '#3b2516', 0.07);
+      bootR.position.set(0.13, 0.07, 0.04);
+      root.add(legL, legR, bootL, bootR);
+
+      // Torso (slightly tapered natural chest & shoulders)
+      const torso = makeCylinder(0.27, 0.23, 0.64, shirt, 0.82);
+      torso.scale.set(1.15, 1, 0.78);
+      root.add(torso);
+
+      if (shawlColor) {
+        const shawl = makeCylinder(0.31, 0.36, 0.42, shawlColor, 0.92);
+        shawl.scale.set(1.2, 1, 0.85);
+        root.add(shawl);
+      }
+
+      // Arms & hands
+      const armL = makeCylinder(0.08, 0.07, 0.52, skin, 0.82);
+      armL.position.set(-0.34, 0.82, 0);
+      armL.rotation.z = 0.12;
+      const armR = makeCylinder(0.08, 0.07, 0.52, skin, 0.82);
+      armR.position.set(0.34, 0.82, 0);
+      armR.rotation.z = -0.12;
+      root.add(armL, armR);
+
+      // Neck & sculpted head (+Z is front)
+      const neck = makeCylinder(0.1, 0.11, 0.14, skin, 1.18);
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.44, 0.02);
+
+      const cranium = makeSphere(0.31, skin, 0, 20, 16);
+      cranium.scale.set(0.94, 1.06, 0.98);
+      headGroup.add(cranium);
+
+      // Ears
+      const earL = makeSphere(0.065, skin, 0, 10, 8);
+      earL.position.set(-0.29, -0.02, 0);
+      const earR = makeSphere(0.065, skin, 0, 10, 8);
+      earR.position.set(0.29, -0.02, 0);
+      headGroup.add(earL, earR);
+
+      // Subtle nose bridge & tip
+      const nose = makeBox(0.07, 0.09, 0.1, skin, -0.02);
+      nose.position.set(0, -0.02, 0.29);
+      headGroup.add(nose);
+
+      // Dark brown eyes with catchlights
+      const eyeWhiteGeo = new THREE.SphereGeometry(0.048, 10, 8);
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: '#fffdf7' });
+      const pupilGeo = new THREE.SphereGeometry(0.028, 10, 8);
+      const pupilMat = new THREE.MeshBasicMaterial({ color: '#1b120c' });
+
+      const eyeL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+      eyeL.position.set(-0.1, 0.04, 0.26);
+      const eyeR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+      eyeR.position.set(0.1, 0.04, 0.26);
+      const pupL = new THREE.Mesh(pupilGeo, pupilMat);
+      pupL.position.set(-0.1, 0.04, 0.295);
+      const pupR = new THREE.Mesh(pupilGeo, pupilMat);
+      pupR.position.set(0.1, 0.04, 0.295);
+
+      // Eyebrows
+      const browGeo = new THREE.BoxGeometry(0.09, 0.025, 0.04);
+      const browMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.8 });
+      const browL = new THREE.Mesh(browGeo, browMat);
+      browL.position.set(-0.1, 0.105, 0.27);
+      const browR = new THREE.Mesh(browGeo, browMat);
+      browR.position.set(0.1, 0.105, 0.27);
+
+      headGroup.add(eyeL, eyeR, pupL, pupR, browL, browR);
+
+      // Haircap / bun / hat / cap
+      const hairCap = makeSphere(0.325, hair, 0.04, 18, 14);
+      hairCap.scale.set(0.97, 1.03, 0.99);
+      headGroup.add(hairCap);
+
+      if (bun) {
+        const hairBun = makeSphere(0.13, hair, 0.16, 12, 10);
+        hairBun.position.set(0, 0.18, -0.24);
+        headGroup.add(hairBun);
+      }
+
+      if (hatColor) {
+        const brim = makeCylinder(0.62, 0.62, 0.05, hatColor, 0.15, 22);
+        const crown = makeCylinder(0.24, 0.32, 0.18, hatColor, 0.25, 18);
+        const ribbon = makeCylinder(0.326, 0.326, 0.05, '#c95b2b', 0.18, 18);
+        headGroup.add(brim, crown, ribbon);
+      } else if (capColor) {
+        const capDome = makeSphere(0.33, capColor, 0.07, 16, 12);
+        const visor = makeBox(0.28, 0.04, 0.24, capColor, 0.06);
+        visor.position.set(0, 0.06, 0.28);
+        headGroup.add(capDome, visor);
+      }
+
+      root.add(headGroup);
+      root.userData = { legL, legR, armL, armR, headGroup };
+      return root;
+    }
+
+    function buildPlayer3D() {
+      playerMesh = createFilipinoCharacter({
+        skin: '#b97e54',
+        shirt: '#4f8554',
+        pants: '#5c432b',
+        hair: '#22150d',
+        hatColor: '#dfc076',
+        scale: 1.02
+      });
+      // Ranger canvas vest accent & wooden whistle
+      const vestL = makeBox(0.12, 0.56, 0.36, '#7c6238', 0.84);
+      vestL.position.x = -0.2;
+      const vestR = makeBox(0.12, 0.56, 0.36, '#7c6238', 0.84);
+      vestR.position.x = 0.2;
+      const whistle = makeCylinder(0.04, 0.04, 0.12, '#e6b85c', 1.04);
+      whistle.rotation.z = Math.PI / 2;
+      whistle.position.set(0.06, 1.04, 0.22);
+      playerMesh.add(vestL, vestR, whistle);
+
+      // Wooden boat for Lagoon level
+      boatMesh = new THREE.Group();
+      const hull = makeBox(1.35, 0.36, 2.2, '#7d4b27', 0.12);
+      const seat = makeBox(1.15, 0.12, 0.45, '#a86b38', 0.28);
+      boatMesh.add(hull, seat);
+      boatMesh.visible = false;
+
+      dynamicGroup.add(playerMesh, boatMesh);
+    }
+
+    function buildSilay3D() {
+      silayMesh = new THREE.Group();
+      const leafBody = makeSphere(0.34, '#7be043', 0, 14, 12);
+      leafBody.scale.set(0.85, 1.25, 0.75);
+      const tail1 = makeBox(0.08, 0.36, 0.06, '#ffe270', -0.25);
+      tail1.position.set(-0.12, -0.22, -0.08);
+      tail1.rotation.z = 0.25;
+      const tail2 = makeBox(0.08, 0.32, 0.06, '#ffd166', -0.25);
+      tail2.position.set(0.12, -0.24, -0.08);
+      tail2.rotation.z = -0.25;
+
+      const eyeL = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 8, 8),
+        new THREE.MeshBasicMaterial({ color: '#142616' })
+      );
+      eyeL.position.set(-0.1, 0.06, 0.24);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.1;
+
+      const glowLight = new THREE.PointLight('#ffe066', 1.1, 7);
+      glowLight.position.set(0, 0.3, 0);
+
+      silayMesh.add(leafBody, tail1, tail2, eyeL, eyeR, glowLight);
+      dynamicGroup.add(silayMesh);
+    }
+
+    function createNpcMesh(npcData) {
+      const meta = CHARACTER_META[npcData.name] || {};
+      const mesh = createFilipinoCharacter({
+        skin: meta.skin || '#b87d54',
+        shirt: meta.shirt || '#487a4e',
+        pants: '#473625',
+        hair: meta.hair || '#241710',
+        hatColor: meta.hat || null,
+        capColor: meta.cap || null,
+        bun: npcData.name === 'Ate Marisol' || npcData.name === 'Lola Bining',
+        shawlColor: npcData.name === 'Lola Bining' ? '#c86d3b' : null,
+        scale: 1.04
+      });
+      mesh.position.set(toWorldX(npcData.x), 0, toWorldZ(npcData.y));
+
+      // Floating beacon above NPC
+      const marker = makeSphere(0.14, '#ffd166', 2.25, 10, 8);
+      mesh.add(marker);
+      mesh.userData.marker = marker;
+      return mesh;
+    }
+
+    function createEntityMesh(ent) {
+      const group = new THREE.Group();
+      group.position.set(toWorldX(ent.x), 0, toWorldZ(ent.y));
+
+      if (ent.kind === 'litter') {
+        const wrapper = makeBox(0.45, 0.14, 0.32, '#f4d35e', 0.08);
+        wrapper.rotation.y = 0.5;
+        const cup = makeCylinder(0.14, 0.1, 0.26, '#90e0ef', 0.14);
+        cup.position.set(0.24, 0.14, 0.12);
+        group.add(wrapper, cup);
+      } else if (ent.kind === 'sapling' || ent.kind === 'cacao') {
+        const stem = makeCylinder(0.08, 0.12, 0.72, '#6d472b', 0.36);
+        const foliage = makeSphere(0.46, ent.kind === 'cacao' ? '#588157' : '#8ab17d', 0.85, 14, 12);
+        foliage.scale.set(1.1, 0.85, 1.1);
+        group.add(stem, foliage);
+      } else if (ent.kind === 'butterfly') {
+        const wingL = makeBox(0.38, 0.04, 0.28, '#ff9f1c', 1.15);
+        wingL.position.x = -0.18;
+        const wingR = makeBox(0.38, 0.04, 0.28, '#ffbf69', 1.15);
+        wingR.position.x = 0.18;
+        group.add(wingL, wingR);
+        group.userData = { wingL, wingR };
+      } else if (ent.kind === 'bird') {
+        const perch = makeCylinder(0.06, 0.08, 1.0, '#6c482a', 0.5);
+        const body = makeSphere(0.2, '#ffd166', 1.15, 12, 10);
+        const beak = makeBox(0.14, 0.06, 0.08, '#f77f00', 1.16);
+        beak.position.set(0.22, 1.16, 0);
+        group.add(perch, body, beak);
+      } else if (ent.kind === 'mushroom_chamber') {
+        const base = makeBox(1.8, 1.2, 1.4, '#8d6e63', 0.6);
+        const capA = makeSphere(0.28, '#f5ebe0', 1.35, 12, 10);
+        capA.scale.set(1.2, 0.7, 1.2);
+        capA.position.set(-0.35, 1.35, 0.1);
+        const capB = capA.clone();
+        capB.position.set(0.35, 1.38, -0.1);
+        group.add(base, capA, capB);
+      } else if (ent.kind === 'seed_float') {
+        const pod = makeSphere(0.24, '#ffd166', 0.25, 12, 10);
+        const leaf = makeBox(0.28, 0.05, 0.14, '#52b788', 0.45);
+        group.add(pod, leaf);
+      } else if (ent.kind === 'vine') {
+        const vine = makeCylinder(0.14, 0.18, 1.4, '#3a6b35', 0.7);
+        vine.rotation.z = 0.32;
+        group.add(vine);
+      } else if (ent.kind === 'root_bed') {
+        const mound = makeSphere(0.65, '#6b4c35', 0.16, 14, 10);
+        mound.scale.set(1.2, 0.45, 1.1);
+        group.add(mound);
+      } else if (ent.kind === 'chime_node') {
+        const post = makeCylinder(0.12, 0.16, 1.8, '#5c4033', 0.9);
+        const bell1 = makeCylinder(0.12, 0.16, 0.35, '#ffd166', 1.55);
+        bell1.position.set(-0.26, 1.45, 0);
+        const bell2 = makeCylinder(0.12, 0.16, 0.42, '#f4a261', 1.4);
+        bell2.position.set(0.26, 1.35, 0);
+        group.add(post, bell1, bell2);
+      }
+
+      // Floating indicator ring / crystal above unfinished task
+      const ring = makeSphere(0.13, '#6ef3a5', 1.95, 10, 8);
+      group.add(ring);
+      group.userData.ring = ring;
+      return group;
+    }
+
+    function buildLevelWorld(lvl) {
+      while (worldGroup.children.length > 0) {
+        worldGroup.remove(worldGroup.children[0]);
+      }
+      while (dynamicGroup.children.length > 0) {
+        dynamicGroup.remove(dynamicGroup.children[0]);
+      }
+      dynamicGroup.add(playerMesh, boatMesh, silayMesh);
+
+      scene.background = new THREE.Color(lvl.skyColor);
+      scene.fog = new THREE.FogExp2(lvl.fogColor, lvl.id === 5 ? 0.016 : 0.01);
+      sunLight.color.set(lvl.sunColor);
+      sunLight.intensity = lvl.id === 5 ? 0.72 : 1.18;
+
+      // Ground plane
+      const groundW = GAME.width * SCALE_X;
+      const groundD = GAME.height * SCALE_Z;
+      const ground = makeBox(groundW + 8, 0.6, groundD + 8, lvl.id === 5 ? '#284632' : '#4a854b', -0.32, false);
+      worldGroup.add(ground);
+
+      // Warm walkway path across park
+      const path = makeBox(groundW * 0.85, 0.08, 2.2, '#b98b5a', 0.01, false);
+      worldGroup.add(path);
+
+      // Lagoon water if present in Level 4
+      if (lvl.lagoon) {
+        const lw = lvl.lagoon.w * SCALE_X;
+        const ld = lvl.lagoon.h * SCALE_Z;
+        const lx = toWorldX(lvl.lagoon.x + lvl.lagoon.w / 2);
+        const lz = toWorldZ(lvl.lagoon.y + lvl.lagoon.h / 2);
+        const water = makeBox(lw, 0.16, ld, '#2b8a9e', 0.03, false);
+        water.position.set(lx, 0.03, lz);
+        worldGroup.add(water);
+      }
+
+      // Obstacles & landmarks
+      (lvl.obstacles || []).forEach((obs) => {
+        const ow = obs.w * SCALE_X;
+        const od = obs.h * SCALE_Z;
+        const ox = toWorldX(obs.x + obs.w / 2);
+        const oz = toWorldZ(obs.y + obs.h / 2);
+
+        if (obs.kind === 'balete_trunk') {
+          const trunk = makeCylinder(1.35, 1.85, 5.2, '#4a3525', 2.6, 18);
+          trunk.position.set(ox, 2.6, oz);
+          const canopy = makeSphere(3.6, '#2d6a4f', 5.8, 18, 14);
+          canopy.scale.set(1.25, 0.78, 1.25);
+          canopy.position.set(ox, 5.8, oz);
+          const lantern = makeSphere(0.28, '#ffd166', 3.4, 10, 8);
+          lantern.position.set(ox - 1.4, 3.4, oz + 1.1);
+          worldGroup.add(trunk, canopy, lantern);
+        } else if (obs.kind === 'mushroom_house') {
+          const roof = makeBox(ow + 0.3, 0.35, od + 0.3, '#c87d4b', 1.85);
+          roof.position.set(ox, 1.85, oz);
+          const wall = makeBox(ow, 1.7, od, '#7f5539', 0.85);
+          wall.position.set(ox, 0.85, oz);
+          worldGroup.add(wall, roof);
+        } else {
+          const col = obs.kind === 'hedge' ? '#366f3b' : obs.kind === 'flowerbed' ? '#689f38' : '#8c5a32';
+          const h = obs.kind === 'hedge' ? 1.15 : 0.55;
+          const block = makeBox(ow, h, od, col, h / 2);
+          block.position.set(ox, h / 2, oz);
+          worldGroup.add(block);
+        }
+      });
+
+      // Perimeter rainforest trees
+      const treeCoords = [
+        [-18, -11], [-10, -12], [0, -12], [10, -12], [18, -11],
+        [-19, 0], [19, 0],
+        [-18, 11], [-9, 12], [2, 12], [11, 12], [18, 11]
+      ];
+      treeCoords.forEach(([tx, tz], idx) => {
+        const g = new THREE.Group();
+        g.position.set(tx, 0, tz);
+        const trunk = makeCylinder(0.24, 0.38, 2.4, '#5c3d28', 1.2, 10);
+        const crown = makeSphere(1.45, idx % 2 === 0 ? '#2f6f44' : '#3d854e', 3.0, 14, 10);
+        crown.scale.set(1.1, 0.9, 1.1);
+        g.add(trunk, crown);
+        worldGroup.add(g);
+      });
+
+      // NPCs
+      npcMeshes = GAME.npcs.map((npc) => {
+        const m = createNpcMesh(npc);
+        dynamicGroup.add(m);
+        return m;
+      });
+
+      // Entities
+      entityMeshes.clear();
+      butterflyMeshes = [];
+      GAME.entities.forEach((ent) => {
+        const m = createEntityMesh(ent);
+        dynamicGroup.add(m);
+        entityMeshes.set(ent.id, m);
+        if (ent.kind === 'butterfly' || ent.kind === 'bird') {
+          butterflyMeshes.push({ ent, mesh: m });
+        }
+      });
+
+      // Fireflies for Level 5
+      if (fireflyParticles) {
+        scene.remove(fireflyParticles);
+        fireflyParticles = null;
+      }
+      if (lvl.id === 5) {
+        const count = 80;
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 34;
+          pos[i * 3 + 1] = 0.6 + Math.random() * 4.5;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: '#ffe066',
+          size: 0.24,
+          transparent: true,
+          opacity: 0.9
+        });
+        fireflyParticles = new THREE.Points(geo, mat);
+        scene.add(fireflyParticles);
+      }
+    }
+
+    function initThree() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#9ad9ea');
+      scene.fog = new THREE.FogExp2('#a4d9a5', 0.01);
+
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 160);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      hemiLight = new THREE.HemisphereLight('#fff6dc', '#2d5336', 1.05);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight('#ffe2a8', 1.38);
+      sunLight.position.set(16, 26, 14);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 75;
+      const d = 24;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight('#b7e4c7', 0.42);
+      rimLight.position.set(-14, 10, -12);
+      scene.add(rimLight);
+
+      worldGroup = new THREE.Group();
+      dynamicGroup = new THREE.Group();
+      scene.add(worldGroup, dynamicGroup);
+
+      buildPlayer3D();
+      buildSilay3D();
+    }
+    function makeBox(w, h, d, color, yOffset = 0, castShadow = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.78,
+        metalness: 0.03
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function makeCylinder(rTop, rBot, h, color, yOffset = 0, segs = 16) {
+      const geo = new THREE.CylinderGeometry(rTop, rBot, h, segs);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.76,
+        metalness: 0.03
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function makeSphere(r, color, yOffset = 0, wSeg = 18, hSeg = 14) {
+      const geo = new THREE.SphereGeometry(r, wSeg, hSeg);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.68,
+        metalness: 0.02
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = yOffset;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function createProceduralGroundTexture(baseHex, accentHex, speckHex, repeatX = 18, repeatY = 12) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 1600; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = 0.8 + Math.random() * 2.2;
+        ctx.fillStyle = i % 3 === 0 ? speckHex : accentHex;
+        ctx.globalAlpha = 0.14 + Math.random() * 0.18;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createRealisticTree(tx, tz, scale = 1, isBalete = false) {
+      const g = new THREE.Group();
+      g.position.set(tx, 0, tz);
+      g.scale.setScalar(scale);
+
+      const barkColor = isBalete ? '#473324' : '#583b27';
+      const trunk = makeCylinder(0.24, 0.44, 2.7, barkColor, 1.35, 14);
+      g.add(trunk);
+
+      // Buttress & aerial roots for natural anchor into turf
+      for (let r = 0; r < (isBalete ? 6 : 4); r++) {
+        const angle = (r / (isBalete ? 6 : 4)) * Math.PI * 2 + 0.3;
+        const root = makeCylinder(0.06, 0.14, isBalete ? 1.5 : 0.9, barkColor, isBalete ? 0.7 : 0.42, 8);
+        root.position.set(Math.cos(angle) * 0.36, isBalete ? 0.68 : 0.38, Math.sin(angle) * 0.36);
+        root.rotation.z = -Math.cos(angle) * 0.38;
+        root.rotation.x = Math.sin(angle) * 0.38;
+        g.add(root);
+      }
+
+      // Multi-cluster organic foliage crown instead of a single sphere
+      const leafPalette = isBalete
+        ? ['#1f543b', '#2b6e4c', '#378259', '#245e42']
+        : ['#28633b', '#367c49', '#459156', '#2e6e41'];
+      const clusters = [
+        { x: 0, y: 3.1, z: 0, r: 1.35, sy: 0.85 },
+        { x: -0.78, y: 2.75, z: 0.35, r: 1.02, sy: 0.8 },
+        { x: 0.82, y: 2.8, z: -0.25, r: 1.08, sy: 0.82 },
+        { x: 0.15, y: 2.95, z: 0.78, r: 0.96, sy: 0.78 },
+        { x: -0.25, y: 3.55, z: -0.35, r: 0.92, sy: 0.76 }
+      ];
+      clusters.forEach((c, idx) => {
+        const puff = makeSphere(c.r, leafPalette[idx % leafPalette.length], c.y, 16, 12);
+        puff.scale.set(1.12, c.sy, 1.12);
+        puff.position.set(c.x, c.y, c.z);
+        g.add(puff);
+      });
+
+      return g;
+    }
+      // Build realistic Filipino character mesh with expressive head, eyes, nose, and attire
+      function createFilipinoCharacter({
+        skin = '#b57950',
+        shirt = '#487a4e',
+        pants = '#4a3a28',
+        hair = '#22160f',
+        hatColor = null,
+        capColor = null,
+        bun = false,
+        shawlColor = null,
+        scale = 1
+      }) {
+        const root = new THREE.Group();
+        root.scale.setScalar(scale);
+
+        // Pelvis & articulated legs with knee/ankle definition
+        const hips = makeCylinder(0.22, 0.2, 0.18, pants, 0.56, 14);
+        hips.scale.set(1.15, 1, 0.85);
+        root.add(hips);
+
+        const legL = makeCylinder(0.105, 0.085, 0.54, pants, 0.28, 12);
+        legL.position.x = -0.13;
+        const legR = makeCylinder(0.105, 0.085, 0.54, pants, 0.28, 12);
+        legR.position.x = 0.13;
+        const bootL = makeBox(0.19, 0.13, 0.3, '#382214', 0.065);
+        bootL.position.set(-0.13, 0.065, 0.05);
+        const bootR = makeBox(0.19, 0.13, 0.3, '#382214', 0.065);
+        bootR.position.set(0.13, 0.065, 0.05);
+        root.add(legL, legR, bootL, bootR);
+
+        // Torso & collarbone/shoulder contour
+        const torso = makeCylinder(0.26, 0.21, 0.62, shirt, 0.88, 16);
+        torso.scale.set(1.18, 1, 0.76);
+        root.add(torso);
+
+        if (shawlColor) {
+          const shawl = makeCylinder(0.3, 0.36, 0.44, shawlColor, 0.96, 16);
+          shawl.scale.set(1.22, 1, 0.86);
+          root.add(shawl);
+        }
+
+        // Upper arms, forearms & hands
+        const armL = makeCylinder(0.075, 0.062, 0.52, skin, 0.86, 10);
+        armL.position.set(-0.35, 0.86, 0);
+        armL.rotation.z = 0.12;
+        const handL = makeSphere(0.068, skin, 0.59, 10, 8);
+        handL.position.set(-0.38, 0.59, 0.02);
+
+        const armR = makeCylinder(0.075, 0.062, 0.52, skin, 0.86, 10);
+        armR.position.set(0.35, 0.86, 0);
+        armR.rotation.z = -0.12;
+        const handR = makeSphere(0.068, skin, 0.59, 10, 8);
+        handR.position.set(0.38, 0.59, 0.02);
+        root.add(armL, handL, armR, handR);
+
+        // Neck & sculpted head (+Z is front)
+        const neck = makeCylinder(0.095, 0.108, 0.15, skin, 1.24, 12);
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.48, 0.02);
+
+        const cranium = makeSphere(0.3, skin, 0, 22, 18);
+        cranium.scale.set(0.92, 1.07, 0.98);
+        headGroup.add(cranium);
+
+        // Soft jawline & chin fullness
+        const jaw = makeSphere(0.24, skin, -0.09, 16, 12);
+        jaw.scale.set(0.88, 0.72, 0.92);
+        jaw.position.set(0, -0.09, 0.04);
+        headGroup.add(jaw);
+
+        // Ears with inner contour
+        const earL = makeSphere(0.062, skin, -0.01, 10, 8);
+        earL.position.set(-0.28, -0.01, 0);
+        earL.scale.set(0.65, 1.05, 0.85);
+        const earR = earL.clone();
+        earR.position.x = 0.28;
+        headGroup.add(earL, earR);
+
+        // Sculpted nose bridge, tip & nostrils
+        const noseBridge = makeBox(0.055, 0.08, 0.07, skin, 0.01);
+        noseBridge.position.set(0, 0.01, 0.28);
+        const noseTip = makeSphere(0.044, skin, -0.03, 10, 8);
+        noseTip.position.set(0, -0.03, 0.31);
+        headGroup.add(noseBridge, noseTip);
+
+        // Warm lips/mouth line
+        const mouth = makeBox(0.095, 0.02, 0.03, '#8f4f3e', -0.12);
+        mouth.position.set(0, -0.12, 0.275);
+        headGroup.add(mouth);
+
+        // Expressive dark brown eyes with iris & catchlight
+        const eyeWhiteGeo = new THREE.SphereGeometry(0.046, 12, 10);
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: '#fffdf8' });
+        const irisGeo = new THREE.SphereGeometry(0.03, 12, 10);
+        const irisMat = new THREE.MeshBasicMaterial({ color: '#2b180e' });
+        const glintGeo = new THREE.SphereGeometry(0.011, 8, 8);
+        const glintMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+
+        const eyeL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+        eyeL.position.set(-0.098, 0.042, 0.258);
+        const eyeR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+        eyeR.position.set(0.098, 0.042, 0.258);
+
+        const irisL = new THREE.Mesh(irisGeo, irisMat);
+        irisL.position.set(-0.098, 0.042, 0.292);
+        const irisR = new THREE.Mesh(irisGeo, irisMat);
+        irisR.position.set(0.098, 0.042, 0.292);
+
+        const glintL = new THREE.Mesh(glintGeo, glintMat);
+        glintL.position.set(-0.088, 0.052, 0.315);
+        const glintR = new THREE.Mesh(glintGeo, glintMat);
+        glintR.position.set(0.108, 0.052, 0.315);
+
+        // Eyebrows
+        const browGeo = new THREE.BoxGeometry(0.092, 0.024, 0.04);
+        const browMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.85 });
+        const browL = new THREE.Mesh(browGeo, browMat);
+        browL.position.set(-0.098, 0.105, 0.268);
+        browL.rotation.z = 0.06;
+        const browR = new THREE.Mesh(browGeo, browMat);
+        browR.position.set(0.098, 0.105, 0.268);
+        browR.rotation.z = -0.06;
+
+        headGroup.add(eyeL, eyeR, irisL, irisR, glintL, glintR, browL, browR);
+
+        // Haircap / bun / woven hat / cap
+        const hairCap = makeSphere(0.315, hair, 0.05, 20, 16);
+        hairCap.scale.set(0.95, 1.04, 0.98);
+        headGroup.add(hairCap);
+
+        if (bun) {
+          const hairBun = makeSphere(0.135, hair, 0.17, 14, 12);
+          hairBun.position.set(0, 0.17, -0.24);
+          headGroup.add(hairBun);
+        }
+
+        if (hatColor) {
+          const brim = makeCylinder(0.64, 0.66, 0.045, hatColor, 0.15, 24);
+          const crown = makeCylinder(0.23, 0.31, 0.19, hatColor, 0.25, 20);
+          const ribbon = makeCylinder(0.316, 0.316, 0.048, '#b84a27', 0.18, 20);
+          headGroup.add(brim, crown, ribbon);
+        } else if (capColor) {
+          const capDome = makeSphere(0.322, capColor, 0.075, 18, 14);
+          const visor = makeBox(0.28, 0.035, 0.24, capColor, 0.06);
+          visor.position.set(0, 0.06, 0.28);
+          headGroup.add(capDome, visor);
+        }
+
+        root.add(headGroup);
+        root.userData = { legL, legR, armL, armR, headGroup };
+        return root;
+      }
+      function buildLevelWorld(lvl) {
+        while (worldGroup.children.length > 0) {
+          worldGroup.remove(worldGroup.children[0]);
+        }
+        while (dynamicGroup.children.length > 0) {
+          dynamicGroup.remove(dynamicGroup.children[0]);
+        }
+        dynamicGroup.add(playerMesh, boatMesh, silayMesh);
+
+        scene.background = new THREE.Color(lvl.skyColor);
+        scene.fog = new THREE.FogExp2(lvl.fogColor, lvl.id === 5 ? 0.015 : 0.0085);
+        sunLight.color.set(lvl.sunColor);
+        sunLight.intensity = lvl.id === 5 ? 0.78 : 1.38;
+
+        // Ground plane with organic turf texture
+        const groundW = GAME.width * SCALE_X;
+        const groundD = GAME.height * SCALE_Z;
+        const groundTex = createProceduralGroundTexture(
+          lvl.id === 5 ? '#264430' : '#437d46',
+          lvl.id === 5 ? '#31573e' : '#529152',
+          lvl.id === 5 ? '#1a3022' : '#356638',
+          22,
+          14
+        );
+        const groundGeo = new THREE.BoxGeometry(groundW + 10, 0.6, groundD + 10);
+        const groundMat = new THREE.MeshStandardMaterial({
+          map: groundTex,
+          roughness: 0.88,
+          metalness: 0.02
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.position.y = -0.32;
+        ground.receiveShadow = true;
+        worldGroup.add(ground);
+
+        // Textured stone & terracotta walkway with border curbs
+        const pathTex = createProceduralGroundTexture('#b58454', '#9c6c3f', '#cfa172', 20, 2);
+        const pathGeo = new THREE.BoxGeometry(groundW * 0.88, 0.08, 2.3);
+        const pathMat = new THREE.MeshStandardMaterial({
+          map: pathTex,
+          roughness: 0.84,
+          metalness: 0.03
+        });
+        const path = new THREE.Mesh(pathGeo, pathMat);
+        path.position.set(0, 0.01, 0);
+        path.receiveShadow = true;
+        worldGroup.add(path);
+
+        const curbNorth = makeBox(groundW * 0.88, 0.12, 0.14, '#7d7870', 0.03, false);
+        curbNorth.position.set(0, 0.03, -1.18);
+        const curbSouth = curbNorth.clone();
+        curbSouth.position.z = 1.18;
+        worldGroup.add(curbNorth, curbSouth);
+
+        // Lagoon water with shoreline stones in Level 4
+        if (lvl.lagoon) {
+          const lw = lvl.lagoon.w * SCALE_X;
+          const ld = lvl.lagoon.h * SCALE_Z;
+          const lx = toWorldX(lvl.lagoon.x + lvl.lagoon.w / 2);
+          const lz = toWorldZ(lvl.lagoon.y + lvl.lagoon.h / 2);
+          const waterGeo = new THREE.BoxGeometry(lw, 0.16, ld);
+          const waterMat = new THREE.MeshStandardMaterial({
+            color: '#258499',
+            roughness: 0.24,
+            metalness: 0.18
+          });
+          const water = new THREE.Mesh(waterGeo, waterMat);
+          water.position.set(lx, 0.03, lz);
+          water.receiveShadow = true;
+          worldGroup.add(water);
+
+          // Shoreline boulders & reeds
+          for (let s = 0; s < 14; s++) {
+            const t = s / 13;
+            const rock = makeSphere(0.24 + (s % 3) * 0.08, '#7a756c', 0.08, 10, 8);
+            rock.scale.set(1.2, 0.65, 1.0);
+            rock.position.set(lx - lw / 2 + t * lw, 0.08, lz - ld / 2 - 0.14);
+            worldGroup.add(rock);
+          }
+        }
+
+        // Obstacles & landmarks with architectural & botanical detail
+        (lvl.obstacles || []).forEach((obs) => {
+          const ow = obs.w * SCALE_X;
+          const od = obs.h * SCALE_Z;
+          const ox = toWorldX(obs.x + obs.w / 2);
+          const oz = toWorldZ(obs.y + obs.h / 2);
+
+          if (obs.kind === 'balete_trunk') {
+            const trunk = makeCylinder(1.38, 1.92, 5.4, '#473223', 2.7, 20);
+            trunk.position.set(ox, 2.7, oz);
+            worldGroup.add(trunk);
+
+            // Hanging aerial roots around the 70-year-old Balete
+            for (let a = 0; a < 8; a++) {
+              const ang = (a / 8) * Math.PI * 2;
+              const root = makeCylinder(0.07, 0.09, 4.6, '#563c29', 2.3, 8);
+              root.position.set(ox + Math.cos(ang) * 1.65, 2.3, oz + Math.sin(ang) * 1.65);
+              worldGroup.add(root);
+            }
+
+            const canopyA = makeSphere(3.5, '#255e43', 5.8, 20, 16);
+            canopyA.scale.set(1.28, 0.76, 1.24);
+            canopyA.position.set(ox, 5.8, oz);
+            const canopyB = makeSphere(2.5, '#327855', 6.4, 16, 12);
+            canopyB.position.set(ox - 1.2, 6.3, oz + 0.8);
+            worldGroup.add(canopyA, canopyB);
+
+            const lantern = makeSphere(0.28, '#ffd166', 3.4, 12, 10);
+            lantern.position.set(ox - 1.4, 3.4, oz + 1.1);
+            const lanternGlow = new THREE.PointLight('#ffbe55', 1.6, 9);
+            lanternGlow.position.copy(lantern.position);
+            worldGroup.add(lantern, lanternGlow);
+          } else if (obs.kind === 'mushroom_house') {
+            const wall = makeBox(ow, 1.72, od, '#7d5438', 0.86);
+            wall.position.set(ox, 0.86, oz);
+            const roof = makeBox(ow + 0.36, 0.34, od + 0.36, '#b86b3e', 1.88);
+            roof.position.set(ox, 1.88, oz);
+            const vent = makeCylinder(0.22, 0.25, 0.45, '#6c757d', 2.18, 12);
+            vent.position.set(ox + ow * 0.25, 2.18, oz);
+            worldGroup.add(wall, roof, vent);
+          } else if (obs.kind === 'hedge') {
+            const hedge = makeBox(ow, 1.18, od, '#2f6935', 0.59);
+            hedge.position.set(ox, 0.59, oz);
+            const trim = makeBox(ow + 0.08, 0.14, od + 0.08, '#438a46', 1.14);
+            trim.position.set(ox, 1.14, oz);
+            worldGroup.add(hedge, trim);
+          } else {
+            const col = obs.kind === 'flowerbed' ? '#5c8d34' : '#855530';
+            const h = obs.kind === 'flowerbed' ? 0.45 : 0.56;
+            const block = makeBox(ow, h, od, col, h / 2);
+            block.position.set(ox, h / 2, oz);
+            worldGroup.add(block);
+          }
+        });
+
+        // Multi-cluster realistic rainforest trees around perimeter
+        const treeCoords = [
+          [-18, -11, 1.15], [-10, -12, 1.0], [0, -12, 1.2], [10, -12, 0.95], [18, -11, 1.1],
+          [-19, 0, 1.08], [19, 0, 1.04],
+          [-18, 11, 1.12], [-9, 12, 0.98], [2, 12, 1.18], [11, 12, 1.02], [18, 11, 1.14]
+        ];
+        treeCoords.forEach(([tx, tz, sc]) => {
+          worldGroup.add(createRealisticTree(tx, tz, sc, lvl.id === 5));
+        });
+
+        // NPCs
+        npcMeshes = GAME.npcs.map((npc) => {
+          const m = createNpcMesh(npc);
+          dynamicGroup.add(m);
+          return m;
+        });
+
+        // Entities
+        entityMeshes.clear();
+        butterflyMeshes = [];
+        GAME.entities.forEach((ent) => {
+          const m = createEntityMesh(ent);
+          dynamicGroup.add(m);
+          entityMeshes.set(ent.id, m);
+          if (ent.kind === 'butterfly' || ent.kind === 'bird') {
+            butterflyMeshes.push({ ent, mesh: m });
+          }
+        });
+
+        // Fireflies for Level 5
+        if (fireflyParticles) {
+          scene.remove(fireflyParticles);
+          fireflyParticles = null;
+        }
+        if (lvl.id === 5) {
+          const count = 80;
+          const pos = new Float32Array(count * 3);
+          for (let i = 0; i < count; i++) {
+            pos[i * 3] = (Math.random() - 0.5) * 34;
+            pos[i * 3 + 1] = 0.6 + Math.random() * 4.5;
+            pos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const mat = new THREE.PointsMaterial({
+            color: '#ffe066',
+            size: 0.24,
+            transparent: true,
+            opacity: 0.9
+          });
+          fireflyParticles = new THREE.Points(geo, mat);
+          scene.add(fireflyParticles);
+        }
+      }
+
+      function initThree() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#9ad9ea');
+        scene.fog = new THREE.FogExp2('#a4d9a5', 0.01);
+
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 160);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        hemiLight = new THREE.HemisphereLight('#fff6dc', '#2d5336', 1.05);
+        scene.add(hemiLight);
+
+        sunLight = new THREE.DirectionalLight('#ffe2a8', 1.38);
+        sunLight.position.set(16, 26, 14);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 2;
+        sunLight.shadow.camera.far = 75;
+        const d = 24;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight('#b7e4c7', 0.42);
+        rimLight.position.set(-14, 10, -12);
+        scene.add(rimLight);
+
+        worldGroup = new THREE.Group();
+        dynamicGroup = new THREE.Group();
+        scene.add(worldGroup, dynamicGroup);
+
+        buildPlayer3D();
+        buildSilay3D();
+      }
+
+      // =========================================================================
+      // 6. LEVEL LOADING, INTERACTION & SIMULATION LOOP
+      // =========================================================================
+      function loadLevel(index, playIntro = true) {
+        GAME.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+        GAME.levelTransitioning = false;
+        GAME.breezeTimer = 0;
+        GAME.breezeGusting = false;
+
+        const lvl = LEVELS[GAME.levelIndex];
+        GAME.player.x = lvl.spawn.x;
+        GAME.player.y = lvl.spawn.y;
+        GAME.player.vx = 0;
+        GAME.player.vy = 0;
+        GAME.player.inBoat = false;
+        GAME.silay.x = lvl.spawn.x + 42;
+        GAME.silay.y = lvl.spawn.y - 24;
+
+        GAME.npcs = (lvl.npcs || []).map((n) => ({ ...n }));
+        GAME.entities = (lvl.entities || []).map((e) => ({ ...e, done: false }));
+        GAME.levelProgress = { done: 0, total: GAME.entities.length };
+
+        buildLevelWorld(lvl);
+        updateHUD();
+
+        if (playIntro && lvl.intro && lvl.intro.length > 0) {
+          openDialogue(lvl.intro);
+        }
+      }
+
+      function markEntityDone(ent) {
+        if (!ent || ent.done) return;
+        ent.done = true;
+        GAME.levelProgress.done += 1;
+        audio.playChimeSequence([523.25, 659.25, 783.99]);
+        spawnSparkles(ent.x, ent.y, '#ffe066', 14);
+
+        const mesh = entityMeshes.get(ent.id);
+        if (mesh) {
+          if (mesh.userData.ring) {
+            mesh.userData.ring.visible = false;
+          }
+          if (ent.kind === 'sapling' || ent.kind === 'cacao' || ent.kind === 'root_bed') {
+            mesh.scale.setScalar(1.22);
+          } else if (ent.kind === 'litter' || ent.kind === 'seed_float' || ent.kind === 'vine') {
+            mesh.visible = false;
+          }
+        }
+
+        updateHUD();
+
+        if (GAME.levelProgress.done >= GAME.levelProgress.total && !GAME.levelTransitioning) {
+          GAME.levelTransitioning = true;
+          const lvl = LEVELS[GAME.levelIndex];
+          GAME.collectedNotes[lvl.seedIndex] = true;
+          unlockJournalEntry(lvl.journalEntry);
+          updateHUD();
+
+          setTimeout(() => {
+            if (GAME.levelIndex < LEVELS.length - 1) {
+              openDialogue([
+                lvl.learningDialogue,
+                {
+                  speaker: 'Silay',
+                  role: 'Canopy Leaf-Sprite',
+                  avatar: '🍃',
+                  text: `Heritage Seed Note #${lvl.seedIndex + 1} collected! Moving on to ${LEVELS[GAME.levelIndex + 1].zoneTitle}...`
+                }
+              ]);
+              const watchClosed = setInterval(() => {
+                if (!GAME.paused && !GAME.activeDialogue) {
+                  clearInterval(watchClosed);
+                  loadLevel(GAME.levelIndex + 1, true);
+                }
+              }, 150);
+            } else {
+              GAME.completedAll = true;
+              unlockJournalEntry({
+                id: 'certified-steward',
+                title: 'Certified Maybunga Steward',
+                category: 'Eco-Harvest Finale',
+                summary: 'All five Heritage Seed Notes awakened the 70-Year-Old Heritage Balete lanterns for Pasig\'s Eco-Harvest Festival!'
+              });
+              openDialogue([
+                lvl.learningDialogue,
+                {
+                  speaker: 'Kuya Nestor',
+                  role: 'Head Park Caretaker',
+                  avatar: '👴🏽',
+                  text: 'Look at the ancient Balete glowing with golden lanterns! You proved how soil, water, wings, and roots keep Maybunga alive. Happy Eco-Harvest Festival, Ranger Tala!'
+                }
+              ]);
+            }
+          }, 350);
+        }
+      }
+
+      function interact() {
+
+      if (GAME.levelProgress.done >= GAME.levelProgress.total && !GAME.levelTransitioning) {
+        GAME.levelTransitioning = true;
+        const lvl = LEVELS[GAME.levelIndex];
+        GAME.collectedNotes[lvl.seedIndex] = true;
+        unlockJournalEntry(lvl.journalEntry);
+        updateHUD();
+
+        setTimeout(() => {
+          if (GAME.levelIndex < LEVELS.length - 1) {
+            openDialogue([
+              lvl.learningDialogue,
+              {
+                speaker: 'Silay',
+                role: 'Canopy Leaf-Sprite',
+                avatar: '🍃',
+                text: `Heritage Seed Note #${lvl.seedIndex + 1} collected! Moving on to ${LEVELS[GAME.levelIndex + 1].zoneTitle}...`
+              }
+            ]);
+            const watchClosed = setInterval(() => {
+              if (!GAME.paused && !GAME.activeDialogue) {
+                clearInterval(watchClosed);
+                loadLevel(GAME.levelIndex + 1, true);
+              }
+            }, 150);
+          } else {
+            GAME.completedAll = true;
+            unlockJournalEntry({
+              id: 'certified-steward',
+              title: 'Certified Maybunga Steward',
+              category: 'Eco-Harvest Finale',
+              summary: 'All five Heritage Seed Notes awakened the 70-Year-Old Heritage Balete lanterns for Pasig\'s Eco-Harvest Festival!'
+            });
+            openDialogue([
+              lvl.learningDialogue,
+              {
+                speaker: 'Kuya Nestor',
+                role: 'Head Park Caretaker',
+                avatar: '👴🏽',
+                text: 'Look at the ancient Balete glowing with golden lanterns! You proved how soil, water, wings, and roots keep Maybunga alive. Happy Eco-Harvest Festival, Ranger Tala!'
+              }
+            ]);
+          }
+        }, 350);
+      }
+    }
+
+    function interact() {
+      if (!GAME.started || GAME.paused) return;
+      const px = GAME.player.x;
+      const py = GAME.player.y;
+      const tool = GAME.selectedTool;
+
+      // 1. Check nearby NPCs
+      for (const npc of GAME.npcs) {
+        const d = Math.hypot(px - npc.x, py - npc.y);
+        if (d < 64) {
+          const meta = CHARACTER_META[npc.name] || {};
+          openDialogue([
+            {
+              speaker: npc.name,
+              role: meta.role || 'Park Guide',
+              avatar: meta.avatar || '🌿',
+              text: npc.line
+            }
+          ]);
+          return;
+        }
+      }
+
+      // 2. Check nearby interactive entities
+      let nearest = null;
+      let bestDist = 74;
+      for (const ent of GAME.entities) {
+        if (ent.done) continue;
+        const d = Math.hypot(px - ent.x, py - ent.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = ent;
+        }
+      }
+
+      if (!nearest) {
+        if (tool === 'whistle') {
+          GAME.breezeGusting = false;
+          GAME.breezeTimer = 0;
+          audio.playChimeSequence([659.25, 783.99]);
+          spawnSparkles(px, py, '#a8e6cf', 10);
+          updateHUD();
+          showToast('🪈 Silay\'s whistle calms the breeze!');
+        } else {
+          showToast('Move closer to a glowing task node or park guide.');
+        }
+        return;
+      }
+
+      if (nearest.kind === 'litter' || nearest.kind === 'seed_float' || nearest.kind === 'vine') {
+        if (tool === 'gather') {
+          markEntityDone(nearest);
+          showToast(`✨ Restored: ${nearest.label}`);
+        } else {
+          showToast(`Switch to Gather (1) to handle ${nearest.label}.`);
+        }
+        return;
+      }
+
+      if (nearest.kind === 'sapling' || nearest.kind === 'cacao' || nearest.kind === 'root_bed') {
+        if (tool === 'water') {
+          markEntityDone(nearest);
+          showToast(`💧 Watered ${nearest.label}!`);
+        } else {
+          showToast(`Switch to Water (2) for ${nearest.label}.`);
+        }
+        return;
+      }
+
+      if (nearest.kind === 'butterfly' || nearest.kind === 'bird') {
+        if (tool === 'observe') {
+          if (GAME.breezeGusting) {
+            showToast('🍃 A breeze gust is blowing! Use Whistle (4) to calm it first.');
+            return;
+          }
+          markEntityDone(nearest);
+          showToast(`🔍 Logged ${nearest.label} in Field Journal!`);
+        } else {
+          showToast(`Switch to Observe (3) to log ${nearest.label}.`);
+        }
+        return;
+      }
+
+      if (nearest.kind === 'mushroom_chamber') {
+        if (tool === 'observe') {
+          GAME.paused = true;
+          ui.mushroomModal.classList.remove('hidden');
+        } else {
+          showToast('Switch to Observe (3) to adjust the Mushroom Chamber.');
+        }
+        return;
+      }
+
+      if (nearest.kind === 'chime_node') {
+        if (tool === 'observe' || tool === 'whistle') {
+          GAME.paused = true;
+          ui.chimeModal.classList.remove('hidden');
+          playChimeMelody();
+        } else {
+          showToast('Use Observe (3) or Whistle (4) on the Balete Wind-Chimes.');
+        }
+      }
+    }
+
+    function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy < cr * cr;
+    }
+
+    function updateGameplay(dt) {
+      GAME.time += dt;
+
+      // Breeze gust cycle in Level 3
+      const lvl = LEVELS[GAME.levelIndex];
+      if (lvl.id === 3 && !GAME.paused) {
+        GAME.breezeTimer += dt;
+        if (!GAME.breezeGusting && GAME.breezeTimer > 7.5) {
+          GAME.breezeGusting = true;
+          GAME.breezeTimer = 0;
+          showToast('🍃 A brisk breeze gust is stirring the garden!');
+        } else if (GAME.breezeGusting && GAME.breezeTimer > 4.0) {
+          GAME.breezeGusting = false;
+          GAME.breezeTimer = 0;
+        }
+        updateHUD();
+      }
+
+      // Player movement
+      let mx = 0;
+      let my = 0;
+      if (!GAME.paused && GAME.started) {
+        if (GAME.keys.has('KeyW') || GAME.keys.has('ArrowUp')) my -= 1;
+        if (GAME.keys.has('KeyS') || GAME.keys.has('ArrowDown')) my += 1;
+        if (GAME.keys.has('KeyA') || GAME.keys.has('ArrowLeft')) mx -= 1;
+        if (GAME.keys.has('KeyD') || GAME.keys.has('ArrowRight')) mx += 1;
+      }
+
+      const len = Math.hypot(mx, my);
+      let speed = GAME.player.speed;
+
+      // Check lagoon boating state in Level 4
+      if (lvl.lagoon) {
+        const l = lvl.lagoon;
+        const insideLagoon =
+          GAME.player.x > l.x &&
+          GAME.player.x < l.x + l.w &&
+          GAME.player.y > l.y &&
+          GAME.player.y < l.y + l.h;
+        GAME.player.inBoat = insideLagoon;
+        if (insideLagoon) {
+          speed = 125;
+          mx += Math.sin(GAME.time * 0.9) * 0.25;
+        }
+      } else {
+        GAME.player.inBoat = false;
+      }
+
+      if (len > 0) {
+        GAME.player.vx = (mx / len) * speed;
+        GAME.player.vy = (my / len) * speed;
+        GAME.player.facing = Math.atan2(GAME.player.vx, GAME.player.vy);
+      } else {
+        GAME.player.vx *= 0.72;
+        GAME.player.vy *= 0.72;
+      }
+
+      let nextX = GAME.player.x + GAME.player.vx * dt;
+      let nextY = GAME.player.y + GAME.player.vy * dt;
+
+      const pad = 28;
+      nextX = Math.max(pad, Math.min(GAME.width - pad, nextX));
+      nextY = Math.max(pad + 20, Math.min(GAME.height - pad, nextY));
+
+      for (const obs of lvl.obstacles || []) {
+        if (circleRectCollide(nextX, nextY, GAME.player.radius, obs.x, obs.y, obs.w, obs.h)) {
+          nextX = GAME.player.x;
+          nextY = GAME.player.y;
+          break;
+        }
+      }
+
+      GAME.player.x = nextX;
+      GAME.player.y = nextY;
+
+      // Silay follows playfully near Tala
+      const targetSilayX = GAME.player.x + Math.cos(GAME.time * 1.6) * 44;
+      const targetSilayY = GAME.player.y + Math.sin(GAME.time * 1.6) * 32 - 18;
+      GAME.silay.x += (targetSilayX - GAME.silay.x) * Math.min(1, dt * 4.2);
+      GAME.silay.y += (targetSilayY - GAME.silay.y) * Math.min(1, dt * 4.2);
+
+      // Update 3D Player & Boat
+      playerMesh.position.set(toWorldX(GAME.player.x), 0, toWorldZ(GAME.player.y));
+      playerMesh.rotation.y = GAME.player.facing;
+
+      const moveMag = Math.hypot(GAME.player.vx, GAME.player.vy);
+      const stride = moveMag > 8 ? Math.sin(GAME.time * 11) * 0.45 : 0;
+      if (playerMesh.userData.legL) {
+        playerMesh.userData.legL.rotation.x = stride;
+        playerMesh.userData.legR.rotation.x = -stride;
+        playerMesh.userData.armL.rotation.x = -stride * 0.75;
+        playerMesh.userData.armR.rotation.x = stride * 0.75;
+      }
+
+      boatMesh.visible = GAME.player.inBoat;
+      if (GAME.player.inBoat) {
+        boatMesh.position.set(toWorldX(GAME.player.x), 0.04, toWorldZ(GAME.player.y));
+        boatMesh.rotation.y = GAME.player.facing;
+      }
+
+      // Update Silay 3D
+      silayMesh.position.set(
+        toWorldX(GAME.silay.x),
+        1.45 + Math.sin(GAME.time * 3.4) * 0.22,
+        toWorldZ(GAME.silay.y)
+      );
+      silayMesh.rotation.y = GAME.time * 1.8;
+
+      // Animate NPC beacons
+      npcMeshes.forEach((m, i) => {
+        if (m.userData.marker) {
+          m.userData.marker.position.y = 2.25 + Math.sin(GAME.time * 3 + i) * 0.14;
+        }
+      });
+
+      // Animate butterflies, birds & task rings
+      butterflyMeshes.forEach(({ ent, mesh }) => {
+        if (ent.done) return;
+        const flutter = Math.sin(GAME.time * 14 + ent.phase) * 0.55;
+        if (mesh.userData.wingL && mesh.userData.wingR) {
+          mesh.userData.wingL.rotation.z = flutter;
+          mesh.userData.wingR.rotation.z = -flutter;
+        }
+        if (ent.kind === 'butterfly') {
+          const drift = GAME.breezeGusting ? 26 : 12;
+          ent.x = ent.baseX + Math.cos(GAME.time * 1.4 + ent.phase) * drift;
+          ent.y = ent.baseY + Math.sin(GAME.time * 1.8 + ent.phase) * drift;
+          mesh.position.x = toWorldX(ent.x);
+          mesh.position.z = toWorldZ(ent.y);
+        }
+      });
+
+      entityMeshes.forEach((mesh) => {
+        if (mesh.userData.ring && mesh.userData.ring.visible) {
+          mesh.userData.ring.position.y = 1.9 + Math.sin(GAME.time * 4) * 0.12;
+        }
+      });
+
+      // Update particles
+      for (let i = GAME.particles.length - 1; i >= 0; i--) {
+        const p = GAME.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          GAME.particles.splice(i, 1);
+        }
+      }
+
+      if (fireflyParticles) {
+        fireflyParticles.rotation.y = GAME.time * 0.08;
+      }
+
+      // Orbiting 3D camera around player
+      const targetX = toWorldX(GAME.player.x);
+      const targetZ = toWorldZ(GAME.player.y);
+      const horizDist = Math.cos(camOrbit.pitch) * camOrbit.distance;
+      const vertDist = Math.sin(camOrbit.pitch) * camOrbit.distance;
+
+      camera.position.set(
+        targetX + Math.sin(camOrbit.yaw) * horizDist,
+        Math.max(4.5, vertDist),
+        targetZ + Math.cos(camOrbit.yaw) * horizDist
+      );
+      camera.lookAt(targetX, 0.9, targetZ);
+    }
+
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.05, 1 / 60);
+      updateGameplay(dt);
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // =========================================================================
+    // 7. MINI-PUZZLE HANDLERS (MUSHROOM HOUSE & BALETE WIND-CHIMES)
+    // =========================================================================
+    ui.humiditySlider.addEventListener('input', () => {
+      ui.humidityVal.textContent = `${ui.humiditySlider.value}%`;
+    });
+    ui.airflowSlider.addEventListener('input', () => {
+      ui.airflowVal.textContent = `${ui.airflowSlider.value}%`;
+    });
+
+    document.getElementById('btn-stabilize-mushroom').addEventListener('click', () => {
+      const h = parseInt(ui.humiditySlider.value, 10);
+      const a = parseInt(ui.airflowSlider.value, 10);
+      const hOk = Math.abs(h - 80) <= 8;
+      const aOk = Math.abs(a - 65) <= 8;
+
+      if (hOk && aOk) {
+        ui.mushroomModal.classList.add('hidden');
+        GAME.paused = false;
+        const chamber = GAME.entities.find((e) => e.kind === 'mushroom_chamber');
+        if (chamber && !chamber.done) {
+          markEntityDone(chamber);
+        }
+        showToast('🍄 Mushroom Chamber balanced! Now gather the floating lagoon seeds.');
+      } else {
+        ui.mushroomFeedback.textContent = `Aim closer to ~80% Humidity (now ${h}%) and ~65% Airflow (now ${a}%).`;
+        audio.playTone(260, 0.14, 'sawtooth', 0.04);
+      }
+    });
+
+    document.getElementById('close-mushroom-modal').addEventListener('click', () => {
+      ui.mushroomModal.classList.add('hidden');
+      GAME.paused = false;
+    });
+
+    const CHIME_NOTES = [523.25, 659.25, 783.99, 880.0];
+    const CHIME_TARGET = [0, 1, 2, 3];
+    let chimeInputSeq = [];
+
+    function playChimeMelody() {
+      chimeInputSeq = [];
+      ui.chimeStatus.textContent = 'Listen: Do → Mi → Sol → La...';
+      audio.playChimeSequence(CHIME_TARGET.map((idx) => CHIME_NOTES[idx]));
+      setTimeout(() => {
+        if (!ui.chimeModal.classList.contains('hidden')) {
+          ui.chimeStatus.textContent = 'Your turn: Tap Do, Mi, Sol, La in order!';
+        }
+      }, 780);
+    }
+
+    document.getElementById('btn-play-chime-pattern').addEventListener('click', playChimeMelody);
+    document.getElementById('close-chime-modal').addEventListener('click', () => {
+      ui.chimeModal.classList.add('hidden');
+      GAME.paused = false;
+    });
+
+    document.querySelectorAll('.chime-pad').forEach((pad) => {
+      pad.addEventListener('click', () => {
+        const idx = parseInt(pad.dataset.chime, 10);
+        audio.playTone(CHIME_NOTES[idx], 0.22, 'triangle', 0.08);
+        chimeInputSeq.push(idx);
+        const step = chimeInputSeq.length - 1;
+        if (chimeInputSeq[step] !== CHIME_TARGET[step]) {
+          chimeInputSeq = [];
+          ui.chimeStatus.textContent = 'Gentle breeze offset—try Do → Mi → Sol → La again!';
+          return;
+        }
+        if (chimeInputSeq.length === CHIME_TARGET.length) {
+          ui.chimeModal.classList.add('hidden');
+          GAME.paused = false;
+          const chimeEnt = GAME.entities.find((e) => e.kind === 'chime_node');
+          if (chimeEnt && !chimeEnt.done) {
+            markEntityDone(chimeEnt);
+          }
+        } else {
+          ui.chimeStatus.textContent = `Note ${chimeInputSeq.length}/4 harmonized...`;
+        }
+      });
+    });
+
+    // =========================================================================
+    // 8. INPUT, CAMERA ORBIT, MODALS & BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      GAME.keys.add(e.code);
+
+      if (e.code === 'Digit1') selectTool('gather');
+      if (e.code === 'Digit2') selectTool('water');
+      if (e.code === 'Digit3') selectTool('observe');
+      if (e.code === 'Digit4') selectTool('whistle');
+
+      if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
+        if (GAME.activeDialogue) {
+          advanceDialogue();
+        } else {
+          interact();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      GAME.keys.delete(e.code);
+    });
+
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+    });
+
+    document.getElementById('btn-interact').addEventListener('click', () => {
+      if (GAME.activeDialogue) {
+        advanceDialogue();
+      } else {
+        interact();
+      }
+    });
+
+    document.getElementById('btn-next-dialogue').addEventListener('click', advanceDialogue);
+    document.getElementById('btn-replay-voice').addEventListener('click', () => {
+      if (GAME.activeDialogue) {
+        audio.speakCharacter(GAME.activeDialogue.speaker, GAME.activeDialogue.text);
+      }
+    });
+
+    // Touch D-Pad hold support
+    function bindTouchHold(btnId, code) {
+      const el = document.getElementById(btnId);
+      if (!el) return;
+      const start = (ev) => {
+        ev.preventDefault();
+        GAME.keys.add(code);
+      };
+      const end = (ev) => {
+        ev.preventDefault();
+        GAME.keys.delete(code);
+      };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+    }
+    bindTouchHold('touch-up', 'KeyW');
+    bindTouchHold('touch-down', 'KeyS');
+    bindTouchHold('touch-left', 'KeyA');
+    bindTouchHold('touch-right', 'KeyD');
+
+    // Camera drag orbit & wheel zoom
+    container.addEventListener('mousedown', (e) => {
+      camOrbit.isDragging = true;
+      camOrbit.dragMoved = false;
+      camOrbit.lastX = e.clientX;
+      camOrbit.lastY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!camOrbit.isDragging) return;
+      const dx = e.clientX - camOrbit.lastX;
+      const dy = e.clientY - camOrbit.lastY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) {
+        camOrbit.dragMoved = true;
+      }
+      camOrbit.lastX = e.clientX;
+      camOrbit.lastY = e.clientY;
+      camOrbit.yaw -= dx * 0.008;
+      camOrbit.pitch = Math.max(0.32, Math.min(1.22, camOrbit.pitch + dy * 0.006));
+    });
+
+    window.addEventListener('mouseup', () => {
+      camOrbit.isDragging = false;
+    });
+
+    container.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        camOrbit.distance = Math.max(10, Math.min(32, camOrbit.distance + e.deltaY * 0.01));
+      },
+      { passive: false }
+    );
+
+    // Modals & header buttons
+    document.getElementById('btn-journal').addEventListener('click', () => {
+      renderJournal();
+      GAME.paused = true;
+      ui.journalModal.classList.remove('hidden');
+    });
+    document.getElementById('close-journal-modal').addEventListener('click', () => {
+      ui.journalModal.classList.add('hidden');
+      GAME.paused = false;
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => {
+      GAME.paused = true;
+      ui.helpModal.classList.remove('hidden');
+    });
+    document.getElementById('close-help-modal').addEventListener('click', () => {
+      ui.helpModal.classList.add('hidden');
+      GAME.paused = false;
+    });
+
+    document.getElementById('btn-voice-toggle').addEventListener('click', () => {
+      GAME.voiceEnabled = !GAME.voiceEnabled;
+      ui.voiceIcon.textContent = GAME.voiceEnabled ? '🔊' : '🔇';
+      ui.voiceLabel.textContent = GAME.voiceEnabled ? 'Voice On' : 'Voice Off';
+      if (!GAME.voiceEnabled) {
+        audio.stopVoice();
+      } else if (GAME.activeDialogue) {
+        audio.speakCharacter(GAME.activeDialogue.speaker, GAME.activeDialogue.text);
+      }
+    });
+
+    document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+      GAME.soundEnabled = !GAME.soundEnabled;
+      ui.audioIcon.textContent = GAME.soundEnabled ? '🎵' : '🔕';
+      ui.audioLabel.textContent = GAME.soundEnabled ? 'Sound On' : 'Sound Off';
+      if (GAME.soundEnabled) {
+        audio.ensureContext();
+        audio.playTone(587.33, 0.12, 'sine', 0.06);
+      }
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      audio.ensureContext();
+      ui.startOverlay.classList.add('hidden');
+      GAME.started = true;
+      loadLevel(0, true);
+    });
+
+    document.getElementById('btn-start-journal').addEventListener('click', () => {
+      renderJournal();
+      GAME.paused = true;
+      ui.journalModal.classList.remove('hidden');
+    });
+
+    window.addEventListener('resize', () => {
+      if (!renderer || !camera) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // Boot scene & loop
+    try {
+      initThree();
+      loadLevel(0, false);
+    } catch (err) {
+      showToast('3D initialization encountered a display issue.');
+    }
+
+    window.onload = function () {
+      animateLoop();
+    };
+  </script>
+</body>
+</html>

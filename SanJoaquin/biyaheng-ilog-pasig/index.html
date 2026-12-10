@@ -1,0 +1,2033 @@
+<title>Biyaheng Ilog Pasig - Filipino Edition</title>
+    <!-- Tailwind CSS for UI layout and responsive utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for playful arcade look, Inter for clean UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural sound effects without external URLs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0b192c 0%, #1e3a8a 45%, #31102f 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        h1, h2, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            aspect-ratio: 16 / 10;
+            max-height: 70vh;
+            margin: 0 auto;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(250, 204, 21, 0.45);
+            background-color: #0284c7;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom Arcade Buttons with Filipino Fiesta Palette */
+        .btn-arcade {
+            background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
+            border: 2px solid #fde047;
+            box-shadow: 0 4px 0 #1e3a8a, 0 8px 15px rgba(29, 78, 216, 0.45);
+            transition: all 0.1s ease;
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1e3a8a, 0 2px 5px rgba(29, 78, 216, 0.45);
+        }
+        .btn-emerald {
+            background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%);
+            border: 2px solid #fef08a;
+            box-shadow: 0 4px 0 #9a3412, 0 8px 15px rgba(234, 88, 12, 0.45);
+        }
+        .btn-emerald:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #9a3412, 0 2px 5px rgba(234, 88, 12, 0.45);
+        }
+        .btn-control {
+            background: rgba(30, 41, 59, 0.88);
+            border: 2px solid rgba(250, 204, 21, 0.35);
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(4px);
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+        .btn-control:active, .btn-control.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.9);
+            background: rgba(239, 68, 68, 0.35);
+            border-color: #fde047;
+        }
+        h1, h2, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            aspect-ratio: 16 / 10;
+            max-height: 70vh;
+            margin: 0 auto;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4), 0 0 0 3px rgba(56, 189, 248, 0.3);
+            background-color: #0284c7;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom Arcade Buttons */
+        .btn-arcade {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 2px solid #bae6fd;
+            box-shadow: 0 4px 0 #0369a1, 0 8px 15px rgba(2, 132, 199, 0.4);
+            transition: all 0.1s ease;
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #0369a1, 0 2px 5px rgba(2, 132, 199, 0.4);
+        }
+        .btn-emerald {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border: 2px solid #a7f3d0;
+            box-shadow: 0 4px 0 #047857, 0 8px 15px rgba(5, 150, 105, 0.4);
+        }
+        .btn-emerald:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #047857, 0 2px 5px rgba(5, 150, 105, 0.4);
+        }
+        .btn-control {
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.4);
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(4px);
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+        .btn-control:active, .btn-control.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.9);
+            background: rgba(56, 189, 248, 0.35);
+            border-color: #38bdf8;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5">
+
+    <!-- Header & HUD -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+        <div class="flex items-center gap-2.5">
+            <!-- Inline SVG Boat Emblem with Philippine Sun & Colors -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600/40 via-red-600/30 to-amber-400/30 border border-amber-300/60 flex items-center justify-center shadow-inner">
+                <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+                    <path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/>
+                    <path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/>
+                    <path d="M12 10v4"/>
+                    <path d="M12 2v3"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-sky-300 to-rose-400 bg-clip-text text-transparent leading-none">BIYAHENG ILOG PASIG</h1>
+                <p class="text-[11px] sm:text-xs text-amber-200/80 font-medium">Manila Bay hanggang Laguna de Bay</p>
+            </div>
+        </div>
+
+        <!-- Live Stats HUD (Score, High Score, Time, Level, Landmark, Hull) -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-900/85 border border-amber-400/30 px-3 py-1.5 rounded-2xl shadow-lg">
+            <div class="text-center">
+                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Puntos</span>
+                <span id="hud-score" class="game-font text-sm sm:text-lg font-bold text-amber-300">0</span>
+            </div>
+            <div class="h-6 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="block text-[9px] uppercase tracking-wider text-amber-400/80 font-bold">Pinakamataas</span>
+                <span id="hud-highscore" class="game-font text-sm sm:text-lg font-bold text-orange-300">0</span>
+            </div>
+            <div class="h-6 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Oras</span>
+                <span id="hud-time" class="font-mono text-xs sm:text-sm font-bold text-cyan-300">00:00</span>
+            </div>
+            <div class="h-6 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Antas</span>
+                <span id="hud-level" class="game-font text-xs sm:text-sm font-bold text-sky-300">ANTAS 1</span>
+            </div>
+            <div class="h-6 w-px bg-slate-700 hidden md:block"></div>
+            <div class="text-center hidden md:block">
+                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Lugar</span>
+                <span id="hud-landmark" class="text-xs font-semibold text-emerald-300">Intramuros</span>
+            </div>
+            <div class="h-6 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Bangka</span>
+                <div id="hud-hearts" class="flex items-center gap-0.5 text-rose-500 text-xs sm:text-sm">
+                    <span>❤️</span><span>❤️</span><span>❤️</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Viewport Container -->
+    <main class="w-full flex-1 flex flex-col items-center justify-center my-1">
+        <div id="game-container">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Start / Menu Overlay -->
+            <div id="start-overlay" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 text-center z-20 transition-opacity duration-300">
+                <div class="animate-float mb-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-blue-600/30 via-amber-500/30 to-red-600/30 border border-amber-300/50 text-amber-200 text-xs font-semibold">
+                    <span>🇵🇭</span> Pakikipagsapalaran sa Ilog Pasig
+                </div>
+                <h2 class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-white to-sky-300 bg-clip-text text-transparent mb-2 drop-shadow-md">Biyaheng Ilog Pasig</h2>
+                <p class="text-slate-200 text-xs sm:text-sm max-w-md mb-4 leading-relaxed">
+                    Imaneho ang iyong Pasig River Ferry sa mga makasaysayang lugar ng Maynila! Pulutin ang mga plastik na bote at isakay ang mga pasahero habang iniiwasan ang water lily, troso, at lumot.
+                </p>
+
+                <!-- Mode Selector (End Mode vs Infinity Mode) -->
+                <div class="flex items-center justify-center gap-2.5 max-w-md w-full mb-3">
+                    <button id="mode-end-btn" type="button" class="flex-1 py-2 px-3 rounded-xl border-2 border-amber-300 bg-blue-600/80 text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer flex flex-col items-center">
+                        <span>🏁 END MODE</span>
+                        <span class="text-[10px] font-normal text-amber-200">Tapusin hanggang Antas 8</span>
+                    </button>
+                    <button id="mode-inf-btn" type="button" class="flex-1 py-2 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs sm:text-sm transition cursor-pointer flex flex-col items-center">
+                        <span>♾️ INFINITY MODE</span>
+                        <span class="text-[10px] font-normal text-slate-400">Walang Hanggang Biyahe</span>
+                    </button>
+                </div>
+
+                <!-- Character Selector (Kapitan Cinnamoroll vs Pasig Ferry) -->
+                <div class="flex items-center justify-center gap-2.5 max-w-md w-full mb-3">
+                    <button id="char-cinnamon-btn" type="button" class="flex-1 py-1.5 px-3 rounded-xl border-2 border-sky-300 bg-sky-500/30 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                        <!-- Custom Inline SVG of the White Floppy-Eared Puppy Character -->
+                        <svg class="w-8 h-6 shrink-0" viewBox="0 0 120 75" fill="none">
+                            <path d="M40 24C22 14 6 20 8 34C10 46 28 45 40 37" fill="#ffffff" stroke="#b58d63" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M80 24C98 14 114 20 112 34C110 46 92 45 80 37" fill="#ffffff" stroke="#b58d63" stroke-width="4" stroke-linecap="round"/>
+                            <ellipse cx="60" cy="36" rx="22" ry="18" fill="#ffffff" stroke="#b58d63" stroke-width="4"/>
+                            <ellipse cx="48" cy="34" rx="2.5" ry="4" fill="#38bdf8"/>
+                            <ellipse cx="72" cy="34" rx="2.5" ry="4" fill="#38bdf8"/>
+                            <ellipse cx="43" cy="41" rx="4.5" ry="2.5" fill="#fbcfe8"/>
+                            <ellipse cx="77" cy="41" rx="4.5" ry="2.5" fill="#fbcfe8"/>
+                            <path d="M55 40C56.5 42.5 58.5 42.5 60 40C61.5 42.5 63.5 42.5 65 40" stroke="#b58d63" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <div class="text-left">
+                            <div class="leading-tight text-sky-200">Kapitan Cinnamon</div>
+                            <div class="text-[10px] font-normal text-pink-200">+20% Puntos Bonus</div>
+                        </div>
+                    </button>
+                    <button id="char-classic-btn" type="button" class="flex-1 py-1.5 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                        <span class="text-xl">⛴️</span>
+                        <div class="text-left">
+                            <div class="leading-tight">Klasikong Bangka</div>
+                            <div class="text-[10px] font-normal text-slate-400">Pasig River Ferry</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Legend / Guide -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-md w-full mb-5 text-xs">
+                    <div class="bg-slate-800/90 border border-emerald-400/40 p-2 rounded-xl flex flex-col items-center">
+                        <span class="text-xl mb-1">🧴</span>
+                        <span class="font-bold text-emerald-300">+50 Puntos</span>
+                        <span class="text-[10px] text-slate-300">Linisin ang Basura</span>
+                    </div>
+                    <div class="bg-slate-800/90 border border-amber-400/40 p-2 rounded-xl flex flex-col items-center">
+                        <span class="text-xl mb-1">🙋</span>
+                        <span class="font-bold text-amber-300">+100 Puntos</span>
+                        <span class="text-[10px] text-slate-300">Isakay Pasahero</span>
+                    </div>
+                    <div class="bg-slate-800/90 border border-rose-400/40 p-2 rounded-xl flex flex-col items-center">
+                        <span class="text-xl mb-1">🌿🪵🦠</span>
+                        <span class="font-bold text-rose-400">-1 Buhay</span>
+                        <span class="text-[10px] text-slate-300">Water Lily / Troso / Lumot</span>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="btn-emerald text-white game-font text-lg sm:text-xl font-bold px-8 py-3 rounded-2xl cursor-pointer tracking-wide">
+                    MAGLAYAG NA!
+                </button>
+            </div>
+
+            <!-- Game Over / Victory Overlay -->
+            <div id="gameover-overlay" class="hidden absolute inset-0 bg-slate-900/85 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center z-20">
+                <div id="gameover-icon" class="text-4xl mb-2">⚓</div>
+                <h2 id="gameover-title" class="text-3xl sm:text-4xl font-bold text-rose-400 mb-1">Natigil ang Biyahe!</h2>
+                <p id="gameover-reason" class="text-slate-300 text-xs sm:text-sm mb-4">Nasira ang iyong bangka dahil sa mga sagabal sa ilog.</p>
+
+                <div class="bg-slate-800/90 border border-amber-400/40 rounded-2xl p-4 w-full max-w-xs mb-5 space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Modo ng Laro:</span>
+                        <span id="final-mode" class="font-bold text-amber-200">End Mode (Antas 8)</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Kabuuang Puntos:</span>
+                        <span id="final-score" class="game-font font-bold text-amber-300 text-lg">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Pinakamataas na Puntos:</span>
+                        <span id="final-highscore" class="game-font font-bold text-orange-300">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Oras ng Biyahe:</span>
+                        <span id="final-time" class="font-mono font-bold text-cyan-300">00:00</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Nalinis na Basura:</span>
+                        <span id="final-trash" class="font-bold text-emerald-300">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Pinakamalayong Lugar:</span>
+                        <span id="final-landmark" class="font-bold text-sky-300">Intramuros</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button id="menu-btn" class="btn-control text-amber-200 game-font text-base font-bold px-5 py-3 rounded-2xl cursor-pointer">
+                        PALITAN ANG MODO
+                    </button>
+                    <button id="restart-btn" class="btn-arcade text-white game-font text-base sm:text-lg font-bold px-6 py-3 rounded-2xl cursor-pointer">
+                        MAGLAYAG MULI
+                    </button>
+                </div>
+            </div>
+
+            <!-- Level Trivia Question Overlay -->
+            <div id="quiz-overlay" class="hidden absolute inset-0 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 text-center z-30">
+                <div id="quiz-badge-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">
+                    <span>🧭</span> <span id="quiz-badge">ANTAS 2 • TANONG</span>
+                </div>
+                <h2 class="text-xl sm:text-3xl font-bold text-amber-300 mb-2">Katanungan sa Ilog Pasig!</h2>
+                <p id="quiz-question" class="text-slate-100 text-sm sm:text-base font-medium max-w-lg mb-4 leading-snug">
+                    Aling dalawang malalaking anyong-tubig ang pinagdurugtong ng Ilog Pasig?
+                </p>
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-lg mb-3">
+                    <!-- Dynamic answer buttons injected here -->
+                </div>
+                <p id="quiz-feedback" class="h-5 text-xs sm:text-sm font-bold text-emerald-300"></p>
+            </div>
+        </div>
+    </main>
+
+    <!-- External Controls Row (Placed outside canvas as instructed) -->
+    <footer class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-3 mt-2 px-2">
+        <div class="text-xs text-slate-300 hidden sm:flex items-center gap-2">
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-amber-200 font-mono">▲ / W</span>
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-amber-200 font-mono">▼ / S</span>
+            <span>Lumiko</span>
+            <span class="mx-1 text-slate-600">|</span>
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-amber-200 font-mono">SPACE</span>
+            <span>Bilis (Turbo)</span>
+            <span class="mx-1 text-slate-600">|</span>
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-amber-200 font-mono">H</span>
+            <span>Busina</span>
+        </div>
+
+        <!-- Touch & Click Arcade Controls -->
+        <div class="flex items-center justify-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+            <button id="btn-up" aria-label="Itaas" class="btn-control flex-1 sm:flex-initial px-4 sm:px-5 py-3 rounded-2xl text-white font-bold flex items-center justify-center gap-1.5 select-none cursor-pointer">
+                <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                <span class="text-sm">ITAAS</span>
+            </button>
+
+            <button id="btn-boost" aria-label="Bilis Turbo" class="btn-arcade px-4 sm:px-5 py-3 rounded-2xl text-white font-bold flex items-center justify-center gap-1.5 select-none cursor-pointer">
+                <span>⚡</span>
+                <span class="text-sm">BILIS</span>
+            </button>
+
+            <button id="btn-down" aria-label="Ibaba" class="btn-control flex-1 sm:flex-initial px-4 sm:px-5 py-3 rounded-2xl text-white font-bold flex items-center justify-center gap-1.5 select-none cursor-pointer">
+                <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                <span class="text-sm">IBABA</span>
+            </button>
+
+            <button id="btn-horn" aria-label="Busina ng Bangka" class="btn-control px-3 py-3 rounded-2xl text-amber-300 font-bold text-xs sm:text-sm cursor-pointer" title="Busina ng Bangka (H)">
+                <span>📯</span>
+            </button>
+
+            <button id="btn-cam" aria-label="Palitan ang Kamera" class="btn-control px-3 py-3 rounded-2xl text-sky-300 font-bold text-xs sm:text-sm cursor-pointer" title="Palitan ang Kamera (V)">
+                <span id="cam-label">🎥 3RD</span>
+            </button>
+
+            <button id="btn-mute" aria-label="Tunog" class="btn-control p-3 rounded-2xl text-slate-200 cursor-pointer" title="Buksan/Isara ang Tunog">
+                <span id="mute-icon">🔊</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * BIYAHENG ILOG PASIG - Filipino Edition
+         * May mas makulay na tanawin, karagdagang tunog (Tone.js), Oras (Timer),
+         * Pinakamataas na Puntos (High Score), at mga tanong sa bawat antas.
+         */
+
+        // --- SOUND MANAGER (Tone.js) ---
+        class SoundEffects {
+            constructor() {
+                this.muted = false;
+                this.initialized = false;
+                this.synth = null;
+                this.hornSynth = null;
+                this.noiseSynth = null;
+            }
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    this.synth.volume.value = -7;
+
+                    // Warm Ferry Boat Horn Synth
+                    this.hornSynth = new Tone.PolySynth(Tone.AMSynth, {
+                        envelope: { attack: 0.08, decay: 0.2, sustain: 0.4, release: 0.35 }
+                    }).toDestination();
+                    this.hornSynth.volume.value = -9;
+
+                    // Water Splash / Boost Noise
+                    this.noiseSynth = new Tone.NoiseSynth({
+                        noise: { type: "pink" },
+                        envelope: { attack: 0.02, decay: 0.25, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    this.noiseSynth.volume.value = -16;
+
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio initialization deferred:", e);
+                }
+            }
+
+            playCollect(isPassenger = false) {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                if (isPassenger) {
+                    this.synth.triggerAttackRelease("C5", "16n", now);
+                    this.synth.triggerAttackRelease("E5", "16n", now + 0.06);
+                    this.synth.triggerAttackRelease("G5", "16n", now + 0.12);
+                    this.synth.triggerAttackRelease("C6", "8n", now + 0.18);
+                } else {
+                    this.synth.triggerAttackRelease("E5", "16n", now);
+                    this.synth.triggerAttackRelease("B5", "16n", now + 0.06);
+                }
+            }
+
+            playCrash() {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("G2", "8n", now);
+                this.synth.triggerAttackRelease("C#2", "4n", now + 0.05);
+                if (this.noiseSynth) this.noiseSynth.triggerAttackRelease("8n", now);
+            }
+
+            playBoost() {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("D4", "16n", now);
+                this.synth.triggerAttackRelease("A4", "16n", now + 0.05);
+                this.synth.triggerAttackRelease("D5", "8n", now + 0.1);
+                if (this.noiseSynth) this.noiseSynth.triggerAttackRelease("4n", now);
+            }
+
+            playHorn() {
+                if (this.muted || !this.initialized || !this.hornSynth) return;
+                const now = Tone.now();
+                this.hornSynth.triggerAttackRelease(["F2", "C3"], "4n", now);
+                this.hornSynth.triggerAttackRelease(["F2", "C3"], "2n", now + 0.28);
+            }
+
+            playQuizResult(correct) {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                if (correct) {
+                    this.synth.triggerAttackRelease("G4", "16n", now);
+                    this.synth.triggerAttackRelease("B4", "16n", now + 0.08);
+                    this.synth.triggerAttackRelease("D5", "16n", now + 0.16);
+                    this.synth.triggerAttackRelease("G5", "4n", now + 0.24);
+                } else {
+                    this.synth.triggerAttackRelease("Eb3", "8n", now);
+                    this.synth.triggerAttackRelease("D3", "4n", now + 0.12);
+                }
+            }
+
+            playLandmark() {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease(["C4", "E4", "G4", "B4"], "4n", now);
+            }
+
+            playCamSwitch() {
+                if (this.muted || !this.initialized || !this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("G4", "16n", now);
+                this.synth.triggerAttackRelease("D5", "16n", now + 0.08);
+            }
+        }
+
+        // --- VIBRANT FILIPINO LANDMARKS & WATER COLORS ---
+        const LANDMARKS = [
+            { distance: 0, name: "Intramuros at Fort Santiago", waterTop: "#0284c7", waterMid: "#38bdf8", skyTop: "#1d4ed8", skyBot: "#bae6fd" },
+            { distance: 700, name: "Tulay ng Jones (Binondo)", waterTop: "#0369a1", waterMid: "#06b6d4", skyTop: "#be123c", skyBot: "#fde68a" },
+            { distance: 1500, name: "Escolta at Quiapo", waterTop: "#0e7490", waterMid: "#22d3ee", skyTop: "#7e22ce", skyBot: "#fbcfe8" },
+            { distance: 2400, name: "Palasyo ng Malacañang", waterTop: "#0f766e", waterMid: "#14b8a6", skyTop: "#0369a1", skyBot: "#fef08a" },
+            { distance: 3400, name: "Pamanang Distrito ng Sta. Ana", waterTop: "#115e59", waterMid: "#2dd4bf", skyTop: "#c2410c", skyBot: "#fed7aa" },
+            { distance: 4500, name: "Estasyon ng Guadalupe", waterTop: "#065f46", waterMid: "#10b981", skyTop: "#1e40af", skyBot: "#93c5fd" },
+            { distance: 5800, name: "BGC at Likurang Buting", waterTop: "#047857", waterMid: "#34d399", skyTop: "#4338ca", skyBot: "#c7d2fe" },
+            { distance: 7200, name: "Napindan at Laguna de Bay", waterTop: "#0284c7", waterMid: "#38bdf8", skyTop: "#b45309", skyBot: "#fef08a" }
+        ];
+
+        const PASIG_QUESTIONS = [
+            // --- MADALI (Antas 1 - 2) ---
+            {
+                difficulty: "MADALI",
+                q: "Aling dalawang malalaking anyong-tubig ang pinagdurugtong ng Ilog Pasig?",
+                options: ["Laguna de Bay at Manila Bay", "Lawa ng Taal at Subic Bay", "Lingayen Gulf at Laguna de Bay", "Manila Bay at Ilog Marikina"],
+                answer: 0,
+                fact: "Tama! Pinagdurugtong ng Ilog Pasig ang Laguna de Bay at Manila Bay."
+            },
+            {
+                difficulty: "MADALI",
+                q: "Anong makasaysayang pader na lungsod ang matatagpuan malapit sa bukana ng Ilog Pasig?",
+                options: ["Intramuros", "Vigan", "Corregidor", "Banaue"],
+                answer: 0,
+                fact: "Tumpak! Ang Intramuros ('Sa Loob ng Pader') ay nasa timog na pampang ng ilog."
+            },
+            {
+                difficulty: "MADALI",
+                q: "Ano ang opisyal na tirahan ng Pangulo ng Pilipinas na matatagpuan sa tabi ng Ilog Pasig?",
+                options: ["Coconut Palace", "Palasyo ng Malacañang", "Fort Santiago", "Manila Hotel"],
+                answer: 1,
+                fact: "Magaling! Ang Palasyo ng Malacañang ay nakatayo sa hilagang pampang sa San Miguel."
+            },
+            // --- KATAMTAMAN (Antas 3 - 4) ---
+            {
+                difficulty: "KATAMTAMAN",
+                q: "Humigit-kumulang ilang kilometro ang haba ng Ilog Pasig mula Laguna de Bay hanggang Manila Bay?",
+                options: ["10 kilometro", "25 kilometro", "60 kilometro", "100 kilometro"],
+                answer: 1,
+                fact: "Tama! Umaabot ito sa humigit-kumulang 25 kilometro sa gitna ng Metro Manila."
+            },
+            {
+                difficulty: "KATAMTAMAN",
+                q: "Anong malaking ilog ang sumasanib sa Ilog Pasig malapit sa Napindan at Pateros?",
+                options: ["Ilog Pampanga", "Ilog Marikina", "Ilog Cagayan", "Ilog Agusan"],
+                answer: 1,
+                fact: "Oo! Ang Ilog Marikina ay dumadaloy patungo sa Ilog Pasig sa Napindan."
+            },
+            {
+                difficulty: "KATAMTAMAN",
+                q: "Anong halamang-tubig ang mabilis dumami at madalas bumabara sa elesi ng mga bangka sa Ilog Pasig?",
+                options: ["Water Hyacinth (Water Lily)", "Giant Kelp", "Bakawan", "Sea Lettuce"],
+                answer: 0,
+                fact: "Tama! Ang mga water hyacinth ay mabilis kumapal sa ibabaw ng ilog."
+            },
+            // --- MAHIRAP (Antas 5 - 6) ---
+            {
+                difficulty: "MAHIRAP",
+                q: "Anong sikat na tulay ang nagdurugtong sa Binondo at Ermita na may mga estatwang 'La Madre Filipina'?",
+                options: ["Tulay ng Ayala", "Tulay ng Jones", "Tulay ng Mabini", "Tulay ng Guadalupe"],
+                answer: 1,
+                fact: "Ang galing! Ang Tulay ng Jones ang pumalit sa makasaysayang Puente de España."
+            },
+            {
+                difficulty: "MAHIRAP",
+                q: "Anong taon idineklarang 'biologically dead' ang Ilog Pasig dahil sa matinding polusyon?",
+                options: ["1965", "1978", "1990", "2004"],
+                answer: 2,
+                fact: "Tama! Noong 1990 ito idineklarang biologically dead, kaya sinimulan ang malawakang rehabilitasyon."
+            },
+            {
+                difficulty: "MAHIRAP",
+                q: "Sinong Pambansang Bayani ang nagsulat tungkol sa paglalayag sa Ilog Pasig sa nobelang 'El Filibusterismo'?",
+                options: ["Andres Bonifacio", "Dr. José Rizal", "Marcelo H. del Pilar", "Apolinario Mabini"],
+                answer: 1,
+                fact: "Tumpak! Ang unang kabanata ng 'El Filibusterismo' ay naganap sa Bapor Tabo sa Ilog Pasig."
+            },
+            // --- DALUBHASA (Antas 7+) ---
+            {
+                difficulty: "DALUBHASA",
+                q: "Bakit bumabaligtad ang agos ng Ilog Pasig (mula Manila Bay patungong Laguna de Bay) tuwing tag-init?",
+                options: ["Mas mataas ang high tide sa Manila Bay kaysa tubig sa Laguna de Bay", "Dahil sa bulkan sa ilalim ng lawa", "Dahil sa pagpapakawala ng tubig sa Angat Dam", "Dahil sa hanging Amihan"],
+                answer: 0,
+                fact: "Napakahusay! Kapag bumababa ang lebel ng Laguna de Bay sa tag-init, pumapasok ang tubig-alat mula Manila Bay."
+            },
+            {
+                difficulty: "DALUBHASA",
+                q: "Ano ang pangalan ng makasaysayang tulay noong panahon ng Kastila na pinalitan ng Tulay ng Jones?",
+                options: ["Puente Colgante", "Puente de España", "Puente de Ayala", "Puente de San Juan"],
+                answer: 1,
+                fact: "Kahanga-hanga! Ang Puente de España ang pangunahing tawiran sa Maynila bago ito nasira ng baha noong 1914."
+            },
+            {
+                difficulty: "DALUBHASA",
+                q: "Aling makasaysayang estero ang dumadaloy sa distrito ng Tondo at Binondo patungo sa Ilog Pasig?",
+                options: ["Estero de Binondo", "Ilog San Juan", "Ilog Taguig", "Sapa ng Pateros"],
+                answer: 0,
+                fact: "Dalubhasa ka! Ang Estero de Binondo ay isa sa mga pangunahing estero na nakakonekta sa Ilog Pasig."
+            },
+            {
+                difficulty: "MADALI",
+                q: "Aling makasaysayang moog o kuta malapit sa Ilog Pasig ang bantog sa mga lumang pader at piitan noong panahon ng Kastila?",
+                options: ["Fort Santiago", "Luneta Park", "SM Mall of Asia", "Boni High Street"],
+                answer: 0,
+                fact: "Tama! Ang Fort Santiago ay nasa bukana ng Ilog Pasig sa loob ng Intramuros."
+            },
+            {
+                difficulty: "KATAMTAMAN",
+                q: "Ano ang pangunahing layunin ng Pasig River Ferry Service sa Metro Manila?",
+                options: ["Magbigay ng mabilis na alternatibong transportasyon sa gitna ng trapiko", "Manghuli ng balyena sa Manila Bay", "Magmina ng ginto sa ilalim ng ilog", "Magpatakbo ng tren sa ibabaw ng tubig"],
+                answer: 0,
+                fact: "Tumpak! Tinutulungan ng Pasig River Ferry ang mga pasahero na makaiwas sa mabigat na trapiko sa kalsada."
+            },
+            {
+                difficulty: "MAHIRAP",
+                q: "Ano ang karaniwang tawag sa mga makikitid na daluyan ng tubig o kanal na dumadaloy patungo sa Ilog Pasig sa Maynila?",
+                options: ["Estero", "Fiord", "Glacier", "Atoll"],
+                answer: 0,
+                fact: "Mahusay! Ang mga estero ay mahalagang bahagi ng drainage at kasaysayan ng Maynila at Ilog Pasig."
+            },
+            {
+                difficulty: "DALUBHASA",
+                q: "Alin sa mga sumusunod ang malaking lawa na pinagmumulan ng tubig ng Ilog Pasig kapag mataas ang lebel nito?",
+                options: ["Laguna de Bay", "Lawa ng Mainit", "Lawa ng Buhi", "Lawa ng Sebu"],
+                answer: 0,
+                fact: "Kahanga-hanga! Ang Laguna de Bay ang pinakamalaking lawa sa Pilipinas na konektado sa Ilog Pasig."
+            }
+        ];
+
+        const THIRTY_MINUTES_SEC = 30 * 60; // 1800 segundo
+        const HIGH_SCORE_STORAGE_KEY = "biyaheng_ilog_pasig_highscore_v1";
+        const END_MODE_FINAL_LEVEL = 8; // Huling antas sa End Mode (Laguna de Bay)
+
+        // --- MAIN GAME ENGINE ---
+        class PasigRiverGame {
+            constructor() {
+                this.canvas = document.getElementById("gameCanvas");
+                this.ctx = this.canvas.getContext("2d");
+                this.container = document.getElementById("game-container");
+                this.sfx = new SoundEffects();
+
+                // UI Elements
+                this.hudScore = document.getElementById("hud-score");
+                this.hudHighScore = document.getElementById("hud-highscore");
+                this.hudTime = document.getElementById("hud-time");
+                this.hudLevel = document.getElementById("hud-level");
+                this.hudLandmark = document.getElementById("hud-landmark");
+                this.hudHearts = document.getElementById("hud-hearts");
+                this.camLabel = document.getElementById("cam-label");
+                this.startOverlay = document.getElementById("start-overlay");
+                this.gameoverOverlay = document.getElementById("gameover-overlay");
+                this.gameoverIcon = document.getElementById("gameover-icon");
+                this.gameoverTitle = document.getElementById("gameover-title");
+                this.gameoverReason = document.getElementById("gameover-reason");
+                this.finalMode = document.getElementById("final-mode");
+                this.quizOverlay = document.getElementById("quiz-overlay");
+                this.quizBadgePill = document.getElementById("quiz-badge-pill");
+                this.quizBadge = document.getElementById("quiz-badge");
+                this.quizQuestion = document.getElementById("quiz-question");
+                this.quizOptions = document.getElementById("quiz-options");
+                this.quizFeedback = document.getElementById("quiz-feedback");
+                this.finalScore = document.getElementById("final-score");
+                this.finalHighScore = document.getElementById("final-highscore");
+                this.finalTime = document.getElementById("final-time");
+                this.finalTrash = document.getElementById("final-trash");
+                this.finalLandmark = document.getElementById("final-landmark");
+
+                // Load Saved High Score
+                this.highScore = 0;
+                try {
+                    const saved = localStorage.getItem(HIGH_SCORE_STORAGE_KEY);
+                    if (saved) this.highScore = parseInt(saved, 10) || 0;
+                } catch (e) {
+                    console.warn("LocalStorage unavailable:", e);
+                }
+
+                // Game State
+                this.state = "MENU";
+                this.gameMode = "END"; // "END" (hanggang Antas 8) o "INFINITY" (walang hanggan)
+                this.selectedCharacter = "CINNAMON"; // "CINNAMON" o "CLASSIC"
+                this.width = 800;
+                this.height = 500;
+                this.lastTime = 0;
+                this.askedIndices = [];
+                this.runSeed = Math.floor(Math.random() * 100000);
+
+                this.score = 0;
+                this.elapsedTime = 0;
+                this.level = 1;
+                this.trashCollected = 0;
+                this.distance = 0;
+                this.maxHealth = 3;
+                this.health = 3;
+                this.baseSpeed = 340;
+                this.currentSpeed = 340;
+                this.boostTimer = 0;
+                this.invulnTimer = 0;
+                this.spawnTimer = 0;
+                this.waveOffset = 0;
+                this.bannerText = "";
+                this.bannerTimer = 0;
+                this.currentLandmarkIndex = 0;
+
+                // Camera Perspective State (0 = 3rd Person default, 1 = 1st Person)
+                this.targetViewMode = 0;
+                this.viewBlend = 0;
+                this.perspectiveTimer = 0;
+
+                // Player Boat State
+                this.boat = {
+                    x: 130,
+                    y: 250,
+                    laneOffset: 0,
+                    laneVel: 0,
+                    tilt: 0
+                };
+
+                // Input State
+                this.keys = { up: false, down: false };
+
+                // Entity & Particle Pools
+                this.entities = [];
+                this.particles = [];
+                this.scenery = [];
+                this.decorations = [];
+
+                this.resize();
+                this.initScenery();
+                this.initDecorations();
+                this.bindEvents();
+                this.updateHUD();
+            }
+
+            formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            }
+
+            saveHighScore() {
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    try {
+                        localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(this.highScore));
+                    } catch (e) {
+                        // Ignore storage errors in sandboxed iframes
+                    }
+                }
+            }
+
+            resize() {
+                const rect = this.container.getBoundingClientRect();
+                this.width = Math.max(300, rect.width || 800);
+                this.height = Math.max(200, rect.height || 500);
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                if (this.boat) {
+                    this.boat.x = Math.min(150, this.width * 0.18);
+                    this.boat.y = this.height * 0.5 + this.boat.laneOffset * (this.height * 0.29);
+                }
+            }
+
+            bindEvents() {
+                window.addEventListener("resize", () => this.resize());
+
+                window.addEventListener("keydown", (e) => {
+                    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "ArrowLeft" || e.code === "KeyA") {
+                        this.keys.up = true;
+                        e.preventDefault();
+                    }
+                    if (e.code === "ArrowDown" || e.code === "KeyS" || e.code === "ArrowRight" || e.code === "KeyD") {
+                        this.keys.down = true;
+                        e.preventDefault();
+                    }
+                    if (e.code === "Space") {
+                        this.triggerBoost();
+                        e.preventDefault();
+                    }
+                    if (e.code === "KeyH") {
+                        this.sfx.playHorn();
+                        this.addFloatingText("BEEP-BEEP! 📯", this.boat.x + 25, this.boat.y - 30, "#fde047");
+                        e.preventDefault();
+                    }
+                    if (e.code === "KeyV") {
+                        this.togglePerspective(true);
+                        e.preventDefault();
+                    }
+                });
+
+                window.addEventListener("keyup", (e) => {
+                    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "ArrowLeft" || e.code === "KeyA") {
+                        this.keys.up = false;
+                    }
+                    if (e.code === "ArrowDown" || e.code === "KeyS" || e.code === "ArrowRight" || e.code === "KeyD") {
+                        this.keys.down = false;
+                    }
+                });
+
+                const bindHoldBtn = (id, keyName) => {
+                    const btn = document.getElementById(id);
+                    const start = (e) => {
+                        e.preventDefault();
+                        this.keys[keyName] = true;
+                        btn.classList.add("pressed");
+                    };
+                    const end = (e) => {
+                        e.preventDefault();
+                        this.keys[keyName] = false;
+                        btn.classList.remove("pressed");
+                    };
+                    btn.addEventListener("mousedown", start);
+                    btn.addEventListener("touchstart", start, { passive: false });
+                    btn.addEventListener("mouseup", end);
+                    btn.addEventListener("mouseleave", end);
+                    btn.addEventListener("touchend", end);
+                };
+
+                bindHoldBtn("btn-up", "up");
+                bindHoldBtn("btn-down", "down");
+
+                const boostBtn = document.getElementById("btn-boost");
+                const handleBoost = (e) => {
+                    e.preventDefault();
+                    this.triggerBoost();
+                };
+                boostBtn.addEventListener("mousedown", handleBoost);
+                boostBtn.addEventListener("touchstart", handleBoost, { passive: false });
+
+                document.getElementById("btn-horn").addEventListener("click", async () => {
+                    await this.sfx.init();
+                    this.sfx.playHorn();
+                    this.addFloatingText("BEEP-BEEP! 📯", this.boat.x + 25, this.boat.y - 30, "#fde047");
+                });
+
+                document.getElementById("btn-cam").addEventListener("click", () => {
+                    this.togglePerspective(true);
+                });
+
+                // Touch steering works in both 3rd-person (vertical) and 1st-person (horizontal)
+                this.canvas.addEventListener("touchmove", (e) => {
+                    if (this.state !== "PLAYING") return;
+                    e.preventDefault();
+                    const rect = this.canvas.getBoundingClientRect();
+                    if (this.viewBlend < 0.5) {
+                        const touchY = e.touches[0].clientY - rect.top;
+                        const norm = ((touchY / this.height) - 0.5) / 0.29;
+                        this.boat.laneOffset += (Math.max(-1, Math.min(1, norm)) - this.boat.laneOffset) * 0.28;
+                    } else {
+                        const touchX = e.touches[0].clientX - rect.left;
+                        const norm = ((touchX / this.width) - 0.5) / 0.34;
+                        this.boat.laneOffset += (Math.max(-1, Math.min(1, norm)) - this.boat.laneOffset) * 0.28;
+                    }
+                }, { passive: false });
+
+                document.getElementById("start-btn").addEventListener("click", async () => {
+                    await this.sfx.init();
+                    this.startGame();
+                });
+
+                document.getElementById("restart-btn").addEventListener("click", async () => {
+                    await this.sfx.init();
+                    this.startGame();
+                });
+
+                document.getElementById("menu-btn").addEventListener("click", () => {
+                    this.state = "MENU";
+                    this.gameoverOverlay.classList.add("hidden");
+                    this.startOverlay.classList.remove("hidden");
+                });
+
+                const modeEndBtn = document.getElementById("mode-end-btn");
+                const modeInfBtn = document.getElementById("mode-inf-btn");
+                const updateModeButtons = () => {
+                    if (this.gameMode === "END") {
+                        modeEndBtn.className = "flex-1 py-2 px-3 rounded-xl border-2 border-amber-300 bg-blue-600/80 text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer flex flex-col items-center";
+                        modeEndBtn.querySelector("span:last-child").className = "text-[10px] font-normal text-amber-200";
+                        modeInfBtn.className = "flex-1 py-2 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs sm:text-sm transition cursor-pointer flex flex-col items-center";
+                        modeInfBtn.querySelector("span:last-child").className = "text-[10px] font-normal text-slate-400";
+                    } else {
+                        modeInfBtn.className = "flex-1 py-2 px-3 rounded-xl border-2 border-amber-300 bg-purple-600/80 text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer flex flex-col items-center";
+                        modeInfBtn.querySelector("span:last-child").className = "text-[10px] font-normal text-amber-200";
+                        modeEndBtn.className = "flex-1 py-2 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs sm:text-sm transition cursor-pointer flex flex-col items-center";
+                        modeEndBtn.querySelector("span:last-child").className = "text-[10px] font-normal text-slate-400";
+                    }
+                    this.updateHUD();
+                };
+
+                modeEndBtn.addEventListener("click", () => {
+                    this.gameMode = "END";
+                    updateModeButtons();
+                });
+
+                modeInfBtn.addEventListener("click", () => {
+                    this.gameMode = "INFINITY";
+                    updateModeButtons();
+                });
+
+                const charCinnamonBtn = document.getElementById("char-cinnamon-btn");
+                const charClassicBtn = document.getElementById("char-classic-btn");
+                const updateCharacterButtons = () => {
+                    if (this.selectedCharacter === "CINNAMON") {
+                        charCinnamonBtn.className = "flex-1 py-1.5 px-3 rounded-xl border-2 border-sky-300 bg-sky-500/30 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2";
+                        charClassicBtn.className = "flex-1 py-1.5 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2";
+                    } else {
+                        charClassicBtn.className = "flex-1 py-1.5 px-3 rounded-xl border-2 border-amber-300 bg-blue-600/40 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2";
+                        charCinnamonBtn.className = "flex-1 py-1.5 px-3 rounded-xl border-2 border-slate-600 bg-slate-800/80 text-slate-300 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2";
+                    }
+                };
+
+                charCinnamonBtn.addEventListener("click", () => {
+                    this.selectedCharacter = "CINNAMON";
+                    this.sfx.playCollect(true);
+                    updateCharacterButtons();
+                });
+
+                charClassicBtn.addEventListener("click", () => {
+                    this.selectedCharacter = "CLASSIC";
+                    this.sfx.playCamSwitch();
+                    updateCharacterButtons();
+                });
+
+                document.getElementById("btn-mute").addEventListener("click", () => {
+                    this.sfx.muted = !this.sfx.muted;
+                    document.getElementById("mute-icon").textContent = this.sfx.muted ? "🔇" : "🔊";
+                });
+            }
+
+            togglePerspective(manual = false) {
+                this.targetViewMode = this.targetViewMode === 0 ? 1 : 0;
+                const modeName = this.targetViewMode === 1 ? "1ST-PERSON (KAPITAN)" : "3RD-PERSON (HIMPAPAWID)";
+                this.camLabel.textContent = this.targetViewMode === 1 ? "🎥 1ST" : "🎥 3RD";
+                this.sfx.playCamSwitch();
+                this.showBanner(`Kamera: ${modeName}`);
+                if (manual) {
+                    this.perspectiveTimer = 0;
+                }
+            }
+
+            triggerBoost() {
+                if (this.state !== "PLAYING") return;
+                if (this.boostTimer <= 0.2) {
+                    this.boostTimer = 1.25;
+                    this.sfx.playBoost();
+                    this.addFloatingText("BILIS TURBO! ⚡", this.boat.x + 20, this.boat.y - 25, "#fde047");
+                }
+            }
+
+            initScenery() {
+                this.scenery = [];
+                for (let x = 0; x < this.width + 240; x += 85) {
+                    this.spawnSceneryAt(x);
+                }
+            }
+
+            spawnSceneryAt(x) {
+                const topKind = Math.random() > 0.32 ? "building" : "tree";
+                const botKind = Math.random() > 0.32 ? "building" : "tree";
+                // Vibrant Filipino Fiesta & Heritage Building Colors
+                const palette = ["#f59e0b", "#ef4444", "#2563eb", "#10b981", "#ec4899", "#fb923c", "#a855f7", "#eab308"];
+                this.scenery.push({
+                    x,
+                    topKind,
+                    topW: 48 + Math.random() * 42,
+                    topH: 24 + Math.random() * 28,
+                    topColor: palette[Math.floor(Math.random() * palette.length)],
+                    botKind,
+                    botW: 48 + Math.random() * 42,
+                    botH: 24 + Math.random() * 28,
+                    botColor: palette[Math.floor(Math.random() * palette.length)],
+                    hasLamp: Math.random() > 0.4,
+                    hasBanderitas: Math.random() > 0.55
+                });
+            }
+
+            initDecorations() {
+                this.decorations = [];
+                for (let i = 0; i < 20; i++) {
+                    this.decorations.push({
+                        kind: Math.random() > 0.45 ? "algaePatch" : "miniLily",
+                        x: Math.random() * this.width,
+                        laneOffset: (Math.random() * 1.9) - 0.95,
+                        size: 14 + Math.random() * 22,
+                        rot: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            startGame() {
+                this.state = "PLAYING";
+                this.score = 0;
+                this.elapsedTime = 0;
+                this.level = 1;
+                this.trashCollected = 0;
+                this.distance = 0;
+                this.health = this.maxHealth;
+                this.baseSpeed = 340;
+                this.boostTimer = 0;
+                this.invulnTimer = 0;
+                this.currentLandmarkIndex = 0;
+                this.perspectiveTimer = 0;
+                this.targetViewMode = 0;
+                this.viewBlend = 0;
+                if (this.camLabel) this.camLabel.textContent = "🎥 3RD";
+                this.entities = [];
+                this.particles = [];
+                this.boat.laneOffset = 0;
+                this.boat.laneVel = 0;
+
+                // Baguhin ang pagkakasunod-sunod at mga tanong sa bawat bagong biyahe / retry
+                this.askedIndices = [];
+                this.runSeed = (this.runSeed + Math.floor(Math.random() * 9973) + 1) % 1000000;
+
+                this.sfx.playHorn();
+                const modeIntro = this.gameMode === "END"
+                    ? `End Mode: Antas 1/${END_MODE_FINAL_LEVEL} • `
+                    : "Infinity Mode: Antas 1 • ";
+                this.showBanner(modeIntro + "Tulak na mula sa " + LANDMARKS[0].name);
+                this.updateHUD();
+
+                this.startOverlay.classList.add("hidden");
+                this.gameoverOverlay.classList.add("hidden");
+                this.quizOverlay.classList.add("hidden");
+
+                // Present Level 1 Pasig River Question right at the start of the voyage
+                this.triggerLevelQuestion(1);
+            }
+
+            triggerLevelQuestion(levelNum) {
+                this.state = "QUIZ";
+                this.keys.up = false;
+                this.keys.down = false;
+
+                // Determine target difficulty tier based on current Level
+                let targetDiff = "MADALI";
+                let diffMultiplier = 1;
+                let pillStyle = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mb-2";
+
+                if (levelNum >= 7) {
+                    targetDiff = "DALUBHASA";
+                    diffMultiplier = 2.5;
+                    pillStyle = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-bold mb-2";
+                } else if (levelNum >= 5) {
+                    targetDiff = "MAHIRAP";
+                    diffMultiplier = 2;
+                    pillStyle = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold mb-2";
+                } else if (levelNum >= 3) {
+                    targetDiff = "KATAMTAMAN";
+                    diffMultiplier = 1.5;
+                    pillStyle = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2";
+                }
+
+                // Filter questions matching this level's difficulty tier
+                const tierIndices = PASIG_QUESTIONS
+                    .map((q, i) => (q.difficulty === targetDiff ? i : -1))
+                    .filter(i => i !== -1);
+
+                // I-shuffle ang mga tanong ayon sa kasalukuyang biyahe (runSeed) upang magkaiba kada retry
+                const shuffledTier = [...tierIndices].sort((a, b) => {
+                    const hashA = ((a + 1) * 2654435761 + this.runSeed * (levelNum + 7)) % 100000;
+                    const hashB = ((b + 1) * 2654435761 + this.runSeed * (levelNum + 7)) % 100000;
+                    return hashA - hashB;
+                });
+
+                let available = shuffledTier.filter(i => !this.askedIndices.includes(i));
+                if (available.length === 0) {
+                    this.askedIndices = this.askedIndices.filter(i => !tierIndices.includes(i));
+                    available = shuffledTier;
+                }
+
+                const idx = available[0];
+                this.askedIndices.push(idx);
+                const item = PASIG_QUESTIONS[idx];
+
+                this.quizBadgePill.className = pillStyle;
+                this.quizBadge.textContent = `ANTAS ${levelNum} • ANTAS NG HIRAP: ${targetDiff}`;
+                this.quizQuestion.textContent = item.q;
+                this.quizFeedback.textContent = "";
+                this.quizOptions.innerHTML = "";
+
+                let answered = false;
+                item.options.forEach((optText, optIdx) => {
+                    const btn = document.createElement("button");
+                    btn.className = "bg-slate-800 hover:bg-blue-700/80 border-2 border-slate-600 hover:border-amber-300 text-white font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition cursor-pointer text-left flex items-center gap-2";
+                    const letter = String.fromCharCode(65 + optIdx);
+                    btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-slate-700 text-amber-300 font-bold flex items-center justify-center shrink-0">${letter}</span><span>${optText}</span>`;
+
+                    btn.addEventListener("click", () => {
+                        if (answered) return;
+                        answered = true;
+
+                        const allBtns = this.quizOptions.querySelectorAll("button");
+                        allBtns.forEach((b, bIdx) => {
+                            b.disabled = true;
+                            if (bIdx === item.answer) {
+                                b.classList.remove("bg-slate-800", "border-slate-600");
+                                b.classList.add("bg-emerald-600/90", "border-emerald-300");
+                            } else if (bIdx === optIdx) {
+                                b.classList.remove("bg-slate-800", "border-slate-600");
+                                b.classList.add("bg-rose-600/90", "border-rose-300");
+                            }
+                        });
+
+                        if (optIdx === item.answer) {
+                            const bonus = Math.round(250 * levelNum * diffMultiplier);
+                            this.score += bonus;
+                            this.saveHighScore();
+                            if (this.health < this.maxHealth) {
+                                this.health++;
+                            }
+                            this.sfx.playQuizResult(true);
+                            this.quizFeedback.className = "h-5 text-xs sm:text-sm font-bold text-emerald-300";
+                            this.quizFeedback.textContent = `${item.fact} (+${bonus} puntos at +1 Buhay!)`;
+                        } else {
+                            this.sfx.playQuizResult(false);
+                            this.quizFeedback.className = "h-5 text-xs sm:text-sm font-bold text-amber-300";
+                            this.quizFeedback.textContent = `Tamang Sagot: ${item.options[item.answer]}`;
+                        }
+
+                        this.updateHUD();
+                        setTimeout(() => {
+                            this.quizOverlay.classList.add("hidden");
+                            if (this.state === "QUIZ") {
+                                if (this.gameMode === "END" && levelNum >= END_MODE_FINAL_LEVEL) {
+                                    // Completed the Final Level in End Mode!
+                                    const victoryBonus = 1000;
+                                    this.score += victoryBonus;
+                                    this.saveHighScore();
+                                    this.updateHUD();
+                                    this.sfx.playQuizResult(true);
+                                    this.triggerGameOver(true);
+                                    return;
+                                }
+                                this.state = "PLAYING";
+                                this.invulnTimer = 1.2;
+                                const levelTag = this.gameMode === "END"
+                                    ? `Antas ${levelNum}/${END_MODE_FINAL_LEVEL}`
+                                    : `Antas ${levelNum} ♾️`;
+                                this.showBanner(`${levelTag} (${targetDiff}) — Tuloy ang Biyahe!`);
+                            }
+                        }, 1650);
+                    });
+
+                    this.quizOptions.appendChild(btn);
+                });
+
+                this.quizOverlay.classList.remove("hidden");
+            }
+
+            showBanner(text) {
+                this.bannerText = text;
+                this.bannerTimer = 3.2;
+            }
+
+            addFloatingText(text, x, y, color = "#fff") {
+                this.particles.push({
+                    kind: "text",
+                    text,
+                    x,
+                    y,
+                    vy: -50,
+                    alpha: 1,
+                    color
+                });
+            }
+
+            spawnEntity() {
+                const laneOffset = (Math.random() * 1.84) - 0.92;
+                const roll = Math.random();
+                let type = "hyacinth";
+                let radius = 19;
+
+                if (roll < 0.28) {
+                    type = "trash";
+                    radius = 16;
+                } else if (roll < 0.42) {
+                    type = "passenger";
+                    radius = 18;
+                } else if (roll < 0.64) {
+                    type = "hyacinth";
+                    radius = 20;
+                } else if (roll < 0.84) {
+                    type = "log";
+                    radius = 21;
+                } else {
+                    type = "algae";
+                    radius = 23;
+                }
+
+                this.entities.push({
+                    type,
+                    x: this.width + 60,
+                    laneOffset,
+                    radius,
+                    phase: Math.random() * Math.PI * 2,
+                    rot: (Math.random() - 0.5) * 0.4
+                });
+            }
+
+            update(dt) {
+                this.waveOffset = (this.waveOffset + dt * 130) % 60;
+
+                // Smoothly blend between 3rd person (0) and 1st person (1)
+                this.viewBlend += (this.targetViewMode - this.viewBlend) * Math.min(1, dt * 4.5);
+
+                if (this.state !== "PLAYING") {
+                    this.boat.laneOffset = Math.sin(performance.now() / 420) * 0.08;
+                    this.boat.y = this.height * 0.5 + this.boat.laneOffset * (this.height * 0.29);
+                    return;
+                }
+
+                // Update Elapsed Voyage Timer (Oras)
+                this.elapsedTime += dt;
+                this.hudTime.textContent = this.formatTime(this.elapsedTime);
+
+                // Every 30 minutes (1800 seconds), automatically transition between 3rd-person and 1st-person
+                this.perspectiveTimer += dt;
+                if (this.perspectiveTimer >= THIRTY_MINUTES_SEC) {
+                    this.perspectiveTimer = 0;
+                    this.togglePerspective(false);
+                }
+
+                // Dynamic Level & Speed Progression
+                const newLevel = Math.floor(this.distance / 500) + 1;
+                if (newLevel > this.level) {
+                    this.level = newLevel;
+                    this.sfx.playLandmark();
+                    this.updateHUD();
+                    this.triggerLevelQuestion(this.level);
+                    return;
+                }
+
+                this.baseSpeed = Math.min(720, 340 + (this.level - 1) * 32 + this.distance * 0.035);
+                if (this.boostTimer > 0) {
+                    this.boostTimer -= dt;
+                    this.currentSpeed = this.baseSpeed * 1.65;
+                } else {
+                    this.currentSpeed = this.baseSpeed;
+                }
+
+                if (this.invulnTimer > 0) this.invulnTimer -= dt;
+                if (this.bannerTimer > 0) this.bannerTimer -= dt;
+
+                // Distance & Landmark Milestones
+                this.distance += (this.currentSpeed * dt) * 0.28;
+                if (
+                    this.currentLandmarkIndex + 1 < LANDMARKS.length &&
+                    this.distance >= LANDMARKS[this.currentLandmarkIndex + 1].distance
+                ) {
+                    this.currentLandmarkIndex++;
+                    const lm = LANDMARKS[this.currentLandmarkIndex];
+                    this.score += 300;
+                    this.saveHighScore();
+                    this.sfx.playLandmark();
+                    this.showBanner(`Nakarating sa ${lm.name}! (+300)`);
+                    this.updateHUD();
+                }
+
+                // Normalized Lane Steering (-1 to +1)
+                const steerAccel = 4.6;
+                const maxLaneVel = 1.65;
+                if (this.keys.up) {
+                    this.boat.laneVel -= steerAccel * dt;
+                } else if (this.keys.down) {
+                    this.boat.laneVel += steerAccel * dt;
+                } else {
+                    this.boat.laneVel *= Math.pow(0.0008, dt);
+                }
+                this.boat.laneVel = Math.max(-maxLaneVel, Math.min(maxLaneVel, this.boat.laneVel));
+                this.boat.laneOffset += this.boat.laneVel * dt;
+
+                if (this.boat.laneOffset < -1) {
+                    this.boat.laneOffset = -1;
+                    this.boat.laneVel = 0;
+                }
+                if (this.boat.laneOffset > 1) {
+                    this.boat.laneOffset = 1;
+                    this.boat.laneVel = 0;
+                }
+
+                this.boat.y = this.height * 0.5 + this.boat.laneOffset * (this.height * 0.29);
+                this.boat.tilt = (this.boat.laneVel / maxLaneVel) * 0.24;
+
+                // Wake foam particles (3rd person)
+                if (this.viewBlend < 0.7 && Math.random() < 0.85) {
+                    this.particles.push({
+                        kind: "wake",
+                        x: this.boat.x - 32,
+                        y: this.boat.y + (Math.random() - 0.5) * 16,
+                        r: 3 + Math.random() * 5,
+                        vx: -this.currentSpeed * 0.5,
+                        alpha: 0.75
+                    });
+                }
+
+                // Scroll Scenery & Ambient Decorations
+                for (let s of this.scenery) {
+                    s.x -= this.currentSpeed * 0.7 * dt;
+                }
+                if (this.scenery.length && this.scenery[0].x < -120) {
+                    this.scenery.shift();
+                    const lastX = this.scenery[this.scenery.length - 1].x;
+                    this.spawnSceneryAt(lastX + 85);
+                }
+
+                for (let d of this.decorations) {
+                    d.x -= this.currentSpeed * 0.92 * dt;
+                    if (d.x < -60) {
+                        d.x = this.width + 50 + Math.random() * 80;
+                        d.laneOffset = (Math.random() * 1.9) - 0.95;
+                        d.kind = Math.random() > 0.45 ? "algaePatch" : "miniLily";
+                    }
+                }
+
+                // Faster Spawn Interval with Higher Levels
+                this.spawnTimer -= dt;
+                const spawnInterval = Math.max(0.28, 0.88 - (this.level - 1) * 0.06);
+                if (this.spawnTimer <= 0) {
+                    this.spawnEntity();
+                    this.spawnTimer = spawnInterval;
+                }
+
+                // Update Entities & Collision Detection (Unified via laneOffset & x)
+                for (let i = this.entities.length - 1; i >= 0; i--) {
+                    const ent = this.entities[i];
+                    ent.x -= this.currentSpeed * dt;
+                    ent.phase += dt * 3.2;
+                    const bobLane = ent.laneOffset + Math.sin(ent.phase) * 0.035;
+                    const entScreenY = this.height * 0.5 + bobLane * (this.height * 0.29);
+
+                    const dx = ent.x - this.boat.x;
+                    const dLane = Math.abs(bobLane - this.boat.laneOffset);
+                    const laneHitThreshold = (ent.radius + 18) / (this.height * 0.29);
+
+                    if (Math.abs(dx) < ent.radius + 26 && dLane < laneHitThreshold) {
+                        const popupX = this.viewBlend > 0.5 ? this.width * 0.5 : ent.x;
+                        const popupY = this.viewBlend > 0.5 ? this.height * 0.55 : entScreenY - 12;
+
+                        if (ent.type === "trash") {
+                            const charMult = this.selectedCharacter === "CINNAMON" ? 1.2 : 1.0;
+                            const pts = Math.round(50 * this.level * charMult);
+                            this.score += pts;
+                            this.saveHighScore();
+                            this.trashCollected++;
+                            this.sfx.playCollect(false);
+                            this.addFloatingText(`+${pts} Malinis!`, popupX, popupY, "#34d399");
+                            this.entities.splice(i, 1);
+                            this.updateHUD();
+                            continue;
+                        } else if (ent.type === "passenger") {
+                            const charMult = this.selectedCharacter === "CINNAMON" ? 1.2 : 1.0;
+                            const pts = Math.round(100 * this.level * charMult);
+                            this.score += pts;
+                            this.saveHighScore();
+                            this.sfx.playCollect(true);
+                            this.addFloatingText(`+${pts} Pasahero!`, popupX, popupY, "#fde047");
+                            this.entities.splice(i, 1);
+                            this.updateHUD();
+                            continue;
+                        } else {
+                            // Obstacle: waterlily/hyacinth, log, or algae bloom
+                            if (this.invulnTimer <= 0) {
+                                this.health--;
+                                this.invulnTimer = 1.25;
+                                this.sfx.playCrash();
+                                const label = ent.type === "algae" ? "LUMOT! -1" : ent.type === "log" ? "TROSO! -1" : "WATER LILY! -1";
+                                this.addFloatingText(label, popupX, popupY, "#fb7185");
+                                this.updateHUD();
+                                this.entities.splice(i, 1);
+
+                                if (this.health <= 0) {
+                                    this.triggerGameOver();
+                                    return;
+                                }
+                                continue;
+                            }
+                        }
+                    }
+
+                    if (ent.x < -80) {
+                        this.entities.splice(i, 1);
+                    }
+                }
+
+                // Update Particles (Wake foam & floating score text)
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    if (p.kind === "wake") {
+                        p.x += p.vx * dt;
+                        p.r += 8 * dt;
+                        p.alpha -= 1.1 * dt;
+                    } else if (p.kind === "text") {
+                        p.y += p.vy * dt;
+                        p.alpha -= 0.95 * dt;
+                    }
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+
+            triggerGameOver(isVictory = false) {
+                this.state = isVictory ? "VICTORY" : "GAMEOVER";
+                this.saveHighScore();
+
+                if (isVictory) {
+                    this.gameoverIcon.textContent = "🏆🇵🇭";
+                    this.gameoverTitle.textContent = "Tagumpay sa Ilog Pasig!";
+                    this.gameoverTitle.className = "text-3xl sm:text-4xl font-bold text-amber-300 mb-1";
+                    this.gameoverReason.textContent = `Natapos mo ang lahat ng ${END_MODE_FINAL_LEVEL} na antas hanggang Laguna de Bay! (+1,000 Bonus)`;
+                } else {
+                    this.gameoverIcon.textContent = "⚓";
+                    this.gameoverTitle.textContent = "Natigil ang Biyahe!";
+                    this.gameoverTitle.className = "text-3xl sm:text-4xl font-bold text-rose-400 mb-1";
+                    this.gameoverReason.textContent = "Nasira ang iyong bangka dahil sa mga sagabal sa ilog.";
+                }
+
+                this.finalMode.textContent = this.gameMode === "END"
+                    ? `🏁 End Mode (Antas ${END_MODE_FINAL_LEVEL})`
+                    : "♾️ Infinity Mode";
+                this.finalScore.textContent = this.score.toLocaleString();
+                this.finalHighScore.textContent = this.highScore.toLocaleString();
+                this.finalTime.textContent = this.formatTime(this.elapsedTime);
+                this.finalTrash.textContent = `${this.trashCollected} piraso (Antas ${this.level})`;
+                this.finalLandmark.textContent = isVictory
+                    ? "Napindan at Laguna de Bay"
+                    : LANDMARKS[this.currentLandmarkIndex].name;
+                this.gameoverOverlay.classList.remove("hidden");
+            }
+
+            updateHUD() {
+                this.hudScore.textContent = this.score.toLocaleString();
+                this.hudHighScore.textContent = this.highScore.toLocaleString();
+                this.hudTime.textContent = this.formatTime(this.elapsedTime);
+                this.hudLevel.textContent = this.gameMode === "END"
+                    ? `ANTAS ${this.level}/${END_MODE_FINAL_LEVEL}`
+                    : `ANTAS ${this.level} ♾️`;
+                const lmName = LANDMARKS[this.currentLandmarkIndex].name.split(" (")[0];
+                this.hudLandmark.textContent = lmName;
+                this.hudHearts.innerHTML = "";
+                for (let i = 0; i < this.maxHealth; i++) {
+                    const span = document.createElement("span");
+                    span.textContent = i < this.health ? "❤️" : "🖤";
+                    this.hudHearts.appendChild(span);
+                }
+            }
+
+            draw() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.width, this.height);
+
+                if (this.viewBlend < 0.5) {
+                    this.drawThirdPerson(ctx);
+                } else {
+                    this.drawFirstPerson(ctx);
+                }
+
+                // Smooth cross-fade flash during perspective transition
+                const transitionIntensity = 1 - Math.abs(this.viewBlend - 0.5) * 2;
+                if (transitionIntensity > 0.05) {
+                    ctx.fillStyle = `rgba(250, 204, 21, ${transitionIntensity * 0.35})`;
+                    ctx.fillRect(0, 0, this.width, this.height);
+                }
+
+                // Floating Score Popups
+                for (const p of this.particles) {
+                    if (p.kind === "text") {
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.font = "bold 17px 'Fredoka', sans-serif";
+                        ctx.fillStyle = p.color;
+                        ctx.strokeStyle = "#0f172a";
+                        ctx.lineWidth = 3.5;
+                        ctx.textAlign = "center";
+                        ctx.strokeText(p.text, p.x, p.y);
+                        ctx.fillText(p.text, p.x, p.y);
+                        ctx.restore();
+                    }
+                }
+
+                // Landmark & Level Banner Notification
+                if (this.bannerTimer > 0 && this.state === "PLAYING") {
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, this.bannerTimer);
+                    const boxW = Math.min(this.width - 36, 430);
+                    const boxX = (this.width - boxW) / 2;
+                    const boxY = 16;
+
+                    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, boxW, 34, 12);
+                    ctx.fill();
+                    ctx.strokeStyle = "#fbbf24";
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#fef08a";
+                    ctx.font = "600 13px 'Inter', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(this.bannerText, this.width / 2, boxY + 21);
+                    ctx.restore();
+                }
+            }
+
+            // =========================================================
+            // 3RD-PERSON AERIAL RIVER RENDERER
+            // =========================================================
+            drawThirdPerson(ctx) {
+                const w = this.width;
+                const h = this.height;
+                const bankH = h * 0.14;
+                const lm = LANDMARKS[this.currentLandmarkIndex];
+
+                // Rich Multi-Stop Water Gradient
+                const waterGrad = ctx.createLinearGradient(0, bankH, 0, h - bankH);
+                waterGrad.addColorStop(0, lm.waterTop);
+                waterGrad.addColorStop(0.5, lm.waterMid);
+                waterGrad.addColorStop(1, lm.waterTop);
+                ctx.fillStyle = waterGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Sunlit Water Shimmer & Caustic Ripples
+                ctx.strokeStyle = "rgba(254, 249, 195, 0.25)";
+                ctx.lineWidth = 2;
+                for (let row = 1; row <= 6; row++) {
+                    const ry = bankH + ((h - bankH * 2) / 7) * row;
+                    ctx.beginPath();
+                    for (let rx = -60; rx < w + 60; rx += 60) {
+                        const xPos = rx - this.waveOffset;
+                        ctx.moveTo(xPos, ry);
+                        ctx.quadraticCurveTo(xPos + 15, ry - 4, xPos + 30, ry);
+                    }
+                    ctx.stroke();
+                }
+
+                // Ambient River Decorations (Algae mats & small floating lily pads)
+                for (const d of this.decorations) {
+                    const dy = h * 0.5 + d.laneOffset * (h * 0.29);
+                    ctx.save();
+                    ctx.translate(d.x, dy);
+                    ctx.rotate(d.rot);
+                    if (d.kind === "algaePatch") {
+                        ctx.fillStyle = "rgba(101, 163, 13, 0.32)";
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, d.size, d.size * 0.55, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = "rgba(34, 197, 94, 0.5)";
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 7, 0.2, Math.PI * 1.85);
+                        ctx.lineTo(0, 0);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // North & South Riverbanks with Vibrant Grass & Promenade Trim
+                ctx.fillStyle = "#14532d";
+                ctx.fillRect(0, 0, w, bankH);
+                ctx.fillRect(0, h - bankH, w, bankH);
+
+                // Riverside Buildings, Trees, Banderitas & Promenade Lamps
+                const fiestaColors = ["#ef4444", "#facc15", "#3b82f6", "#22c55e", "#ec4899"];
+                for (const s of this.scenery) {
+                    if (s.topKind === "building") {
+                        ctx.fillStyle = s.topColor;
+                        ctx.fillRect(s.x, bankH - s.topH - 6, s.topW, s.topH);
+                        ctx.fillStyle = "rgba(254, 240, 138, 0.55)";
+                        ctx.fillRect(s.x + 6, bankH - s.topH, 8, 8);
+                        ctx.fillRect(s.x + 20, bankH - s.topH, 8, 8);
+                    } else {
+                        ctx.fillStyle = "#16a34a";
+                        ctx.beginPath();
+                        ctx.arc(s.x + 20, bankH - 14, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Bougainvillea / Tropical Blossom Accent
+                        ctx.fillStyle = "#f43f5e";
+                        ctx.beginPath();
+                        ctx.arc(s.x + 15, bankH - 16, 4, 0, Math.PI * 2);
+                        ctx.arc(s.x + 24, bankH - 11, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    if (s.botKind === "building") {
+                        ctx.fillStyle = s.botColor;
+                        ctx.fillRect(s.x, h - bankH + 6, s.botW, s.botH);
+                    } else {
+                        ctx.fillStyle = "#22c55e";
+                        ctx.beginPath();
+                        ctx.arc(s.x + 20, h - bankH + 14, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Colorful Filipino Fiesta Banderitas along the Esplanade
+                    if (s.hasBanderitas) {
+                        for (let b = 0; b < 5; b++) {
+                            ctx.fillStyle = fiestaColors[b % fiestaColors.length];
+                            ctx.beginPath();
+                            ctx.moveTo(s.x + b * 14, bankH - 9);
+                            ctx.lineTo(s.x + b * 14 + 10, bankH - 9);
+                            ctx.lineTo(s.x + b * 14 + 5, bankH - 2);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                    }
+
+                    if (s.hasLamp) {
+                        ctx.fillStyle = "#fde047";
+                        ctx.beginPath();
+                        ctx.arc(s.x + 5, bankH - 4, 2.8, 0, Math.PI * 2);
+                        ctx.arc(s.x + 5, h - bankH + 4, 2.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Concrete Floodwalls with Gold Accent Trim
+                ctx.fillStyle = "#475569";
+                ctx.fillRect(0, bankH - 6, w, 8);
+                ctx.fillRect(0, h - bankH - 2, w, 8);
+                ctx.fillStyle = "#facc15";
+                ctx.fillRect(0, bankH - 6, w, 2);
+                ctx.fillRect(0, h - bankH + 4, w, 2);
+
+                // Wake Particles
+                for (const p of this.particles) {
+                    if (p.kind === "wake") {
+                        ctx.fillStyle = `rgba(224, 242, 254, ${Math.max(0, p.alpha)})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Entities
+                for (const ent of this.entities) {
+                    const ey = h * 0.5 + (ent.laneOffset + Math.sin(ent.phase) * 0.035) * (h * 0.29);
+                    this.drawEntitySprite(ctx, ent, ent.x, ey, 1.0);
+                }
+
+                // Player Boat
+                this.drawBoat(ctx);
+            }
+
+            // =========================================================
+            // 1ST-PERSON CAPTAIN'S BRIDGE PERSPECTIVE RENDERER
+            // =========================================================
+            drawFirstPerson(ctx) {
+                const w = this.width;
+                const h = this.height;
+                const horizonY = h * 0.34;
+                const lm = LANDMARKS[this.currentLandmarkIndex];
+                const steerShift = -this.boat.laneOffset * (w * 0.22);
+
+                // 1. Manila Skyline & Vibrant Sunset/Day Sky Gradient
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+                skyGrad.addColorStop(0, lm.skyTop);
+                skyGrad.addColorStop(0.65, "#38bdf8");
+                skyGrad.addColorStop(1, lm.skyBot);
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, horizonY);
+
+                // Sun & Distant Colorful City Silhouette
+                ctx.fillStyle = "rgba(253, 224, 71, 0.9)";
+                ctx.beginPath();
+                ctx.arc(w * 0.72 + steerShift * 0.2, horizonY * 0.38, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#1e293b";
+                for (let bx = -100; bx < w + 120; bx += 55) {
+                    const bh = 18 + ((Math.abs(bx * 13) % 34));
+                    ctx.fillRect(bx + steerShift * 0.35, horizonY - bh, 42, bh);
+                }
+
+                // 2. Perspective Pasig River Trapezoid
+                const waterGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+                waterGrad.addColorStop(0, lm.waterMid);
+                waterGrad.addColorStop(1, lm.waterTop);
+                ctx.fillStyle = waterGrad;
+                ctx.fillRect(0, horizonY, w, h - horizonY);
+
+                // Perspective Riverbanks (Left & Right Embankments)
+                const vpX = w * 0.5 + steerShift;
+                ctx.fillStyle = "#1e293b";
+                // Left bank
+                ctx.beginPath();
+                ctx.moveTo(0, horizonY);
+                ctx.lineTo(vpX - w * 0.14, horizonY);
+                ctx.lineTo(0, h * 0.72);
+                ctx.closePath();
+                ctx.fill();
+                // Right bank
+                ctx.beginPath();
+                ctx.moveTo(w, horizonY);
+                ctx.lineTo(vpX + w * 0.14, horizonY);
+                ctx.lineTo(w, h * 0.72);
+                ctx.closePath();
+                ctx.fill();
+
+                // Perspective Water Speed Lines
+                ctx.strokeStyle = "rgba(224, 242, 254, 0.22)";
+                ctx.lineWidth = 2;
+                const progress = (this.waveOffset / 60);
+                for (let i = 0; i < 7; i++) {
+                    const t = Math.pow((i + progress) / 7, 1.8);
+                    const ry = horizonY + t * (h - horizonY);
+                    const halfSpan = (w * 0.14) + t * (w * 0.45);
+                    ctx.beginPath();
+                    ctx.moveTo(vpX - halfSpan * 0.7, ry);
+                    ctx.lineTo(vpX + halfSpan * 0.7, ry);
+                    ctx.stroke();
+                }
+
+                // 3. Project River Entities in 3D Perspective (Sorted far-to-near)
+                const sorted = [...this.entities].sort((a, b) => b.x - a.x);
+                for (const ent of sorted) {
+                    // Normalize distance from boat (0 = at boat, 1 = at horizon)
+                    const distNorm = Math.max(0, Math.min(1.15, (ent.x - this.boat.x) / (w * 0.85)));
+                    if (distNorm > 1.08) continue;
+
+                    const persp = Math.pow(1 - Math.min(1, distNorm), 1.65);
+                    const screenY = horizonY + persp * (h * 0.78 - horizonY);
+                    const bobLane = ent.laneOffset + Math.sin(ent.phase) * 0.035;
+                    const relLane = bobLane - this.boat.laneOffset;
+                    const spread = (w * 0.12) + persp * (w * 0.34);
+                    const screenX = (w * 0.5) + relLane * spread;
+                    const scale = 0.28 + persp * 1.45;
+
+                    this.drawEntitySprite(ctx, ent, screenX, screenY, scale);
+                }
+
+                // 4. First-Person Boat Bow & Captain's Helm Overlay
+                ctx.save();
+                ctx.translate(w * 0.5, h);
+                ctx.rotate(this.boat.tilt * 0.35);
+
+                // Boat Bow Deck pointing forward
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath();
+                ctx.moveTo(-w * 0.24, 0);
+                ctx.lineTo(-w * 0.11, -h * 0.19);
+                ctx.quadraticCurveTo(0, -h * 0.24, w * 0.11, -h * 0.19);
+                ctx.lineTo(w * 0.24, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = "#1d4ed8";
+                ctx.stroke();
+
+                // Philippine Flag Bow Pennant
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(-3, -h * 0.28, 18, 6);
+                ctx.fillStyle = "#2563eb";
+                ctx.fillRect(-3, -h * 0.34, 18, 6);
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(-4, -h * 0.35, 3, h * 0.16);
+
+                // Captain's Helm Wheel
+                ctx.strokeStyle = "#78350f";
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(0, -h * 0.04, 34, Math.PI, 0);
+                ctx.stroke();
+
+                // Draw Kapitan Cinnamon on the bow in 1st-person view
+                if (this.selectedCharacter === "CINNAMON") {
+                    this.drawCinnamonCharacter(ctx, 0, -h * 0.14, 0.85);
+                }
+                ctx.restore();
+
+                // Subtle Windshield Frame Vignette
+                ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+                ctx.lineWidth = 10;
+                ctx.strokeRect(0, 0, w, h);
+            }
+
+            // =========================================================
+            // CUSTOM CHARACTER RENDERER: KAPITAN CINNAMON (Floppy-Eared Puppy)
+            // =========================================================
+            drawCinnamonCharacter(ctx, x, y, scale = 1.0) {
+                const t = performance.now() / 180;
+                const earFlap = Math.sin(t) * 0.18;
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+
+                const outlineColor = "#b58d63"; // Warm cinnamon-tan outline matching character art
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+
+                // Cinnamon-roll curled tail on left back
+                ctx.fillStyle = "#ffffff";
+                ctx.strokeStyle = outlineColor;
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.arc(-13, 12, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(-13, 12, 3.5, 0.4, Math.PI * 1.7);
+                ctx.stroke();
+
+                // Chubby white body & little paws
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.roundRect(-11, 4, 22, 17, 9);
+                ctx.fill();
+                ctx.stroke();
+
+                // Left floppy ear (animated)
+                ctx.save();
+                ctx.translate(-14, -4);
+                ctx.rotate(-0.18 + earFlap);
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.ellipse(-13, 0, 15, 7.5, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                // Right floppy ear (animated)
+                ctx.save();
+                ctx.translate(14, -4);
+                ctx.rotate(0.18 - earFlap);
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.ellipse(13, 0, 15, 7.5, 0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                // Big chubby white head
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.ellipse(0, -2, 16.5, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Sky-blue oval eyes
+                ctx.fillStyle = "#38bdf8";
+                ctx.beginPath();
+                ctx.ellipse(-7.5, -2.5, 2.1, 3.3, 0, 0, Math.PI * 2);
+                ctx.ellipse(7.5, -2.5, 2.1, 3.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Soft pink oval blush cheeks
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath();
+                ctx.ellipse(-10.5, 2.5, 3.8, 2.1, 0, 0, Math.PI * 2);
+                ctx.ellipse(10.5, 2.5, 3.8, 2.1, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cute 'w' cat/puppy mouth
+                ctx.strokeStyle = outlineColor;
+                ctx.lineWidth = 2.1;
+                ctx.beginPath();
+                ctx.moveTo(-3.5, 1.5);
+                ctx.quadraticCurveTo(-1.8, 4, 0, 1.8);
+                ctx.quadraticCurveTo(1.8, 4, 3.5, 1.5);
+                ctx.stroke();
+
+                // Little raised front paws
+                ctx.fillStyle = "#ffffff";
+                ctx.lineWidth = 2.3;
+                ctx.beginPath();
+                ctx.ellipse(-4.5, 11, 3.2, 4.5, -0.25, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(4.5, 11, 3.2, 4.5, 0.25, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // =========================================================
+            // SHARED HIGH-DETAIL SPRITE RENDERER (Lilies, Logs, Algae, Trash)
+            // =========================================================
+            drawEntitySprite(ctx, ent, x, y, scale) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                if (ent.type === "trash") {
+                    ctx.fillStyle = "rgba(52, 211, 153, 0.28)";
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.font = "22px sans-serif";
+                    ctx.fillText("🧴", 0, 1);
+                } else if (ent.type === "passenger") {
+                    ctx.fillStyle = "#f59e0b";
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 17, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    ctx.font = "20px sans-serif";
+                    ctx.fillText("🙋", 0, -2);
+                } else if (ent.type === "hyacinth") {
+                    // Detailed Water Lily & Hyacinth Cluster
+                    ctx.fillStyle = "#15803d";
+                    ctx.beginPath();
+                    ctx.arc(-8, 3, 11, 0, Math.PI * 2);
+                    ctx.arc(8, 2, 10, 0, Math.PI * 2);
+                    ctx.arc(0, -5, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#86efac";
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                    // Blooming Pink & Violet Lotus/Hyacinth Flowers
+                    ctx.fillStyle = "#e879f9";
+                    ctx.beginPath();
+                    ctx.arc(-3, -3, 4.5, 0, Math.PI * 2);
+                    ctx.arc(5, 2, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#fef08a";
+                    ctx.beginPath();
+                    ctx.arc(-3, -3, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (ent.type === "log") {
+                    // Textured Driftwood Log with Bark Ridges & Moss
+                    ctx.rotate(ent.rot);
+                    ctx.fillStyle = "#78350f";
+                    ctx.beginPath();
+                    ctx.roundRect(-24, -7, 48, 14, 6);
+                    ctx.fill();
+                    ctx.strokeStyle = "#451a03";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    // Wood grain & moss patch
+                    ctx.strokeStyle = "#92400e";
+                    ctx.beginPath();
+                    ctx.moveTo(-16, -2);
+                    ctx.lineTo(14, -2);
+                    ctx.stroke();
+                    ctx.fillStyle = "#4d7c0f";
+                    ctx.beginPath();
+                    ctx.ellipse(-6, -5, 7, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (ent.type === "algae") {
+                    // Swirling Green Algae Bloom Mat
+                    ctx.fillStyle = "rgba(63, 98, 18, 0.88)";
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 23, 13, 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#84cc16";
+                    ctx.beginPath();
+                    ctx.arc(-8, -2, 6, 0, Math.PI * 2);
+                    ctx.arc(6, 2, 7, 0, Math.PI * 2);
+                    ctx.arc(1, -4, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            drawBoat(ctx) {
+                if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 12) % 2 === 0) {
+                    return;
+                }
+
+                ctx.save();
+                ctx.translate(this.boat.x, this.boat.y);
+                ctx.rotate(this.boat.tilt);
+
+                if (this.boostTimer > 0) {
+                    ctx.fillStyle = "#38bdf8";
+                    ctx.beginPath();
+                    ctx.moveTo(-34, -7);
+                    ctx.lineTo(-62 - Math.random() * 16, 0);
+                    ctx.lineTo(-34, 7);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Hull Shadow
+                ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+                ctx.beginPath();
+                ctx.ellipse(0, 6, 38, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Main Ferry Hull
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath();
+                ctx.moveTo(-35, -12);
+                ctx.lineTo(19, -12);
+                ctx.quadraticCurveTo(40, 0, 19, 12);
+                ctx.lineTo(-35, 12);
+                ctx.quadraticCurveTo(-39, 0, -35, -12);
+                ctx.closePath();
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#1d4ed8";
+                ctx.stroke();
+
+                // Philippine Blue & Red Stripes
+                ctx.fillStyle = "#2563eb";
+                ctx.fillRect(-31, -9, 45, 3.5);
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(-31, 5.5, 45, 3.5);
+
+                // Passenger Cabin Roof
+                ctx.fillStyle = "#e2e8f0";
+                ctx.beginPath();
+                ctx.roundRect(-22, -7, 30, 14, 4);
+                ctx.fill();
+                ctx.strokeStyle = "#94a3b8";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Captain's Windshield
+                ctx.fillStyle = "#0ea5e9";
+                ctx.beginPath();
+                ctx.roundRect(10, -6, 7, 12, 2);
+                ctx.fill();
+
+                // Draw Kapitan Cinnamon riding proudly on the boat deck!
+                if (this.selectedCharacter === "CINNAMON") {
+                    this.drawCinnamonCharacter(ctx, 2, -14, 0.72);
+                }
+
+                ctx.restore();
+            }
+
+            loop(timestamp) {
+                if (!this.lastTime) this.lastTime = timestamp;
+                const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000);
+                this.lastTime = timestamp;
+
+                this.update(dt);
+                this.draw();
+
+                requestAnimationFrame((ts) => this.loop(ts));
+            }
+        }
+
+        window.onload = function () {
+            const game = new PasigRiverGame();
+            requestAnimationFrame((ts) => game.loop(ts));
+        };
+    </script>
+</body>
+</html>

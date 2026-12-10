@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Homeground: City Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom Typography & Theme Tokens for Homeground: City Builder */
+    :root {
+      --bg-sky-top: #0b192c;
+      --bg-sky-mid: #16324f;
+      --bg-sky-bot: #1e4d6b;
+      --panel-bg: rgba(11, 23, 42, 0.82);
+      --panel-border: rgba(125, 211, 252, 0.24);
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(165deg, var(--bg-sky-top) 0%, var(--bg-sky-mid) 52%, var(--bg-sky-bot) 100%);
+      color: #f8fafc;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    /* Fullscreen responsive canvas */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Tactile game buttons with depth, borders, and press feedback */
+    .game-btn {
+      position: relative;
+      border-radius: 14px;
+      font-weight: 700;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(2, 6, 23, 0.65), 0 8px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(2, 6, 23, 0.7), 0 12px 22px rgba(34, 211, 238, 0.18);
+    }
+
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(2, 6, 23, 0.75), 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .game-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(2, 6, 23, 0.5);
+    }
+
+    /* Glassmorphic HUD cards */
+    .hud-glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+    }
+
+    /* Custom subtle scrollbars for dock and modals */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(251, 113, 133, 0); }
+    }
+
+    .alert-pulse {
+      animation: pulseGlow 1.6s infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Game Viewport -->
+  <div id="app-shell" class="relative w-full h-full overflow-hidden">
+    <!-- Fullscreen Isometric Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- TOP HUD BAR: Mayor Status, Resources, Civic Metrics & Actions -->
+    <header id="top-hud" class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-col gap-2">
+      <div class="max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- Mayor Title, Population, Score & Streak -->
+        <div class="pointer-events-auto hud-glass px-3 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-500 flex items-center justify-center text-slate-950 font-display font-bold text-lg shadow-inner shrink-0">
+            HG
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="city-title-display" class="font-display font-bold text-sm sm:text-base text-white tracking-wide">NEW HOMEGROUND</span>
+              <span id="streak-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                1.00x Streak
+              </span>
+            </div>
+            <div class="text-[11px] sm:text-xs text-cyan-200/80 flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span>Mayor <strong class="text-white">Aria</strong></span>
+              <span>•</span>
+              <span>Pop: <strong id="pop-display" class="text-emerald-300">120</strong></span>
+              <span>•</span>
+              <span>Score: <strong id="score-display" class="text-cyan-300">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Resources, Civic Health Gauges & Controls -->
+        <div class="pointer-events-auto hud-glass px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center gap-3 sm:gap-4 flex-1 sm:flex-initial justify-around sm:justify-end">
+          <!-- Civic Budget -->
+          <div class="flex flex-col min-w-[74px]">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Budget</span>
+            <span id="budget-display" class="font-display font-bold text-sm sm:text-base text-emerald-300">$1,200</span>
+            <span id="income-ticker" class="text-[10px] text-emerald-400/90 font-medium">+$45 / cycle</span>
+          </div>
+
+          <!-- Citizen Happiness -->
+          <div id="happiness-box" class="flex flex-col min-w-[84px] rounded-xl px-1.5 py-0.5 transition">
+            <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold">
+              <span class="text-slate-400">Citizens</span>
+              <span id="happiness-val" class="text-cyan-300">82%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-white/10">
+              <div id="happiness-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-300" style="width: 82%"></div>
+            </div>
+            <span id="happiness-status" class="text-[10px] text-cyan-200/80 truncate mt-0.5">Thriving & Proud</span>
+          </div>
+
+          <!-- Traffic Flow -->
+          <div id="traffic-box" class="flex flex-col min-w-[84px] rounded-xl px-1.5 py-0.5 transition">
+            <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold">
+              <span class="text-slate-400">Traffic Flow</span>
+              <span id="traffic-val" class="text-emerald-300">88%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-white/10">
+              <div id="traffic-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 transition-all duration-300" style="width: 88%"></div>
+            </div>
+            <span id="traffic-status" class="text-[10px] text-emerald-200/80 truncate mt-0.5">Smooth Transit</span>
+          </div>
+
+          <!-- Action Buttons: Auto-Build, Civic Care, Design Studio, Camera Reset, Sound, Guide -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="auto-build-btn" title="Let citizens & planners build structures on their own" class="game-btn bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/40 px-2.5 py-2 text-xs font-bold">
+              Auto-Build: OFF
+            </button>
+            <button id="civic-care-btn" title="Hold Town Hall & Clear Traffic ($80)" class="game-btn bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 px-2.5 py-2 text-xs font-bold">
+              Care ($80)
+            </button>
+            <button id="design-mode-btn" title="Customize City Atmosphere & Facade Style" class="game-btn bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-400/40 px-2.5 py-2 text-xs font-bold">
+              Design
+            </button>
+            <button id="center-cam-btn" title="Center Camera" class="game-btn bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 p-2 text-xs">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+              </svg>
+            </button>
+            <button id="sound-toggle-btn" title="Toggle Sound" class="game-btn bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 p-2 text-xs">
+              <svg id="sound-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              <svg id="sound-off-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+              </svg>
+            </button>
+            <button id="help-btn" title="Civic Playbook & Combos" class="game-btn bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-400/30 px-2.5 py-2 text-xs font-bold">
+              ?
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Civic Dispatch / Toast Banner -->
+      <div class="max-w-3xl w-full mx-auto flex justify-center">
+        <div id="dispatch-banner" class="hud-glass px-4 py-1.5 text-xs sm:text-sm font-medium text-cyan-100 flex items-center gap-2 transition-all duration-300">
+          <span id="dispatch-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="dispatch-text">Welcome, Mayor! Click a plot on the city grid to build, or click an existing building to upgrade.</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- INSPECTOR / UPGRADE FLOATING CARD (Appears when clicking an existing structure) -->
+    <aside id="inspector-card" class="hidden fixed right-3 sm:right-5 top-32 sm:top-36 z-20 w-72 sm:w-80 hud-glass p-4 border border-cyan-400/40">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="insp-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">Level 1</span>
+          <h3 id="insp-name" class="font-display font-bold text-lg text-white mt-1">Solar Eco-Pod</h3>
+          <p id="insp-desc" class="text-xs text-slate-300 mt-0.5">Clean energy & high-density modern housing.</p>
+        </div>
+        <button id="insp-close-btn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="insp-combos" class="mt-3 flex flex-wrap gap-1.5"></div>
+
+      <div class="mt-3 pt-3 border-t border-white/10 grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-slate-900/60 rounded-xl p-1.5">
+          <div class="text-[10px] text-slate-400">Income</div>
+          <div id="insp-income" class="font-bold text-emerald-300">+$18</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl p-1.5">
+          <div class="text-[10px] text-slate-400">Happiness</div>
+          <div id="insp-happy" class="font-bold text-cyan-300">+4%</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl p-1.5">
+          <div class="text-[10px] text-slate-400">Traffic</div>
+          <div id="insp-traffic" class="font-bold text-amber-300">-3%</div>
+        </div>
+      </div>
+
+      <div class="mt-3.5 flex items-center gap-2">
+        <button id="insp-upgrade-btn" class="game-btn flex-1 bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5">
+          <span>Upgrade</span>
+          <span id="insp-upgrade-cost" class="font-extrabold">($180)</span>
+        </button>
+        <button id="insp-demolish-btn" title="Demolish & reclaim 50% budget" class="game-btn bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 py-2.5 px-3 text-xs">
+          Remove
+        </button>
+      </div>
+    </aside>
+
+    <!-- BOTTOM BUILD DOCK: Responsive Tool Selector -->
+    <footer id="build-dock" class="fixed bottom-0 left-0 right-0 z-20 p-2.5 sm:p-4">
+      <div class="max-w-5xl mx-auto hud-glass p-2 sm:p-2.5">
+        <div id="build-tools-row" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </footer>
+
+    <!-- START / INTRO OVERLAY -->
+    <div id="start-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="max-w-xl w-full hud-glass p-6 sm:p-8 border border-cyan-400/35 text-center max-h-[92vh] overflow-y-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold mb-3">
+          <span>FUTURISTIC CIVIC SIMULATOR</span>
+          <span>•</span>
+          <span>MAYOR EDITION</span>
+        </div>
+        <h1 class="font-display font-bold text-3xl sm:text-4xl text-white">
+          Homeground: <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-teal-200 to-emerald-300">City Builder</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
+          Step into the shoes of a young civic leader shaping a futuristic metropolis. Click plots on your camera grid to construct buildings, lay transit avenues, upgrade structures, design your city's style, and craft <strong class="text-cyan-300">smart layout combos</strong> that keep citizens thriving and traffic flowing.
+        </p>
+
+        <div class="mt-4 text-left max-w-md mx-auto">
+          <label for="city-name-input" class="block text-xs uppercase tracking-wider text-cyan-200 font-semibold mb-1.5">
+            Name Your Futuristic City
+          </label>
+          <input
+            id="city-name-input"
+            type="text"
+            maxlength="22"
+            value="New Homeground"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-cyan-400/35 text-white text-sm font-semibold focus:outline-none focus:border-cyan-300"
+            placeholder="Enter your city name..."
+          />
+        </div>
+
+        <div class="mt-3 text-left max-w-md mx-auto grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="start-atmosphere-select" class="block text-[11px] uppercase tracking-wider text-cyan-200 font-semibold mb-1">
+              Sky & Lighting
+            </label>
+            <select id="start-atmosphere-select" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-400/35 text-white text-xs font-semibold focus:outline-none focus:border-cyan-300">
+              <option value="dawn">Aurora Dawn</option>
+              <option value="sunset">Solar Sunset</option>
+              <option value="midnight">Neon Midnight</option>
+            </select>
+          </div>
+          <div>
+            <label for="start-facade-select" class="block text-[11px] uppercase tracking-wider text-cyan-200 font-semibold mb-1">
+              Structure Style
+            </label>
+            <select id="start-facade-select" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-400/35 text-white text-xs font-semibold focus:outline-none focus:border-cyan-300">
+              <option value="glass">Crystal Glass</option>
+              <option value="solarpunk">Solarpunk Bloom</option>
+              <option value="cyber">Cyber Trim</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left text-xs">
+          <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3">
+            <div class="font-display font-bold text-cyan-300 text-sm">1. Smart Combos</div>
+            <p class="text-slate-300 mt-1">Place Sky-Parks next to Eco-Pods or Mag-Transit near hubs for bonus points & harmony.</p>
+          </div>
+          <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3">
+            <div class="font-display font-bold text-amber-300 text-sm">2. Avoid Crises</div>
+            <p class="text-slate-300 mt-1">Grumpy citizens, gridlock, or budget crunches reset your streak and threaten leadership.</p>
+          </div>
+          <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3">
+            <div class="font-display font-bold text-emerald-300 text-sm">3. Civic Lesson</div>
+            <p class="text-slate-300 mt-1">True leadership means taking responsibility and caring for every citizen's homeground.</p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="start-game-btn" class="game-btn w-full sm:w-auto bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 text-slate-950 font-display font-bold text-base sm:text-lg px-8 py-3.5">
+            Take Office & Build City
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CIVIC GUIDE & COMBO MODAL -->
+    <div id="guide-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="max-w-lg w-full hud-glass p-5 sm:p-6 border border-cyan-400/35 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-xl text-white">Mayor's Civic Playbook</h2>
+          <button id="close-guide-btn" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-white/10">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-3 text-xs sm:text-sm text-slate-200">
+          <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-cyan-400/20">
+            <div class="font-display font-bold text-cyan-300 mb-1">Smart Layout Combos (Adjacent Tiles)</div>
+            <ul class="space-y-1.5 text-xs text-slate-300">
+              <li>• <strong class="text-emerald-300">Green Sanctuary:</strong> Eco-Pod + Sky-Park boosts Happiness & Combo Score.</li>
+              <li>• <strong class="text-cyan-300">Clean Grid:</strong> Solar Spire + Eco-Pod increases energy efficiency & income.</li>
+              <li>• <strong class="text-amber-300">Car-Free Commute:</strong> Mag-Transit + Eco-Pod eases Traffic & speeds commuters.</li>
+              <li>• <strong class="text-purple-300">Accessible City:</strong> Mag-Transit + Civic Hub boosts transit flow & citizen care.</li>
+              <li>• <strong class="text-emerald-300">Healing Grove:</strong> Civic Hub + Sky-Park uplifts citizen spirits.</li>
+              <li>• <strong class="text-cyan-300">Electro-Rail:</strong> Solar Spire + Mag-Transit powers clean high-speed travel.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-amber-400/20">
+            <div class="font-display font-bold text-amber-300 mb-1">Warning Signs & Streak Reset</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              If Citizen Happiness drops too low, Traffic jams congest your streets, or your Budget hits a severe crunch below $0 for too long, your <strong>Streak Multiplier resets to 1.00x</strong>. Letting any crisis reach 0% or prolonged collapse ends your term.
+            </p>
+          </div>
+
+          <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-emerald-400/20">
+            <div class="font-display font-bold text-emerald-300 mb-1">Camera & Initiative Controls</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Click or tap a tile on the grid to place or inspect structures. Drag on empty space (or use WASD / Arrow keys) to pan your camera, scroll to zoom, toggle <strong>Auto-Build</strong> so citizens place buildings on their own, and use <strong>Care ($80)</strong> to support your community.
+            </p>
+          </div>
+        </div>
+
+        <button id="resume-guide-btn" class="game-btn mt-5 w-full bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 py-2.5 font-display font-bold text-sm">
+          Back to My City
+        </button>
+      </div>
+    </div>
+
+    <!-- CITY DESIGN STUDIO MODAL -->
+    <div id="design-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="max-w-md w-full hud-glass p-5 sm:p-6 border border-purple-400/35">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-xl text-white">City Design Studio</h2>
+          <button id="close-design-btn" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-white/10">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">
+          Personalize your city's identity, sky atmosphere, and architectural trim without affecting gameplay.
+        </p>
+
+        <div class="mt-4 space-y-3 text-xs">
+          <div>
+            <label for="studio-city-name" class="block uppercase tracking-wider text-cyan-200 font-semibold mb-1">City Name</label>
+            <input id="studio-city-name" type="text" maxlength="22" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-400/35 text-white font-semibold focus:outline-none focus:border-cyan-300" />
+          </div>
+
+          <div>
+            <span class="block uppercase tracking-wider text-cyan-200 font-semibold mb-1.5">Sky & Lighting Atmosphere</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-atmo="dawn" class="atmo-opt game-btn py-2 px-2 bg-slate-900/80 border border-cyan-400/30 text-cyan-200">Aurora Dawn</button>
+              <button type="button" data-atmo="sunset" class="atmo-opt game-btn py-2 px-2 bg-slate-900/80 border border-amber-400/30 text-amber-200">Solar Sunset</button>
+              <button type="button" data-atmo="midnight" class="atmo-opt game-btn py-2 px-2 bg-slate-900/80 border border-purple-400/30 text-purple-200">Neon Midnight</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block uppercase tracking-wider text-cyan-200 font-semibold mb-1.5">Architectural Facade Trim</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-facade="glass" class="facade-opt game-btn py-2 px-2 bg-slate-900/80 border border-cyan-400/30 text-white">Crystal Glass</button>
+              <button type="button" data-facade="solarpunk" class="facade-opt game-btn py-2 px-2 bg-slate-900/80 border border-emerald-400/30 text-emerald-200">Solarpunk</button>
+              <button type="button" data-facade="cyber" class="facade-opt game-btn py-2 px-2 bg-slate-900/80 border border-fuchsia-400/30 text-fuchsia-200">Cyber Trim</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="apply-design-btn" class="game-btn mt-5 w-full bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 text-slate-950 py-2.5 font-display font-bold text-sm">
+          Apply Design to City
+        </button>
+      </div>
+    </div>
+
+    <!-- GAME OVER / CIVIC REFLECTION MODAL -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div class="max-w-lg w-full hud-glass p-6 sm:p-7 border border-rose-400/40 text-center">
+        <span id="gameover-tag" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40">
+          CIVIC TERM ENDED
+        </span>
+        <h2 id="gameover-title" class="font-display font-bold text-2xl sm:text-3xl text-white mt-2">
+          Your City Needs Your Care
+        </h2>
+        <p id="gameover-reason" class="text-sm text-slate-300 mt-2">
+          Grumpy citizens and gridlock overwhelmed the district.
+        </p>
+
+        <div class="mt-4 grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-slate-900/75 rounded-2xl p-3 border border-white/10">
+            <div class="text-slate-400">Final Score</div>
+            <div id="final-score" class="font-display font-bold text-lg text-cyan-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/75 rounded-2xl p-3 border border-white/10">
+            <div class="text-slate-400">Structures</div>
+            <div id="final-buildings" class="font-display font-bold text-lg text-emerald-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/75 rounded-2xl p-3 border border-white/10">
+            <div class="text-slate-400">Combos Built</div>
+            <div id="final-combos" class="font-display font-bold text-lg text-amber-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Core Lesson Box -->
+        <div class="mt-4 bg-gradient-to-r from-cyan-500/15 to-emerald-500/15 border border-cyan-400/30 rounded-2xl p-4 text-left">
+          <div class="font-display font-bold text-sm text-cyan-300">Mayor's Lesson: Care & Responsibility</div>
+          <p class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+            A city isn't just glass towers and neon lights—it's a living homeground. Take care of your city, own your responsibilities as a leader, and always put your citizens' well-being first.
+          </p>
+        </div>
+
+        <button id="restart-game-btn" class="game-btn mt-5 w-full bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 text-slate-950 font-display font-bold text-base py-3">
+          Rebuild & Lead Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * HOMEGROUND: CITY BUILDER
+     * Single-file futuristic isometric civic builder with smart adjacency combos,
+     * citizen happiness & traffic simulation, autonomous citizen building, city design studio,
+     * streak/crisis mechanics, Web Audio sound effects, and responsive touch/mouse camera controls.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. BUILDING DEFINITIONS & SMART LAYOUT COMBOS
+      // =========================================================================
+      const BUILDINGS = {
+        sky_avenue: {
+          id: 'sky_avenue',
+          name: 'Sky-Avenue',
+          shortName: 'Avenue',
+          cost: 35,
+          upgradeMult: 1.4,
+          income: 3,
+          happyDelta: 1,
+          trafficDelta: 6,
+          popBase: 4,
+          colorTop: '#64748b',
+          colorLeft: '#334155',
+          colorRight: '#1e293b',
+          heightBase: 3,
+          desc: 'Lay new futuristic roadways so hover-cars & citizens move freely.',
+          tag: 'Road'
+        },
+        eco_pod: {
+          id: 'eco_pod',
+          name: 'Eco-Pod',
+          shortName: 'Eco-Pod',
+          cost: 120,
+          upgradeMult: 1.55,
+          income: 16,
+          happyDelta: 2,
+          trafficDelta: -2,
+          popBase: 45,
+          colorTop: '#38bdf8',
+          colorLeft: '#0284c7',
+          colorRight: '#0369a1',
+          heightBase: 26,
+          desc: 'Futuristic living pods. Loves green parks & clean energy.',
+          tag: 'Housing'
+        },
+        sky_park: {
+          id: 'sky_park',
+          name: 'Sky-Park',
+          shortName: 'Sky-Park',
+          cost: 100,
+          upgradeMult: 1.5,
+          income: 6,
+          happyDelta: 7,
+          trafficDelta: 2,
+          popBase: 12,
+          colorTop: '#4ade80',
+          colorLeft: '#16a34a',
+          colorRight: '#15803d',
+          heightBase: 10,
+          desc: 'Lush elevated gardens that lift citizen spirits & air quality.',
+          tag: 'Green'
+        },
+        mag_transit: {
+          id: 'mag_transit',
+          name: 'Mag-Transit',
+          shortName: 'Mag-Line',
+          cost: 150,
+          upgradeMult: 1.6,
+          income: 12,
+          happyDelta: 3,
+          trafficDelta: 8,
+          popBase: 20,
+          colorTop: '#fbbf24',
+          colorLeft: '#d97706',
+          colorRight: '#b45309',
+          heightBase: 16,
+          desc: 'High-speed magnetic rail hub that clears traffic jams.',
+          tag: 'Transit'
+        },
+        solar_spire: {
+          id: 'solar_spire',
+          name: 'Solar Spire',
+          shortName: 'Solar Spire',
+          cost: 180,
+          upgradeMult: 1.65,
+          income: 26,
+          happyDelta: 1,
+          trafficDelta: -1,
+          popBase: 18,
+          colorTop: '#2dd4bf',
+          colorLeft: '#0d9488',
+          colorRight: '#0f766e',
+          heightBase: 36,
+          desc: 'Orbital-linked solar tower generating steady civic revenue.',
+          tag: 'Energy'
+        },
+        civic_hub: {
+          id: 'civic_hub',
+          name: 'Civic Hub',
+          shortName: 'Civic Hub',
+          cost: 210,
+          upgradeMult: 1.65,
+          income: 22,
+          happyDelta: 6,
+          trafficDelta: 2,
+          popBase: 30,
+          colorTop: '#c084fc',
+          colorLeft: '#9333ea',
+          colorRight: '#7e22ce',
+          heightBase: 30,
+          desc: 'Community center & care clinic where citizens feel heard.',
+          tag: 'Care'
+        },
+        inspect: {
+          id: 'inspect',
+          name: 'Inspect / Manage',
+          shortName: 'Inspect',
+          cost: 0,
+          desc: 'Click any structure to view details, upgrade, or remove.',
+          tag: 'Tool'
+        }
+      };
+
+      const BUILD_ORDER = ['inspect', 'sky_avenue', 'eco_pod', 'sky_park', 'mag_transit', 'solar_spire', 'civic_hub'];
+
+      const COMBO_RULES = [
+        {
+          a: 'eco_pod',
+          b: 'sky_park',
+          label: 'Green Sanctuary',
+          points: 180,
+          extraIncome: 12,
+          extraHappy: 4,
+          extraTraffic: 2,
+          color: '#4ade80'
+        },
+        {
+          a: 'solar_spire',
+          b: 'eco_pod',
+          label: 'Clean Grid',
+          points: 165,
+          extraIncome: 16,
+          extraHappy: 2,
+          extraTraffic: 1,
+          color: '#2dd4bf'
+        },
+        {
+          a: 'mag_transit',
+          b: 'eco_pod',
+          label: 'Car-Free Commute',
+          points: 150,
+          extraIncome: 10,
+          extraHappy: 2,
+          extraTraffic: 4,
+          color: '#fbbf24'
+        },
+        {
+          a: 'mag_transit',
+          b: 'civic_hub',
+          label: 'Accessible City',
+          points: 160,
+          extraIncome: 10,
+          extraHappy: 3,
+          extraTraffic: 4,
+          color: '#c084fc'
+        },
+        {
+          a: 'civic_hub',
+          b: 'sky_park',
+          label: 'Healing Grove',
+          points: 155,
+          extraIncome: 8,
+          extraHappy: 4,
+          extraTraffic: 1,
+          color: '#4ade80'
+        },
+        {
+          a: 'solar_spire',
+          b: 'mag_transit',
+          label: 'Electro-Rail',
+          points: 170,
+          extraIncome: 14,
+          extraHappy: 1,
+          extraTraffic: 3,
+          color: '#38bdf8'
+        }
+      ];
+
+      // =========================================================================
+      // 2. SOUND SYNTHESIZER (TONE.JS - SAFE FALLBACK)
+      // =========================================================================
+      const SoundFX = {
+        enabled: true,
+        ready: false,
+        synth: null,
+        async init() {
+          if (this.ready || typeof Tone === 'undefined') return;
+          try {
+            await Tone.start();
+            this.synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+            }).toDestination();
+            this.synth.volume.value = -10;
+            this.ready = true;
+          } catch (err) {
+            // Audio context blocked or unavailable; continue silently
+          }
+        },
+        playBuild() {
+          if (!this.enabled || !this.ready || !this.synth) return;
+          try {
+            this.synth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n');
+          } catch (e) {}
+        },
+        playUpgrade() {
+          if (!this.enabled || !this.ready || !this.synth) return;
+          try {
+            this.synth.triggerAttackRelease(['E5', 'G5', 'B5', 'D6'], '16n');
+          } catch (e) {}
+        },
+        playCombo() {
+          if (!this.enabled || !this.ready || !this.synth) return;
+          try {
+            this.synth.triggerAttackRelease(['G5', 'B5', 'D6', 'G6'], '8n');
+          } catch (e) {}
+        },
+        playAlert() {
+          if (!this.enabled || !this.ready || !this.synth) return;
+          try {
+            this.synth.triggerAttackRelease(['A3', 'G#3'], '8n');
+          } catch (e) {}
+        }
+      };
+
+      // =========================================================================
+      // 3. GAME STATE & CONFIGURATION
+      // =========================================================================
+      const GRID_SIZE = 7;
+      const BASE_TILE_W = 86;
+      const BASE_TILE_H = 44;
+
+      const state = {
+        running: false,
+        gameOver: false,
+        cityName: 'New Homeground',
+        atmosphere: 'dawn',
+        facadeStyle: 'glass',
+        selectedTool: 'eco_pod',
+        selectedTile: null,
+        hoveredTile: null,
+        budget: 1200,
+        score: 0,
+        streak: 1.0,
+        happiness: 82,
+        traffic: 88,
+        totalCombosTriggered: 0,
+        budgetCrunchTimer: 0,
+        cycleTimer: 0,
+        autoBuildEnabled: false,
+        autoBuildTimer: 0,
+        cycleDuration: 4.5,
+        grid: [],
+        particles: [],
+        floatingTexts: [],
+        vehicles: [],
+        citizens: [],
+        camera: {
+          x: 0,
+          y: 0,
+          zoom: 1,
+          dragging: false,
+          dragMoved: false,
+          lastX: 0,
+          lastY: 0
+        },
+        keys: {}
+      };
+
+      function createEmptyGrid() {
+        const g = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          const row = [];
+          for (let c = 0; c < GRID_SIZE; c++) {
+            row.push({
+              r,
+              c,
+              building: null,
+              hasRoad: r === 3 || c === 3
+            });
+          }
+          g.push(row);
+        }
+        return g;
+      }
+
+      // =========================================================================
+      // 4. DOM REFERENCES
+      // =========================================================================
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        cityTitleDisplay: document.getElementById('city-title-display'),
+        cityNameInput: document.getElementById('city-name-input'),
+        startAtmosphereSelect: document.getElementById('start-atmosphere-select'),
+        startFacadeSelect: document.getElementById('start-facade-select'),
+        designModeBtn: document.getElementById('design-mode-btn'),
+        designModal: document.getElementById('design-modal'),
+        closeDesignBtn: document.getElementById('close-design-btn'),
+        applyDesignBtn: document.getElementById('apply-design-btn'),
+        studioCityName: document.getElementById('studio-city-name'),
+        popDisplay: document.getElementById('pop-display'),
+        autoBuildBtn: document.getElementById('auto-build-btn'),
+        civicCareBtn: document.getElementById('civic-care-btn'),
+        score: document.getElementById('score-display'),
+        streak: document.getElementById('streak-badge'),
+        budget: document.getElementById('budget-display'),
+        incomeTicker: document.getElementById('income-ticker'),
+        happinessVal: document.getElementById('happiness-val'),
+        happinessBar: document.getElementById('happiness-bar'),
+        happinessStatus: document.getElementById('happiness-status'),
+        happinessBox: document.getElementById('happiness-box'),
+        trafficVal: document.getElementById('traffic-val'),
+        trafficBar: document.getElementById('traffic-bar'),
+        trafficStatus: document.getElementById('traffic-status'),
+        trafficBox: document.getElementById('traffic-box'),
+        dispatchDot: document.getElementById('dispatch-dot'),
+        dispatchText: document.getElementById('dispatch-text'),
+        buildToolsRow: document.getElementById('build-tools-row'),
+        inspectorCard: document.getElementById('inspector-card'),
+        inspBadge: document.getElementById('insp-badge'),
+        inspName: document.getElementById('insp-name'),
+        inspDesc: document.getElementById('insp-desc'),
+        inspCombos: document.getElementById('insp-combos'),
+        inspIncome: document.getElementById('insp-income'),
+        inspHappy: document.getElementById('insp-happy'),
+        inspTraffic: document.getElementById('insp-traffic'),
+        inspUpgradeBtn: document.getElementById('insp-upgrade-btn'),
+        inspUpgradeCost: document.getElementById('insp-upgrade-cost'),
+        inspDemolishBtn: document.getElementById('insp-demolish-btn'),
+        inspCloseBtn: document.getElementById('insp-close-btn'),
+        startModal: document.getElementById('start-modal'),
+        startBtn: document.getElementById('start-game-btn'),
+        guideModal: document.getElementById('guide-modal'),
+        helpBtn: document.getElementById('help-btn'),
+        closeGuideBtn: document.getElementById('close-guide-btn'),
+        resumeGuideBtn: document.getElementById('resume-guide-btn'),
+        gameoverModal: document.getElementById('gameover-modal'),
+        gameoverTag: document.getElementById('gameover-tag'),
+        gameoverTitle: document.getElementById('gameover-title'),
+        gameoverReason: document.getElementById('gameover-reason'),
+        finalScore: document.getElementById('final-score'),
+        finalBuildings: document.getElementById('final-buildings'),
+        finalCombos: document.getElementById('final-combos'),
+        restartBtn: document.getElementById('restart-game-btn'),
+        centerCamBtn: document.getElementById('center-cam-btn'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundOnIcon: document.getElementById('sound-on-icon'),
+        soundOffIcon: document.getElementById('sound-off-icon')
+      };
+
+      // =========================================================================
+      // 5. ISOMETRIC COORDINATE CONVERSION & CAMERA
+      // =========================================================================
+      function getTileMetrics() {
+        const z = state.camera.zoom;
+        return {
+          tileW: BASE_TILE_W * z,
+          tileH: BASE_TILE_H * z
+        };
+      }
+
+      function getLogicalOrigin() {
+        const w = canvas.logicalW || window.innerWidth;
+        const h = canvas.logicalH || window.innerHeight;
+        return {
+          x: w * 0.5 + state.camera.x,
+          y: h * 0.48 + state.camera.y
+        };
+      }
+
+      function gridToScreenLogical(r, c) {
+        const { tileW, tileH } = getTileMetrics();
+        const origin = getLogicalOrigin();
+        const sx = origin.x + (c - r) * (tileW * 0.5);
+        const sy = origin.y + (c + r) * (tileH * 0.5) - (GRID_SIZE * tileH) * 0.22;
+        return { x: sx, y: sy };
+      }
+
+      function screenToGridLogical(sx, sy) {
+        const { tileW, tileH } = getTileMetrics();
+        const origin = getLogicalOrigin();
+        const adjX = sx - origin.x;
+        const adjY = sy - (origin.y - (GRID_SIZE * tileH) * 0.22);
+
+        const halfW = tileW * 0.5;
+        const halfH = tileH * 0.5;
+
+        const c = Math.floor(0.5 * (adjX / halfW + adjY / halfH));
+        const r = Math.floor(0.5 * (adjY / halfH - adjX / halfW));
+
+        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+          return { r, c };
+        }
+        return null;
+      }
+
+      function resetCamera() {
+        const isMobile = window.innerWidth < 640;
+        state.camera.x = 0;
+        state.camera.y = isMobile ? -12 : 0;
+        state.camera.zoom = isMobile ? 0.82 : 1.05;
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvas.logicalW = w;
+        canvas.logicalH = h;
+      }
+
+      // =========================================================================
+      // 6. SMART COMBOS & CITY SIMULATION LOGIC
+      // =========================================================================
+      function getNeighbors(r, c) {
+        const dirs = [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1]
+        ];
+        const res = [];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+            res.push(state.grid[nr][nc]);
+          }
+        }
+        return res;
+      }
+
+      function findComboRule(typeA, typeB) {
+        return COMBO_RULES.find(
+          (rule) => (rule.a === typeA && rule.b === typeB) || (rule.a === typeB && rule.b === typeA)
+        );
+      }
+
+      function recalculateAllCombos() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = state.grid[r][c];
+            if (tile.building) {
+              tile.building.activeCombos = [];
+            }
+          }
+        }
+
+        const matchedPairs = new Set();
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = state.grid[r][c];
+            if (!tile.building) continue;
+
+            const neighbors = getNeighbors(r, c);
+            for (const nTile of neighbors) {
+              if (!nTile.building) continue;
+              const rule = findComboRule(tile.building.type, nTile.building.type);
+              if (rule) {
+                const k1 = `${r},${c}`;
+                const k2 = `${nTile.r},${nTile.c}`;
+                const pairKey = [k1, k2].sort().join('|') + ':' + rule.label;
+                if (!matchedPairs.has(pairKey)) {
+                  matchedPairs.add(pairKey);
+                  tile.building.activeCombos.push(rule);
+                  nTile.building.activeCombos.push(rule);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function getUpgradeCost(building) {
+        const base = BUILDINGS[building.type].cost;
+        return Math.round(base * Math.pow(BUILDINGS[building.type].upgradeMult, building.level));
+      }
+
+      function computeCityStats() {
+        let buildingCount = 0;
+        let comboCount = 0;
+        let population = 45;
+        let totalIncome = 30;
+        let happyImpact = 0;
+        let trafficImpact = 0;
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = state.grid[r][c];
+            const b = tile.building;
+            if (tile.hasRoad && !b) {
+              trafficImpact += 0.4;
+            }
+            if (!b) continue;
+            buildingCount++;
+            const def = BUILDINGS[b.type];
+            const lvlFactor = 1 + (b.level - 1) * 0.45;
+
+            population += Math.round((def.popBase || 10) * (1 + (b.level - 1) * 0.5));
+            totalIncome += Math.round(def.income * lvlFactor);
+            happyImpact += def.happyDelta * (1 + (b.level - 1) * 0.25);
+            trafficImpact += def.trafficDelta * (1 + (b.level - 1) * 0.2);
+
+            for (const cb of b.activeCombos) {
+              comboCount++;
+              totalIncome += Math.round(cb.extraIncome * 0.5);
+              happyImpact += cb.extraHappy * 0.5;
+              trafficImpact += cb.extraTraffic * 0.5;
+            }
+          }
+        }
+
+        const sprawlPenalty = Math.max(0, buildingCount - 4) * 0.45;
+        return {
+          buildingCount,
+          comboCount: Math.floor(comboCount / 2),
+          population,
+          totalIncome: Math.round(totalIncome * state.streak),
+          netHappyChange: happyImpact - sprawlPenalty,
+          netTrafficChange: trafficImpact - sprawlPenalty * 0.9
+        };
+      }
+
+      function setDispatch(message, tone = 'info') {
+        ui.dispatchText.textContent = message;
+        ui.dispatchDot.className = 'w-2 h-2 rounded-full shrink-0 ';
+        if (tone === 'good') {
+          ui.dispatchDot.className += 'bg-emerald-400';
+        } else if (tone === 'warn') {
+          ui.dispatchDot.className += 'bg-amber-400';
+        } else if (tone === 'bad') {
+          ui.dispatchDot.className += 'bg-rose-400';
+        } else {
+          ui.dispatchDot.className += 'bg-cyan-400';
+        }
+      }
+
+      function spawnFloatingText(r, c, text, color = '#34d399') {
+        const pos = gridToScreenLogical(r, c);
+        state.floatingTexts.push({
+          x: pos.x,
+          y: pos.y - 24 * state.camera.zoom,
+          text,
+          color,
+          life: 1.0,
+          vy: -28
+        });
+      }
+
+      function spawnBurstParticles(r, c, color = '#22d3ee', count = 14) {
+        const pos = gridToScreenLogical(r, c);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const speed = 25 + Math.random() * 65;
+          state.particles.push({
+            x: pos.x,
+            y: pos.y - 10,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            size: 2.5 + Math.random() * 3,
+            color,
+            life: 0.75 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function placeBuildingAt(r, c) {
+        if (!state.running || state.gameOver) return;
+        const tile = state.grid[r][c];
+        const toolId = state.selectedTool;
+
+        if (toolId === 'inspect') {
+          if (tile.building) {
+            openInspector(r, c);
+          } else {
+            state.selectedTile = null;
+            hideInspector();
+            setDispatch('Empty plot selected. Choose a structure below to build!');
+          }
+          return;
+        }
+
+        if (tile.building) {
+          openInspector(r, c);
+          setDispatch('Plot already occupied! Upgrade it or pick an open tile.', 'warn');
+          return;
+        }
+
+        const def = BUILDINGS[toolId];
+        if (!def) return;
+
+        if (state.budget < def.cost) {
+          setDispatch(`Not enough budget for ${def.name} ($${def.cost}). Watch your spending!`, 'bad');
+          SoundFX.playAlert();
+          spawnFloatingText(r, c, 'Low Budget!', '#fb7185');
+          return;
+        }
+
+        state.budget -= def.cost;
+        if (toolId === 'sky_avenue') {
+          tile.hasRoad = true;
+        }
+        tile.building = {
+          type: toolId,
+          level: 1,
+          animScale: 0.15,
+          activeCombos: []
+        };
+
+        recalculateAllCombos();
+
+        let comboBonusPoints = 0;
+        const formedLabels = [];
+        for (const cb of tile.building.activeCombos) {
+          comboBonusPoints += cb.points;
+          formedLabels.push(cb.label);
+        }
+
+        const basePoints = Math.round((80 + def.cost * 0.4) * state.streak);
+        const totalEarned = basePoints + Math.round(comboBonusPoints * state.streak);
+        state.score += totalEarned;
+
+        if (formedLabels.length > 0) {
+          state.totalCombosTriggered += formedLabels.length;
+          state.streak = Math.min(3.0, Number((state.streak + 0.25).toFixed(2)));
+          state.happiness = Math.min(100, state.happiness + 4);
+          state.traffic = Math.min(100, state.traffic + 3);
+          SoundFX.playCombo();
+          spawnBurstParticles(r, c, '#34d399', 20);
+          spawnFloatingText(r, c, `COMBO! +${totalEarned} pts`, '#34d399');
+          setDispatch(`Smart Combo "${formedLabels[0]}"! Streak up to ${state.streak.toFixed(2)}x!`, 'good');
+        } else {
+          SoundFX.playBuild();
+          spawnBurstParticles(r, c, def.colorTop, 12);
+          spawnFloatingText(r, c, `+${totalEarned} pts`, '#22d3ee');
+          setDispatch(`Constructed ${def.name}. Keep citizens happy & traffic smooth!`);
+        }
+
+        openInspector(r, c);
+        updateHUD();
+      }
+
+      function upgradeSelectedBuilding() {
+        if (!state.selectedTile) return;
+        const { r, c } = state.selectedTile;
+        const tile = state.grid[r][c];
+        if (!tile.building) return;
+
+        const cost = getUpgradeCost(tile.building);
+        if (state.budget < cost) {
+          setDispatch(`Need $${cost} to upgrade ${BUILDINGS[tile.building.type].name}.`, 'bad');
+          SoundFX.playAlert();
+          spawnFloatingText(r, c, 'Need More Funds', '#fb7185');
+          return;
+        }
+
+        state.budget -= cost;
+        tile.building.level += 1;
+        tile.building.animScale = 0.65;
+
+        const pts = Math.round(140 * tile.building.level * state.streak);
+        state.score += pts;
+        state.happiness = Math.min(100, state.happiness + 2.5);
+        state.traffic = Math.min(100, state.traffic + 2);
+
+        SoundFX.playUpgrade();
+        spawnBurstParticles(r, c, '#fbbf24', 16);
+        spawnFloatingText(r, c, `LVL ${tile.building.level}! +${pts}`, '#fbbf24');
+        setDispatch(`Upgraded ${BUILDINGS[tile.building.type].name} to Level ${tile.building.level}!`, 'good');
+
+        openInspector(r, c);
+        updateHUD();
+      }
+
+      function demolishSelectedBuilding() {
+        if (!state.selectedTile) return;
+        const { r, c } = state.selectedTile;
+        const tile = state.grid[r][c];
+        if (!tile.building) return;
+
+        const refund = Math.round(BUILDINGS[tile.building.type].cost * 0.5);
+        state.budget += refund;
+        tile.building = null;
+        recalculateAllCombos();
+        hideInspector();
+        state.selectedTile = null;
+        spawnBurstParticles(r, c, '#fb7185', 10);
+        spawnFloatingText(r, c, `Reclaimed +$${refund}`, '#fb7185');
+        setDispatch(`Plot cleared (+$${refund} reclaimed). Replan wisely, Mayor!`, 'warn');
+        updateHUD();
+      }
+
+      function resetStreakOnCrisis(reasonText) {
+        if (state.streak > 1.0) {
+          state.streak = 1.0;
+          SoundFX.playAlert();
+          setDispatch(`${reasonText} Streak multiplier reset to 1.00x!`, 'bad');
+        }
+      }
+
+      function triggerGameOver(title, reason) {
+        state.gameOver = true;
+        state.running = false;
+        const stats = computeCityStats();
+        ui.gameoverTitle.textContent = title;
+        ui.gameoverReason.textContent = reason;
+        ui.finalScore.textContent = state.score.toLocaleString();
+        ui.finalBuildings.textContent = stats.buildingCount.toLocaleString();
+        ui.finalCombos.textContent = state.totalCombosTriggered.toLocaleString();
+        ui.gameoverModal.classList.remove('hidden');
+        SoundFX.playAlert();
+      }
+
+      function triggerCivicCare() {
+        if (!state.running || state.gameOver) return;
+        const careCost = 80;
+        if (state.budget < careCost) {
+          setDispatch('Not enough budget ($80) to host a Civic Care & Transit drive.', 'bad');
+          SoundFX.playAlert();
+          return;
+        }
+        state.budget -= careCost;
+        state.happiness = Math.min(100, state.happiness + 14);
+        state.traffic = Math.min(100, state.traffic + 14);
+        state.score += Math.round(90 * state.streak);
+        SoundFX.playCombo();
+        spawnBurstParticles(3, 3, '#34d399', 22);
+        spawnFloatingText(3, 3, 'Citizens Cared For! +14% 😊🚦', '#34d399');
+        setDispatch(`Mayor Aria hosted a Civic Care initiative in ${state.cityName}—citizens & traffic cheered!`, 'good');
+        updateHUD();
+      }
+
+      function tryAutonomousCitizenBuild() {
+        if (!state.running || state.gameOver || !state.autoBuildEnabled) return;
+        if (state.budget < 180) return;
+
+        const emptyPlots = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (!state.grid[r][c].building) {
+              emptyPlots.push({ r, c });
+            }
+          }
+        }
+        if (emptyPlots.length === 0) return;
+
+        const candidates = ['eco_pod', 'sky_park', 'sky_avenue', 'mag_transit', 'solar_spire', 'civic_hub'];
+        const affordable = candidates.filter((id) => state.budget - BUILDINGS[id].cost >= 80);
+        if (affordable.length === 0) return;
+
+        const chosenType = affordable[Math.floor(Math.random() * affordable.length)];
+        const plot = emptyPlots[Math.floor(Math.random() * emptyPlots.length)];
+        const prevTool = state.selectedTool;
+        state.selectedTool = chosenType;
+        placeBuildingAt(plot.r, plot.c);
+        state.selectedTool = prevTool;
+        renderBuildTools();
+        spawnFloatingText(plot.r, plot.c, 'Citizen Built!', '#a5f3fc');
+        setDispatch(`Citizens & planners built a ${BUILDINGS[chosenType].name} on their own!`, 'good');
+      }
+
+      function stepSimulation(dt) {
+        if (!state.running || state.gameOver) return;
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const b = state.grid[r][c].building;
+            if (b && b.animScale < 1) {
+              b.animScale = Math.min(1, b.animScale + dt * 4.5);
+            }
+          }
+        }
+
+        if (state.autoBuildEnabled) {
+          state.autoBuildTimer += dt;
+          if (state.autoBuildTimer >= 6.5) {
+            state.autoBuildTimer = 0;
+            tryAutonomousCitizenBuild();
+          }
+        } else {
+          state.autoBuildTimer = 0;
+        }
+
+        state.cycleTimer += dt;
+        if (state.cycleTimer >= state.cycleDuration) {
+          state.cycleTimer -= state.cycleDuration;
+          const stats = computeCityStats();
+
+          state.budget += stats.totalIncome;
+          state.happiness = Math.max(0, Math.min(100, state.happiness + stats.netHappyChange));
+          state.traffic = Math.max(0, Math.min(100, state.traffic + stats.netTrafficChange));
+
+          if (state.budget < 0) {
+            state.budgetCrunchTimer += state.cycleDuration;
+            resetStreakOnCrisis('Budget crunch in the treasury!');
+          } else {
+            state.budgetCrunchTimer = Math.max(0, state.budgetCrunchTimer - state.cycleDuration * 0.5);
+          }
+
+          if (state.happiness < 35) {
+            resetStreakOnCrisis('Grumpy citizens are filing complaints!');
+          }
+          if (state.traffic < 35) {
+            resetStreakOnCrisis('Traffic jams & delays are slowing the city!');
+          }
+
+          if (state.happiness <= 0) {
+            triggerGameOver(
+              'Citizens Lost Trust',
+              'Unaddressed complaints and low well-being led citizens to call for new leadership.'
+            );
+          } else if (state.traffic <= 0) {
+            triggerGameOver(
+              'Gridlock Paralysis',
+              'Severe traffic jams and transit delays stalled everyday life across Homeground.'
+            );
+          } else if (state.budget < -450 || state.budgetCrunchTimer >= 18) {
+            triggerGameOver(
+              'Severe Budget Crunch',
+              'Sustained budget shortfalls forced the city council to pause development.'
+            );
+          }
+
+          updateHUD();
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 90 * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        const targetCars = Math.min(14, 3 + Math.floor(state.traffic / 12));
+        while (state.vehicles.length < targetCars) {
+          const alongRow = Math.random() < 0.5;
+          const forward = Math.random() < 0.5;
+          state.vehicles.push({
+            alongRow,
+            forward,
+            progress: Math.random() * GRID_SIZE,
+            speed: 0.7 + Math.random() * 0.7,
+            color: Math.random() < 0.5 ? '#38bdf8' : '#fbbf24'
+          });
+        }
+
+        const trafficSpeedFactor = 0.25 + (state.traffic / 100) * 1.15;
+        for (const v of state.vehicles) {
+          const delta = v.speed * trafficSpeedFactor * dt;
+          if (v.forward) {
+            v.progress += delta;
+            if (v.progress > GRID_SIZE - 0.2) v.progress = 0.2;
+          } else {
+            v.progress -= delta;
+            if (v.progress < 0.2) v.progress = GRID_SIZE - 0.2;
+          }
+        }
+
+        const stats = computeCityStats();
+        const targetCitizens = Math.min(24, 5 + Math.floor(stats.population / 25));
+        while (state.citizens.length < targetCitizens) {
+          state.citizens.push({
+            r: Math.random() * (GRID_SIZE - 1),
+            c: Math.random() * (GRID_SIZE - 1),
+            targetR: Math.floor(Math.random() * GRID_SIZE),
+            targetC: Math.floor(Math.random() * GRID_SIZE),
+            speed: 0.45 + Math.random() * 0.45,
+            color: state.happiness >= 45 ? '#6ee7b7' : '#fda4af'
+          });
+        }
+
+        for (const civ of state.citizens) {
+          civ.color = state.happiness >= 45 ? '#6ee7b7' : '#fda4af';
+          const dr = civ.targetR - civ.r;
+          const dc = civ.targetC - civ.c;
+          const dist = Math.hypot(dr, dc);
+          if (dist < 0.15) {
+            civ.targetR = Math.floor(Math.random() * GRID_SIZE);
+            civ.targetC = Math.floor(Math.random() * GRID_SIZE);
+          } else {
+            civ.r += (dr / dist) * civ.speed * dt;
+            civ.c += (dc / dist) * civ.speed * dt;
+          }
+        }
+
+        const panSpeed = 280 * dt;
+        if (state.keys['ArrowLeft'] || state.keys['KeyA']) state.camera.x += panSpeed;
+        if (state.keys['ArrowRight'] || state.keys['KeyD']) state.camera.x -= panSpeed;
+        if (state.keys['ArrowUp'] || state.keys['KeyW']) state.camera.y += panSpeed;
+        if (state.keys['ArrowDown'] || state.keys['KeyS']) state.camera.y -= panSpeed;
+      }
+
+      // =========================================================================
+      // 7. HUD & INSPECTOR RENDERING
+      // =========================================================================
+      function renderBuildTools() {
+        ui.buildToolsRow.innerHTML = '';
+        for (const id of BUILD_ORDER) {
+          const b = BUILDINGS[id];
+          const isSelected = state.selectedTool === id;
+          const canAfford = id === 'inspect' || state.budget >= b.cost;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `game-btn shrink-0 px-3.5 py-2 text-left flex items-center gap-2.5 border ${
+            isSelected
+              ? 'bg-gradient-to-br from-cyan-400/25 to-emerald-400/20 border-cyan-300 text-white'
+              : 'bg-slate-900/75 border-white/10 text-slate-200 hover:border-cyan-400/40'
+          }`;
+
+          const swatchColor = b.colorTop || '#94a3b8';
+          btn.innerHTML = `
+            <span class="w-3.5 h-3.5 rounded-md shrink-0 shadow" style="background:${swatchColor}"></span>
+            <div>
+              <div class="text-xs sm:text-sm font-bold leading-tight">${b.shortName}</div>
+              <div class="text-[10px] ${canAfford ? 'text-emerald-300' : 'text-rose-400'} font-semibold">
+                ${id === 'inspect' ? 'Select' : '$' + b.cost}
+              </div>
+            </div>
+          `;
+
+          btn.addEventListener('click', () => {
+            SoundFX.init();
+            state.selectedTool = id;
+            renderBuildTools();
+            setDispatch(
+              id === 'inspect'
+                ? 'Inspect mode active: click any building to upgrade or manage.'
+                : `${b.name} selected ($${b.cost}) — ${b.desc}`
+            );
+          });
+
+          ui.buildToolsRow.appendChild(btn);
+        }
+      }
+
+      function openInspector(r, c) {
+        const tile = state.grid[r][c];
+        if (!tile.building) {
+          hideInspector();
+          return;
+        }
+        state.selectedTile = { r, c };
+        const b = tile.building;
+        const def = BUILDINGS[b.type];
+        const lvlFactor = 1 + (b.level - 1) * 0.45;
+        const upgCost = getUpgradeCost(b);
+
+        ui.inspBadge.textContent = `Level ${b.level} • ${def.tag}`;
+        ui.inspName.textContent = def.name;
+        ui.inspDesc.textContent = def.desc;
+        ui.inspIncome.textContent = `+$${Math.round(def.income * lvlFactor)}`;
+        ui.inspHappy.textContent = `${def.happyDelta >= 0 ? '+' : ''}${def.happyDelta}%`;
+        ui.inspTraffic.textContent = `${def.trafficDelta >= 0 ? '+' : ''}${def.trafficDelta}%`;
+        ui.inspUpgradeCost.textContent = `($${upgCost})`;
+        ui.inspUpgradeBtn.disabled = state.budget < upgCost;
+
+        ui.inspCombos.innerHTML = '';
+        if (b.activeCombos.length > 0) {
+          for (const cb of b.activeCombos) {
+            const pill = document.createElement('span');
+            pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+            pill.textContent = `Combo: ${cb.label}`;
+            ui.inspCombos.appendChild(pill);
+          }
+        } else {
+          const hint = document.createElement('span');
+          hint.className = 'text-[11px] text-slate-400';
+          hint.textContent = 'Tip: Place adjacent parks, transit, or solar spires for combos!';
+          ui.inspCombos.appendChild(hint);
+        }
+
+        ui.inspectorCard.classList.remove('hidden');
+      }
+
+      function hideInspector() {
+        ui.inspectorCard.classList.add('hidden');
+      }
+
+      function updateHUD() {
+        const stats = computeCityStats();
+        ui.cityTitleDisplay.textContent = state.cityName.toUpperCase();
+        ui.popDisplay.textContent = stats.population.toLocaleString();
+        ui.score.textContent = state.score.toLocaleString();
+        ui.streak.textContent = `${state.streak.toFixed(2)}x Streak`;
+
+        ui.budget.textContent = (state.budget < 0 ? '-' : '') + '$' + Math.abs(Math.round(state.budget)).toLocaleString();
+        ui.budget.className = `font-display font-bold text-sm sm:text-base ${
+          state.budget < 0 ? 'text-rose-400' : 'text-emerald-300'
+        }`;
+        ui.incomeTicker.textContent = `${stats.totalIncome >= 0 ? '+' : ''}$${stats.totalIncome} / cycle`;
+
+        const hPct = Math.round(state.happiness);
+        ui.happinessVal.textContent = `${hPct}%`;
+        ui.happinessBar.style.width = `${hPct}%`;
+        if (hPct >= 70) {
+          ui.happinessStatus.textContent = 'Thriving & Proud';
+          ui.happinessBox.classList.remove('alert-pulse');
+        } else if (hPct >= 40) {
+          ui.happinessStatus.textContent = 'Seeking Care';
+          ui.happinessBox.classList.remove('alert-pulse');
+        } else {
+          ui.happinessStatus.textContent = 'Grumpy Citizens!';
+          ui.happinessBox.classList.add('alert-pulse');
+        }
+
+        const tPct = Math.round(state.traffic);
+        ui.trafficVal.textContent = `${tPct}%`;
+        ui.trafficBar.style.width = `${tPct}%`;
+        if (tPct >= 70) {
+          ui.trafficStatus.textContent = 'Smooth Transit';
+          ui.trafficBox.classList.remove('alert-pulse');
+        } else if (tPct >= 40) {
+          ui.trafficStatus.textContent = 'Busy Avenues';
+          ui.trafficBox.classList.remove('alert-pulse');
+        } else {
+          ui.trafficStatus.textContent = 'Traffic Jams!';
+          ui.trafficBox.classList.add('alert-pulse');
+        }
+
+        renderBuildTools();
+        if (state.selectedTile && !ui.inspectorCard.classList.contains('hidden')) {
+          openInspector(state.selectedTile.r, state.selectedTile.c);
+        }
+      }
+
+      // =========================================================================
+      // 8. ISOMETRIC CANVAS RENDERER
+      // =========================================================================
+      function drawDiamond(cx, cy, w, h, fillStyle, strokeStyle = null, lineWidth = 1) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h * 0.5);
+        ctx.lineTo(cx + w * 0.5, cy);
+        ctx.lineTo(cx, cy + h * 0.5);
+        ctx.lineTo(cx - w * 0.5, cy);
+        ctx.closePath();
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoBuilding(r, c, building) {
+        const { tileW, tileH } = getTileMetrics();
+        const pos = gridToScreenLogical(r, c);
+        const def = BUILDINGS[building.type];
+        const scale = building.animScale;
+        const levelBoost = 1 + (building.level - 1) * 0.28;
+        const h = def.heightBase * state.camera.zoom * levelBoost * scale;
+        const bw = tileW * 0.56 * scale;
+        const bh = tileH * 0.56 * scale;
+
+        const topY = pos.y - h;
+
+        if (building.activeCombos.length > 0) {
+          drawDiamond(pos.x, pos.y, tileW * 0.88, tileH * 0.88, null, 'rgba(52, 211, 153, 0.75)', 2.2);
+        }
+
+        // Left face
+        ctx.beginPath();
+        ctx.moveTo(pos.x - bw * 0.5, pos.y);
+        ctx.lineTo(pos.x, pos.y + bh * 0.5);
+        ctx.lineTo(pos.x, topY + bh * 0.5);
+        ctx.lineTo(pos.x - bw * 0.5, topY);
+        ctx.closePath();
+        ctx.fillStyle = def.colorLeft;
+        ctx.fill();
+
+        // Right face
+        ctx.beginPath();
+        ctx.moveTo(pos.x + bw * 0.5, pos.y);
+        ctx.lineTo(pos.x, pos.y + bh * 0.5);
+        ctx.lineTo(pos.x, topY + bh * 0.5);
+        ctx.lineTo(pos.x + bw * 0.5, topY);
+        ctx.closePath();
+        ctx.fillStyle = def.colorRight;
+        ctx.fill();
+
+        // Top face
+        drawDiamond(pos.x, topY, bw, bh, def.colorTop, 'rgba(255,255,255,0.35)', 1);
+
+        // Architectural facade styling
+        if (state.facadeStyle === 'solarpunk') {
+          ctx.beginPath();
+          ctx.arc(pos.x, topY, Math.max(3, 5.5 * state.camera.zoom * scale), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.75)';
+          ctx.fill();
+        } else if (state.facadeStyle === 'cyber') {
+          ctx.strokeStyle = 'rgba(232, 121, 249, 0.85)';
+          ctx.lineWidth = Math.max(1.2, 1.8 * state.camera.zoom);
+          ctx.beginPath();
+          ctx.moveTo(pos.x - bw * 0.45, pos.y - h * 0.45);
+          ctx.lineTo(pos.x, pos.y + bh * 0.45 - h * 0.45);
+          ctx.lineTo(pos.x + bw * 0.45, pos.y - h * 0.45);
+          ctx.stroke();
+        }
+
+        // Spire accent
+        ctx.beginPath();
+        ctx.moveTo(pos.x, topY);
+        ctx.lineTo(pos.x, topY - 10 * state.camera.zoom * scale);
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = Math.max(1.5, 2 * state.camera.zoom);
+        ctx.stroke();
+
+        // Level label
+        if (scale > 0.7) {
+          const badgeY = topY - 16 * state.camera.zoom;
+          ctx.font = `bold ${Math.max(10, Math.round(11 * state.camera.zoom))}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`L${building.level}`, pos.x, badgeY);
+        }
+      }
+
+      function renderScene() {
+        const w = canvas.logicalW || window.innerWidth;
+        const h = canvas.logicalH || window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        let glowColor = 'rgba(34, 211, 238, 0.14)';
+        if (state.atmosphere === 'sunset') {
+          glowColor = 'rgba(251, 146, 60, 0.18)';
+        } else if (state.atmosphere === 'midnight') {
+          glowColor = 'rgba(168, 85, 247, 0.18)';
+        }
+
+        const radGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
+        radGrad.addColorStop(0, glowColor);
+        radGrad.addColorStop(1, 'rgba(11, 25, 44, 0)');
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const { tileW, tileH } = getTileMetrics();
+
+        for (let sum = 0; sum <= (GRID_SIZE - 1) * 2; sum++) {
+          for (let r = 0; r < GRID_SIZE; r++) {
+            const c = sum - r;
+            if (c < 0 || c >= GRID_SIZE) continue;
+
+            const tile = state.grid[r][c];
+            const pos = gridToScreenLogical(r, c);
+            const isHovered = state.hoveredTile && state.hoveredTile.r === r && state.hoveredTile.c === c;
+            const isSelected = state.selectedTile && state.selectedTile.r === r && state.selectedTile.c === c;
+
+            let fill = tile.hasRoad ? '#1e293b' : '#132a44';
+            if (isHovered) fill = '#1e466e';
+            if (isSelected) fill = '#165e75';
+
+            const stroke = isSelected
+              ? '#38bdf8'
+              : isHovered
+              ? '#67e8f9'
+              : 'rgba(148, 163, 184, 0.25)';
+
+            drawDiamond(pos.x, pos.y, tileW * 0.96, tileH * 0.96, fill, stroke, isSelected || isHovered ? 2 : 1);
+
+            if (tile.hasRoad && !tile.building) {
+              drawDiamond(pos.x, pos.y, tileW * 0.35, tileH * 0.35, null, 'rgba(251, 191, 36, 0.35)', 1);
+            }
+
+            if (isHovered && !tile.building && state.selectedTool !== 'inspect' && state.running) {
+              const def = BUILDINGS[state.selectedTool];
+              drawDiamond(
+                pos.x,
+                pos.y - 6 * state.camera.zoom,
+                tileW * 0.56,
+                tileH * 0.56,
+                'rgba(34, 211, 238, 0.22)',
+                def.colorTop,
+                1.5
+              );
+            }
+
+            if (tile.building) {
+              drawIsoBuilding(r, c, tile.building);
+            }
+          }
+        }
+
+        // Combo connection links
+        ctx.save();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.lineWidth = Math.max(1.5, 2 * state.camera.zoom);
+        ctx.setLineDash([5, 5]);
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = state.grid[r][c];
+            if (!tile.building || tile.building.activeCombos.length === 0) continue;
+            const p1 = gridToScreenLogical(r, c);
+            for (const n of getNeighbors(r, c)) {
+              if (!n.building || n.building.activeCombos.length === 0) continue;
+              if (n.r > r || (n.r === r && n.c > c)) {
+                const p2 = gridToScreenLogical(n.r, n.c);
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y - 8 * state.camera.zoom);
+                ctx.lineTo(p2.x, p2.y - 8 * state.camera.zoom);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+        ctx.restore();
+
+        // Hover-cars along central avenues
+        for (const v of state.vehicles) {
+          const r = v.alongRow ? 3 : v.progress;
+          const c = v.alongRow ? v.progress : 3;
+          const pos = gridToScreenLogical(r, c);
+          ctx.beginPath();
+          ctx.ellipse(pos.x, pos.y - 3 * state.camera.zoom, 4.5 * state.camera.zoom, 2.5 * state.camera.zoom, 0, 0, Math.PI * 2);
+          ctx.fillStyle = v.color;
+          ctx.fill();
+        }
+
+        // Walking citizens
+        for (const civ of state.citizens) {
+          const pos = gridToScreenLogical(civ.r, civ.c);
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y - 4 * state.camera.zoom, Math.max(2, 2.7 * state.camera.zoom), 0, Math.PI * 2);
+          ctx.fillStyle = civ.color;
+          ctx.fill();
+        }
+
+        // Particles
+        for (const p of state.particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating text
+        for (const ft of state.floatingTexts) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, ft.life * 1.2));
+          ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#020617';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // =========================================================================
+      // 9. POINTER, TOUCH & KEYBOARD CONTROLS
+      // =========================================================================
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        SoundFX.init();
+        const pt = getCanvasPoint(e);
+        state.camera.dragging = true;
+        state.camera.dragMoved = false;
+        state.camera.lastX = pt.x;
+        state.camera.lastY = pt.y;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        if (state.camera.dragging) {
+          const dx = pt.x - state.camera.lastX;
+          const dy = pt.y - state.camera.lastY;
+          if (Math.hypot(dx, dy) > 5) {
+            state.camera.dragMoved = true;
+          }
+          state.camera.x += dx;
+          state.camera.y += dy;
+          state.camera.lastX = pt.x;
+          state.camera.lastY = pt.y;
+        }
+        state.hoveredTile = screenToGridLogical(pt.x, pt.y);
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const pt = getCanvasPoint(e);
+        const wasDrag = state.camera.dragMoved;
+        state.camera.dragging = false;
+        state.camera.dragMoved = false;
+
+        if (!wasDrag) {
+          const hit = screenToGridLogical(pt.x, pt.y);
+          if (hit) {
+            placeBuildingAt(hit.r, hit.c);
+          }
+        }
+      });
+
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.08 : 0.92;
+          state.camera.zoom = Math.max(0.55, Math.min(1.65, state.camera.zoom * factor));
+        },
+        { passive: false }
+      );
+
+      window.addEventListener('keydown', (e) => {
+        state.keys[e.code] = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        state.keys[e.code] = false;
+      });
+
+      // =========================================================================
+      // 10. UI EVENT BINDINGS & INITIALIZATION
+      // =========================================================================
+      function startNewGame() {
+        const rawName = (ui.cityNameInput && ui.cityNameInput.value.trim()) || 'New Homeground';
+        state.cityName = rawName;
+        if (ui.startAtmosphereSelect) state.atmosphere = ui.startAtmosphereSelect.value;
+        if (ui.startFacadeSelect) state.facadeStyle = ui.startFacadeSelect.value;
+
+        state.grid = createEmptyGrid();
+        state.budget = 1200;
+        state.score = 0;
+        state.streak = 1.0;
+        state.happiness = 82;
+        state.traffic = 88;
+        state.totalCombosTriggered = 0;
+        state.budgetCrunchTimer = 0;
+        state.cycleTimer = 0;
+        state.autoBuildTimer = 0;
+        state.selectedTile = null;
+        state.hoveredTile = null;
+        state.particles = [];
+        state.floatingTexts = [];
+        state.vehicles = [];
+        state.citizens = [];
+        state.gameOver = false;
+        state.running = true;
+
+        state.grid[2][2].building = { type: 'civic_hub', level: 1, animScale: 1, activeCombos: [] };
+        state.grid[2][3].building = { type: 'sky_park', level: 1, animScale: 1, activeCombos: [] };
+        recalculateAllCombos();
+
+        resetCamera();
+        hideInspector();
+        ui.startModal.classList.add('hidden');
+        ui.gameoverModal.classList.add('hidden');
+        renderBuildTools();
+        updateHUD();
+        setDispatch(`Welcome to ${state.cityName}, Mayor Aria! Build smart combos and care for your citizens.`, 'good');
+      }
+
+      ui.autoBuildBtn.addEventListener('click', () => {
+        state.autoBuildEnabled = !state.autoBuildEnabled;
+        ui.autoBuildBtn.textContent = state.autoBuildEnabled ? 'Auto-Build: ON' : 'Auto-Build: OFF';
+        ui.autoBuildBtn.className = state.autoBuildEnabled
+          ? 'game-btn bg-cyan-400/30 hover:bg-cyan-400/40 text-white border border-cyan-300 px-2.5 py-2 text-xs font-bold'
+          : 'game-btn bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/40 px-2.5 py-2 text-xs font-bold';
+        setDispatch(
+          state.autoBuildEnabled
+            ? 'Auto-Build ON: Citizens & planners will place structures on open plots when budget allows!'
+            : 'Auto-Build OFF: Only you as Mayor will place structures.',
+          state.autoBuildEnabled ? 'good' : 'info'
+        );
+      });
+
+      ui.civicCareBtn.addEventListener('click', triggerCivicCare);
+
+      ui.startBtn.addEventListener('click', async () => {
+        await SoundFX.init();
+        SoundFX.playBuild();
+        startNewGame();
+      });
+
+      ui.restartBtn.addEventListener('click', async () => {
+        await SoundFX.init();
+        SoundFX.playBuild();
+        startNewGame();
+      });
+
+      ui.helpBtn.addEventListener('click', () => {
+        ui.guideModal.classList.remove('hidden');
+      });
+
+      ui.closeGuideBtn.addEventListener('click', () => {
+        ui.guideModal.classList.add('hidden');
+      });
+
+      ui.resumeGuideBtn.addEventListener('click', () => {
+        ui.guideModal.classList.add('hidden');
+      });
+
+      function syncDesignStudioButtons() {
+        document.querySelectorAll('.atmo-opt').forEach((btn) => {
+          const active = btn.dataset.atmo === state.atmosphere;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-cyan-300', active);
+        });
+        document.querySelectorAll('.facade-opt').forEach((btn) => {
+          const active = btn.dataset.facade === state.facadeStyle;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-emerald-300', active);
+        });
+      }
+
+      ui.designModeBtn.addEventListener('click', () => {
+        ui.studioCityName.value = state.cityName;
+        syncDesignStudioButtons();
+        ui.designModal.classList.remove('hidden');
+      });
+
+      ui.closeDesignBtn.addEventListener('click', () => {
+        ui.designModal.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.atmo-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.atmosphere = btn.dataset.atmo;
+          syncDesignStudioButtons();
+        });
+      });
+
+      document.querySelectorAll('.facade-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.facadeStyle = btn.dataset.facade;
+          syncDesignStudioButtons();
+        });
+      });
+
+      ui.applyDesignBtn.addEventListener('click', () => {
+        const updated = ui.studioCityName.value.trim();
+        if (updated) state.cityName = updated;
+        ui.designModal.classList.add('hidden');
+        updateHUD();
+        setDispatch(`Updated ${state.cityName}'s design & atmosphere!`, 'good');
+      });
+
+      ui.centerCamBtn.addEventListener('click', () => {
+        resetCamera();
+        setDispatch('Camera centered on Homeground.');
+      });
+
+      ui.soundToggleBtn.addEventListener('click', async () => {
+        await SoundFX.init();
+        SoundFX.enabled = !SoundFX.enabled;
+        ui.soundOnIcon.classList.toggle('hidden', !SoundFX.enabled);
+        ui.soundOffIcon.classList.toggle('hidden', SoundFX.enabled);
+      });
+
+      ui.inspUpgradeBtn.addEventListener('click', upgradeSelectedBuilding);
+      ui.inspDemolishBtn.addEventListener('click', demolishSelectedBuilding);
+      ui.inspCloseBtn.addEventListener('click', () => {
+        hideInspector();
+        state.selectedTile = null;
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      let lastFrameTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        stepSimulation(dt);
+        renderScene();
+
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        state.grid = createEmptyGrid();
+        resetCamera();
+        renderBuildTools();
+        updateHUD();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>

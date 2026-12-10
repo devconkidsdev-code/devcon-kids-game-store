@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Old Pasig: Heritage Walk</title>
+    <!-- Tailwind CSS for responsive HUD & screens -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 for 3D First-Person Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #06080f;
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .font-heritage {
+            font-family: 'Cinzel', Georgia, serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Atmospheric vignette & proximity heartbeat overlay */
+        #horror-vignette {
+            background: radial-gradient(circle at center, transparent 42%, rgba(4, 6, 12, 0.72) 82%, rgba(2, 3, 7, 0.96) 100%);
+            transition: box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        #horror-vignette.danger-pulse {
+            animation: crimsonPulse 0.7s infinite alternate ease-in-out;
+        }
+
+        @keyframes crimsonPulse {
+            0% {
+                box-shadow: inset 0 0 70px rgba(153, 27, 27, 0.35);
+            }
+            100% {
+                box-shadow: inset 0 0 150px rgba(220, 38, 38, 0.82);
+            }
+        }
+
+        /* Closet louver slats overlay when hiding inside an aparador */
+        #closet-slats {
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(14, 9, 6, 0.94) 0px,
+                rgba(14, 9, 6, 0.94) 18px,
+                transparent 18px,
+                transparent 30px
+            );
+            box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.95);
+        }
+
+        /* Jumpscare camera shake */
+        @keyframes violentShake {
+            0% { transform: translate(0px, 0px) rotate(0deg); }
+            15% { transform: translate(-14px, 10px) rotate(-2deg); }
+            30% { transform: translate(16px, -12px) rotate(2.5deg); }
+            45% { transform: translate(-18px, -8px) rotate(-1.8deg); }
+            60% { transform: translate(14px, 14px) rotate(2deg); }
+            75% { transform: translate(-10px, 12px) rotate(-2.5deg); }
+            90% { transform: translate(12px, -10px) rotate(1.5deg); }
+            100% { transform: translate(0px, 0px) rotate(0deg); }
+        }
+
+        .jumpscare-shake {
+            animation: violentShake 0.14s infinite linear;
+        }
+
+        .glass-panel {
+            background: rgba(11, 15, 25, 0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- ========================================================= -->
+    <!-- 1. TITLE SCREEN (Animated Old Pasig Dusk Skyline)         -->
+    <!-- ========================================================= -->
+    <section id="title-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-between p-4 sm:p-8">
+        <canvas id="title-bg-canvas" class="fixed inset-0 w-full h-full -z-10 pointer-events-none"></canvas>
+
+        <!-- Top Heritage Emblem -->
+        <header class="w-full max-w-4xl flex items-center justify-between glass-panel border border-amber-500/30 rounded-2xl px-4 py-2.5 shadow-xl">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span class="text-xs sm:text-sm tracking-widest uppercase text-amber-200/90 font-semibold">Pasig River Chronicles • 1894</span>
+            </div>
+            <button id="audio-toggle-btn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 hover:bg-amber-500/20 transition">
+                🔊 Sound: Ready
+            </button>
+        </header>
+
+        <!-- Center Title & District Selection -->
+        <main class="w-full max-w-2xl glass-panel border border-amber-500/35 rounded-3xl p-6 sm:p-8 text-center shadow-2xl my-auto">
+            <p class="text-xs sm:text-sm uppercase tracking-[0.28em] text-amber-400 font-semibold mb-2">First-Person 3D Survival Horror</p>
+            <h1 class="font-heritage text-3xl sm:text-5xl font-black tracking-wide text-amber-50 drop-shadow-[0_4px_18px_rgba(245,158,11,0.35)]">
+                OLD PASIG
+            </h1>
+            <h2 class="font-heritage text-lg sm:text-2xl font-semibold text-amber-300/90 mt-1 mb-4">
+                The Curfew of Peta-Peta
+            </h2>
+            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-lg mx-auto mb-6">
+                Separated from Nanay along the foggy cobblestone alleys of Old Pasig, you have <span class="text-amber-300 font-semibold">60 seconds</span> before curfew gates lock. Navigate complex colonial labyrinths, hide inside wooden <span class="text-amber-200 font-semibold">aparador</span> closets, and evade the ancient shadow spirit <span class="text-rose-400 font-semibold">Peta-Peta</span>.
+            </p>
+
+            <!-- Maze Complexity Selector -->
+            <div class="mb-6">
+                <label class="block text-xs uppercase tracking-widest text-slate-400 mb-2">Select Labyrinth Complexity</label>
+                <div id="district-selector" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button type="button" data-district="pariancillo" class="district-btn active-district rounded-2xl p-3 border border-amber-400 bg-amber-500/20 text-left transition">
+                        <div class="text-xs font-bold text-amber-200">Pariancillo Alleys</div>
+                        <div class="text-[11px] text-slate-300 mt-0.5">21×21 Braided Maze</div>
+                    </button>
+                    <button type="button" data-district="concepcion" class="district-btn rounded-2xl p-3 border border-slate-700 bg-slate-900/75 text-left hover:border-amber-400/50 transition">
+                        <div class="text-xs font-bold text-slate-200">Concepcion Quarter</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">27×27 Multi-Loop</div>
+                    </button>
+                    <button type="button" data-district="grand" class="district-btn rounded-2xl p-3 border border-slate-700 bg-slate-900/75 text-left hover:border-amber-400/50 transition">
+                        <div class="text-xs font-bold text-slate-200">Grand Old Pasig</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">33×33 Deep Labyrinth</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button id="start-btn" type="button" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base tracking-wider uppercase shadow-[0_0_30px_rgba(245,158,11,0.45)] hover:brightness-110 active:scale-[0.98] transition cursor-pointer">
+                Begin Heritage Walk
+            </button>
+        </main>
+
+        <!-- Bottom Controls Hint -->
+        <footer class="w-full max-w-4xl text-center text-[11px] sm:text-xs text-slate-400 glass-panel border border-slate-800/80 rounded-2xl px-4 py-2">
+            Controls: <span class="text-amber-200 font-semibold">W / S / ↑ / ↓</span> Walk • <span class="text-amber-200 font-semibold">A / D / ← / →</span> Turn POV • <span class="text-amber-200 font-semibold">E</span> Hide in Closet
+        </footer>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 2. CUTSCENE SCREEN (3-Part Illustrated Prologue)          -->
+    <!-- ========================================================= -->
+    <section id="cutscene-screen" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-3xl glass-panel border border-amber-500/35 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+            <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+                <span id="cutscene-title" class="font-heritage text-sm sm:text-base font-bold text-amber-300">Scene I — Evening Procession</span>
+                <span id="cutscene-step" class="text-xs text-slate-400">1 / 3</span>
+            </div>
+
+            <div class="relative w-full aspect-[16/9] bg-slate-900">
+                <canvas id="cutscene-canvas" class="w-full h-full"></canvas>
+            </div>
+
+            <div class="p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-950/90">
+                <p id="cutscene-caption" class="text-xs sm:text-sm text-slate-200 leading-relaxed flex-1">
+                    Lanterns flickered along the Pasig Wharf as evening mist drifted off the river...
+                </p>
+                <div class="flex items-center gap-2.5 shrink-0 w-full sm:w-auto justify-end">
+                    <button id="cutscene-skip-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800 transition">
+                        Skip
+                    </button>
+                    <button id="cutscene-next-btn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold hover:bg-amber-400 transition">
+                        Next Scene →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 3. LORE & SURVIVAL BRIEFING SCREEN                        -->
+    <!-- ========================================================= -->
+    <section id="lore-screen" class="hidden fixed inset-0 z-40 bg-slate-950/95 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-2xl glass-panel border border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl my-auto">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold uppercase tracking-wider mb-3">
+                Curfew Bell Has Tolled
+            </div>
+            <h2 class="font-heritage text-2xl sm:text-3xl font-bold text-amber-50 mb-3">
+                Survive the Alleys of Old Pasig
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                Nanay is waiting beneath the glowing lantern arch at <span class="text-emerald-300 font-semibold">Plaza Rizal</span> on the far side of the district. Reach her before the <span class="text-amber-300 font-semibold">60-second</span> curfew ends.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-xs">
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+                    <div class="font-bold text-amber-300 mb-1">🚪 Wooden Aparador Closets (E)</div>
+                    <p class="text-slate-400 leading-relaxed">Step beside carved wooden closets along the walls and press <span class="text-amber-200 font-semibold">E</span> (or tap Hide) to slip inside. Peta-Peta cannot see you through the slats.</p>
+                </div>
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+                    <div class="font-bold text-sky-300 mb-1">⛪ Heritage Sanctuary Wards</div>
+                    <p class="text-slate-400 leading-relaxed">Historical Pasig landmarks radiate sacred golden light that repels Peta-Peta if it draws near.</p>
+                </div>
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+                    <div class="font-bold text-rose-400 mb-1">👁️ Peta-Peta Stalks by Sound</div>
+                    <p class="text-slate-400 leading-relaxed">Listen for heavy footsteps and your rising heartbeat. Use braided alley loops to break line of sight.</p>
+                </div>
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+                    <div class="font-bold text-emerald-300 mb-1">🕯️ Lantern Oil & Suman</div>
+                    <p class="text-slate-400 leading-relaxed">Collect glowing offerings in the alleys to brighten your oil lamp and gain +4 bonus seconds.</p>
+                </div>
+            </div>
+
+            <button id="enter-maze-btn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.99] transition">
+                Enter the 3D Alleyways
+            </button>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 4. 3D FIRST-PERSON GAMEPLAY SCREEN                        -->
+    <!-- ========================================================= -->
+    <section id="game-screen" class="hidden fixed inset-0 z-30 w-full h-full">
+        <!-- Three.js WebGL Mount -->
+        <div id="three-container" class="fixed inset-0 w-full h-full"></div>
+
+        <!-- Peripheral Horror Vignette & Heartbeat Pulse -->
+        <div id="horror-vignette" class="fixed inset-0 pointer-events-none z-10"></div>
+
+        <!-- Closet Louver Slats View when Hiding -->
+        <div id="closet-slats" class="hidden fixed inset-0 pointer-events-none z-10 flex items-center justify-center">
+            <div class="mt-auto mb-28 px-4 py-1.5 rounded-full bg-black/75 border border-amber-500/40 text-amber-200 text-xs tracking-wider uppercase">
+                Hiding Inside Wooden Aparador — Peeking Through Slats
+            </div>
+        </div>
+
+        <!-- Top HUD Overlay -->
+        <div class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex flex-col gap-2 pointer-events-none">
+            <div class="max-w-5xl w-full mx-auto flex items-center justify-between gap-2">
+                <!-- Left: District & Landmarks -->
+                <div class="glass-panel border border-slate-700/80 rounded-2xl px-3.5 py-2 pointer-events-auto flex items-center gap-3">
+                    <div>
+                        <div id="hud-district-name" class="text-[11px] sm:text-xs font-bold text-amber-300">Pariancillo Alleys</div>
+                        <div id="hud-landmarks" class="text-[11px] text-slate-300">Landmarks: 0/4</div>
+                    </div>
+                </div>
+
+                <!-- Center: 1-Minute Curfew Countdown -->
+                <div id="timer-box" class="glass-panel border border-amber-500/50 rounded-2xl px-4 sm:px-6 py-2 text-center shadow-lg">
+                    <div class="text-[10px] uppercase tracking-widest text-slate-400">Curfew</div>
+                    <div id="hud-timer" class="font-heritage text-xl sm:text-2xl font-black text-amber-300 tracking-wider">01:00</div>
+                </div>
+
+                <!-- Right: Compass, Hint & Menu -->
+                <div class="glass-panel border border-slate-700/80 rounded-2xl px-3 py-2 pointer-events-auto flex items-center gap-2">
+                    <div class="hidden sm:flex flex-col items-end mr-1">
+                        <span id="hud-compass" class="text-xs font-bold text-amber-200">Facing: E</span>
+                        <span id="hud-oil" class="text-[11px] text-slate-400">Oil: 100%</span>
+                    </div>
+                    <button id="hint-btn" type="button" title="Whisper Guidance (H)" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/30 transition">
+                        🧭 Guide
+                    </button>
+                    <button id="quit-menu-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition">
+                        Menu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dynamic Story & Proximity Banner -->
+            <div id="story-banner" class="max-w-xl w-full mx-auto glass-panel border border-amber-500/40 rounded-2xl px-4 py-2 text-center text-xs sm:text-sm text-amber-100 shadow-md transition-colors">
+                Follow the warm lantern glow toward Plaza Rizal. Stay alert...
+            </div>
+        </div>
+
+        <!-- Bottom Action & Touch/Mouse Controls -->
+        <div class="fixed bottom-0 left-0 right-0 z-20 p-3 sm:p-5 pointer-events-none">
+            <div class="max-w-4xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                <!-- Context-sensitive Hide / Exit Closet Button -->
+                <button id="hide-btn" type="button" class="pointer-events-auto px-5 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-slate-400 text-xs sm:text-sm font-bold shadow-lg transition">
+                    🚪 No Closet Nearby (E)
+                </button>
+
+                <!-- Smooth Movement & Camera Turning Pad -->
+                <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/85 border border-slate-800 rounded-2xl p-2 shadow-xl">
+                    <button id="btn-turn-left" type="button" class="w-12 h-11 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:bg-amber-500/30 text-amber-200 font-bold text-sm flex items-center justify-center">
+                        ◀
+                    </button>
+                    <div class="flex flex-col gap-1.5">
+                        <button id="btn-move-fwd" type="button" class="w-14 h-10 rounded-xl bg-amber-500/25 border border-amber-400/40 hover:bg-amber-500/40 active:bg-amber-500/60 text-amber-100 font-bold text-xs flex items-center justify-center">
+                            ▲ W
+                        </button>
+                        <button id="btn-move-back" type="button" class="w-14 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:bg-amber-500/30 text-slate-200 font-bold text-xs flex items-center justify-center">
+                            ▼ S
+                        </button>
+                    </div>
+                    <button id="btn-turn-right" type="button" class="w-12 h-11 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:bg-amber-500/30 text-amber-200 font-bold text-sm flex items-center justify-center">
+                        ▶
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 5. 3D JUMPSCARE OVERLAY                                   -->
+    <!-- ========================================================= -->
+    <section id="jumpscare-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center">
+        <canvas id="jumpscare-canvas" class="fixed inset-0 w-full h-full"></canvas>
+        <div class="relative z-10 mt-auto mb-12 px-6 py-3 rounded-2xl bg-black/85 border-2 border-rose-600 text-rose-500 font-heritage text-xl sm:text-3xl font-black tracking-[0.25em] uppercase shadow-[0_0_40px_rgba(225,29,72,0.9)]">
+            PETA-PETA FOUND YOU
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 6. END-OF-RUN MODAL (Victory or Curfew Expired)           -->
+    <!-- ========================================================= -->
+    <section id="end-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass-panel border border-amber-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+            <div id="end-badge" class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
+                Reunited at Plaza Rizal
+            </div>
+            <h2 id="end-title" class="font-heritage text-2xl sm:text-3xl font-black text-amber-50 mb-2">
+                You Escaped the Mist!
+            </h2>
+            <p id="end-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                Nanay wraps her shawl around your shoulders as the Pasig Cathedral bells ring out across the river.
+            </p>
+            <div id="end-stats" class="grid grid-cols-2 gap-2.5 text-xs mb-6">
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3">
+                    <div class="text-slate-400">Time Remaining</div>
+                    <div id="stat-time" class="text-base font-bold text-amber-300 mt-0.5">00:24</div>
+                </div>
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3">
+                    <div class="text-slate-400">Landmarks Visited</div>
+                    <div id="stat-landmarks" class="text-base font-bold text-sky-300 mt-0.5">3 / 4</div>
+                </div>
+            </div>
+            <button id="end-menu-btn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm uppercase tracking-wider hover:brightness-110 transition">
+                Return to Main Menu
+            </button>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MAIN GAME & 3D GRAPHICS ENGINE                            -->
+    <!-- ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. PROCEDURAL HORROR & ATMOSPHERIC SOUND ENGINE (Web Audio API)
+            // =========================================================================
+            const SoundEngine = {
+                ctx: null,
+                masterGain: null,
+                ambientNodes: [],
+                isMuted: false,
+                ambientRunning: false,
+                lastStepAudioTime: 0,
+                lastHeartbeatTime: 0,
+
+                init() {
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (!AudioCtx) return;
+                            this.ctx = new AudioCtx();
+                            this.masterGain = this.ctx.createGain();
+                            this.masterGain.gain.value = 0.55;
+                            this.masterGain.connect(this.ctx.destination);
+                        }
+                        if (this.ctx.state === 'suspended') {
+                            this.ctx.resume().catch(() => {});
+                        }
+                        this.updateButtonLabel();
+                    } catch (err) {
+                        console.warn('Web Audio init skipped:', err);
+                    }
+                },
+
+                toggleMute() {
+                    this.init();
+                    this.isMuted = !this.isMuted;
+                    if (this.masterGain && this.ctx) {
+                        this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.55, this.ctx.currentTime, 0.05);
+                    }
+                    this.updateButtonLabel();
+                },
+
+                updateButtonLabel() {
+                    const btn = document.getElementById('audio-toggle-btn');
+                    if (btn) {
+                        btn.textContent = this.isMuted ? '🔇 Sound: Muted' : '🔊 Sound: On';
+                    }
+                },
+
+                startAmbientDrone() {
+                    this.init();
+                    if (!this.ctx || this.ambientRunning) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        // Deep eerie sub-drone (A1 + detuned Eb2 tritone ghost harmonic)
+                        const osc1 = this.ctx.createOscillator();
+                        const osc2 = this.ctx.createOscillator();
+                        const lfo = this.ctx.createOscillator();
+                        const lfoGain = this.ctx.createGain();
+                        const filter = this.ctx.createBiquadFilter();
+                        const droneGain = this.ctx.createGain();
+
+                        osc1.type = 'sawtooth';
+                        osc1.frequency.setValueAtTime(55, now);
+
+                        osc2.type = 'triangle';
+                        osc2.frequency.setValueAtTime(77.78, now); // eerie tritone interval
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(165, now);
+
+                        lfo.type = 'sine';
+                        lfo.frequency.setValueAtTime(0.18, now);
+                        lfoGain.gain.setValueAtTime(55, now);
+
+                        droneGain.gain.setValueAtTime(0.001, now);
+                        droneGain.gain.exponentialRampToValueAtTime(0.13, now + 2.0);
+
+                        lfo.connect(lfoGain);
+                        lfoGain.connect(filter.frequency);
+
+                        osc1.connect(filter);
+                        osc2.connect(filter);
+                        filter.connect(droneGain);
+                        droneGain.connect(this.masterGain);
+
+                        osc1.start(now);
+                        osc2.start(now);
+                        lfo.start(now);
+
+                        // Wind noise layer
+                        const bufferSize = this.ctx.sampleRate * 2;
+                        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                        const data = noiseBuffer.getChannelData(0);
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = noiseBuffer;
+                        noise.loop = true;
+
+                        const windFilter = this.ctx.createBiquadFilter();
+                        windFilter.type = 'bandpass';
+                        windFilter.frequency.setValueAtTime(340, now);
+                        windFilter.Q.setValueAtTime(4.5, now);
+
+                        const windGain = this.ctx.createGain();
+                        windGain.gain.setValueAtTime(0.035, now);
+
+                        noise.connect(windFilter);
+                        windFilter.connect(windGain);
+                        windGain.connect(this.masterGain);
+                        noise.start(now);
+
+                        this.ambientNodes = [osc1, osc2, lfo, noise];
+                        this.ambientRunning = true;
+                    } catch (e) {
+                        console.warn('Ambient audio error:', e);
+                    }
+                },
+
+                stopAmbientDrone() {
+                    this.ambientNodes.forEach((n) => {
+                        try { n.stop(); n.disconnect(); } catch (_) {}
+                    });
+                    this.ambientNodes = [];
+                    this.ambientRunning = false;
+                },
+
+                playFootstep(isHeavy = false) {
+                    if (!this.ctx || this.isMuted) return;
+                    const now = this.ctx.currentTime;
+                    if (!isHeavy && now - this.lastStepAudioTime < 0.34) return;
+                    if (!isHeavy) this.lastStepAudioTime = now;
+
+                    try {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        const startFreq = isHeavy ? 68 : 115 + Math.random() * 25;
+                        osc.frequency.setValueAtTime(startFreq, now);
+                        osc.frequency.exponentialRampToValueAtTime(28, now + 0.09);
+
+                        gain.gain.setValueAtTime(isHeavy ? 0.22 : 0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.11);
+                    } catch (_) {}
+                },
+
+                playHeartbeat(intensity = 0.5) {
+                    if (!this.ctx || this.isMuted) return;
+                    const now = this.ctx.currentTime;
+                    const interval = Math.max(0.36, 0.95 - intensity * 0.55);
+                    if (now - this.lastHeartbeatTime < interval) return;
+                    this.lastHeartbeatTime = now;
+
+                    try {
+                        [0, 0.14].forEach((offset, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(idx === 0 ? 58 : 48, now + offset);
+                            osc.frequency.exponentialRampToValueAtTime(24, now + offset + 0.12);
+
+                            const vol = (0.12 + intensity * 0.28) * (idx === 0 ? 1 : 0.75);
+                            gain.gain.setValueAtTime(vol, now + offset);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.13);
+
+                            osc.connect(gain);
+                            gain.connect(this.masterGain);
+                            osc.start(now + offset);
+                            osc.stop(now + offset + 0.14);
+                        });
+                    } catch (_) {}
+                },
+
+                playClosetDoor(entering) {
+                    this.init();
+                    if (!this.ctx || this.isMuted) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(entering ? 190 : 130, now);
+                        osc.frequency.linearRampToValueAtTime(entering ? 95 : 220, now + 0.28);
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(520, now);
+
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.32);
+                    } catch (_) {}
+                },
+
+                playSanctuaryChime() {
+                    this.init();
+                    if (!this.ctx || this.isMuted) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                            gain.gain.setValueAtTime(0.11, now + i * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.65);
+                            osc.connect(gain);
+                            gain.connect(this.masterGain);
+                            osc.start(now + i * 0.08);
+                            osc.stop(now + i * 0.08 + 0.68);
+                        });
+                    } catch (_) {}
+                },
+
+                playJumpscareShriek() {
+                    this.init();
+                    if (!this.ctx || this.isMuted) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const duration = 2.0;
+
+                        // Layered dissonant FM screech + sub horror impact
+                        const freqs = [145, 293, 622, 880, 1244];
+                        freqs.forEach((baseFreq, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            const lfo = this.ctx.createOscillator();
+                            const lfoGain = this.ctx.createGain();
+                            const gain = this.ctx.createGain();
+
+                            osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+                            osc.frequency.setValueAtTime(baseFreq, now);
+                            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.25);
+                            osc.frequency.linearRampToValueAtTime(baseFreq * 0.65, now + duration);
+
+                            lfo.type = 'sine';
+                            lfo.frequency.setValueAtTime(28 + idx * 7, now);
+                            lfoGain.gain.setValueAtTime(65, now);
+
+                            gain.gain.setValueAtTime(0.24, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                            lfo.connect(lfoGain);
+                            lfoGain.connect(osc.frequency);
+                            osc.connect(gain);
+                            gain.connect(this.masterGain);
+
+                            osc.start(now);
+                            lfo.start(now);
+                            osc.stop(now + duration);
+                            lfo.stop(now + duration);
+                        });
+                    } catch (_) {}
+                }
+            };
+
+            // =========================================================================
+            // 2. GAME CONFIGURATION & STATE
+            // =========================================================================
+            const DISTRICTS = {
+                pariancillo: {
+                    name: 'Pariancillo Alleys',
+                    size: 21,
+                    petaSpeed: 2.35,
+                    landmarks: [
+                        'Pasig Cathedral Bellfry',
+                        'Bitukang Manok Creek',
+                        'Pariancillo Stone Arch',
+                        'Old Wharf Capiz Post'
+                    ]
+                },
+                concepcion: {
+                    name: 'Concepcion Quarter',
+                    size: 27,
+                    petaSpeed: 2.65,
+                    landmarks: [
+                        'Concepcion Chapel',
+                        'Bahay na Bato Courtyard',
+                        'Bamboo Ferry Landing',
+                        'Carved Adobe Well'
+                    ]
+                },
+                grand: {
+                    name: 'Grand Old Pasig',
+                    size: 33,
+                    petaSpeed: 2.95,
+                    landmarks: [
+                        'Old Pasig Presidencia',
+                        'Pasig Cathedral Bellfry',
+                        'Bitukang Manok Creek',
+                        'Bambang Bridge Shrine'
+                    ]
+                }
+            };
+
+            const CUTSCENE_SCENES = [
+                {
+                    title: 'Scene I — Evening Procession at Pasig Wharf',
+                    caption: 'Warm capiz lanterns shimmered over the Pasig River as you walked beside Nanay through the bustling evening market.',
+                    mode: 'wharf'
+                },
+                {
+                    title: 'Scene II — Lost in the Winding Alleys',
+                    caption: 'When the 1-minute curfew bell tolled, thick river fog swallowed the street—and Nanay vanished into the crowd.',
+                    mode: 'lost'
+                },
+                {
+                    title: 'Scene III — Peta-Peta Awakens',
+                    caption: 'Tall and hollow-eyed, Peta-Peta stalks the stone corridors. Hide inside wooden aparador closets (E) or reach Heritage Landmarks!',
+                    mode: 'peta'
+                }
+            ];
+
+            const CELL_SIZE = 4.0;
+            const WALL_HEIGHT = 4.4;
+            const PLAYER_RADIUS = 0.72;
+
+            let selectedDistrictKey = 'pariancillo';
+            let currentSceneIdx = 0;
+
+            let mazeGrid = [];
+            let mazeSize = 21;
+            let goalPos = { x: 19, y: 19 };
+            let closets = [];
+            let landmarks = [];
+            let treats = [];
+            let discoveredLandmarks = new Set();
+
+            // Smooth First-Person Player State (World coordinates in 3D space)
+            let playerWorldPos = { x: CELL_SIZE, z: CELL_SIZE };
+            let playerYaw = 0; // radians: 0 = +X (East), PI/2 = +Z (South), PI = -X (West), -PI/2 = -Z (North)
+            let walkBobPhase = 0;
+            let isHiding = false;
+            let activeClosetIndex = -1;
+            let preHidePos = { x: CELL_SIZE, z: CELL_SIZE };
+
+            // Peta-Peta AI State
+            let petaWorldPos = { x: CELL_SIZE * 19, z: CELL_SIZE };
+            let petaYaw = Math.PI;
+            let petaPath = [];
+            let petaRepathTimer = 0;
+            let petaAlertLevel = 0; // 0 = patrolling, 1 = hunting
+
+            // Run Metrics & Timers
+            let timeRemaining = 60;
+            let lanternOil = 100;
+            let gameActive = false;
+            let isJumpscareActive = false;
+            let timerInterval = null;
+            let titleAnimId = null;
+            let cutsceneAnimId = null;
+            let threeAnimId = null;
+            let jumpscareAnimId = null;
+            let lastFrameTimestamp = 0;
+
+            // Input tracking
+            const keysDown = new Set();
+            const touchControls = { forward: false, backward: false, turnLeft: false, turnRight: false };
+
+            // Three.js Scene Objects
+            let threeRenderer = null;
+            let threeScene = null;
+            let threeCamera = null;
+            let lanternLight = null;
+            let ambientLight = null;
+            let petaMeshGroup = null;
+            let petaJawMesh = null;
+            let petaLeftArm = null;
+            let petaRightArm = null;
+            let goalMeshGroup = null;
+            let closetMeshes = [];
+            let landmarkMeshes = [];
+            let treatMeshes = [];
+            let mistPlanes = [];
+
+            // =========================================================================
+            // 3. SCREEN NAVIGATION & CLEAN RESET
+            // =========================================================================
+            function showOnlyScreen(screenId) {
+                const screens = ['title-screen', 'cutscene-screen', 'lore-screen', 'game-screen', 'jumpscare-overlay', 'end-modal'];
+                screens.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (id === screenId) {
+                        el.classList.remove('hidden');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                });
+            }
+
+            function stopAllLoops() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                if (titleAnimId) {
+                    cancelAnimationFrame(titleAnimId);
+                    titleAnimId = null;
+                }
+                if (cutsceneAnimId) {
+                    cancelAnimationFrame(cutsceneAnimId);
+                    cutsceneAnimId = null;
+                }
+                if (threeAnimId) {
+                    cancelAnimationFrame(threeAnimId);
+                    threeAnimId = null;
+                }
+                if (jumpscareAnimId) {
+                    cancelAnimationFrame(jumpscareAnimId);
+                    jumpscareAnimId = null;
+                }
+                keysDown.clear();
+                touchControls.forward = false;
+                touchControls.backward = false;
+                touchControls.turnLeft = false;
+                touchControls.turnRight = false;
+            }
+
+            function returnToMainMenu() {
+                gameActive = false;
+                isJumpscareActive = false;
+                isHiding = false;
+                activeClosetIndex = -1;
+                stopAllLoops();
+                SoundEngine.stopAmbientDrone();
+
+                const vignette = document.getElementById('horror-vignette');
+                if (vignette) vignette.classList.remove('danger-pulse');
+                const slats = document.getElementById('closet-slats');
+                if (slats) slats.classList.add('hidden');
+                const jsOverlay = document.getElementById('jumpscare-overlay');
+                if (jsOverlay) jsOverlay.classList.remove('jumpscare-shake');
+
+                showOnlyScreen('title-screen');
+                startTitleBackgroundLoop();
+            }
+
+            // =========================================================================
+            // 4. ANIMATED OLD PASIG TITLE BACKGROUND
+            // =========================================================================
+            function startTitleBackgroundLoop() {
+                if (titleAnimId) cancelAnimationFrame(titleAnimId);
+                const canvas = document.getElementById('title-bg-canvas');
+                const titleScreen = document.getElementById('title-screen');
+                if (!canvas || !titleScreen || titleScreen.classList.contains('hidden')) return;
+
+                const ctx = canvas.getContext('2d');
+
+                function drawFrame(nowMs) {
+                    if (titleScreen.classList.contains('hidden')) {
+                        titleAnimId = null;
+                        return;
+                    }
+                    try {
+                        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                        const w = Math.max(320, window.innerWidth);
+                        const h = Math.max(480, window.innerHeight);
+                        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                            canvas.width = Math.round(w * dpr);
+                            canvas.height = Math.round(h * dpr);
+                        }
+
+                        ctx.save();
+                        ctx.scale(dpr, dpr);
+                        const t = nowMs * 0.001;
+
+                        // 1. Deep Twilight & Crimson-Amber Dusk Sky
+                        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+                        skyGrad.addColorStop(0, '#040711');
+                        skyGrad.addColorStop(0.45, '#111a2e');
+                        skyGrad.addColorStop(0.78, '#3b1d2a');
+                        skyGrad.addColorStop(1, '#7c3424');
+                        ctx.fillStyle = skyGrad;
+                        ctx.fillRect(0, 0, w, h);
+
+                        // 2. Eerie Full Moon & Halo
+                        const moonX = w * 0.78;
+                        const moonY = h * 0.19;
+                        const moonRadius = Math.min(w, h) * 0.055;
+                        const halo = ctx.createRadialGradient(moonX, moonY, moonRadius * 0.4, moonX, moonY, moonRadius * 4.5);
+                        halo.addColorStop(0, 'rgba(254, 243, 199, 0.9)');
+                        halo.addColorStop(0.28, 'rgba(251, 191, 36, 0.26)');
+                        halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                        ctx.fillStyle = halo;
+                        ctx.beginPath();
+                        ctx.arc(moonX, moonY, moonRadius * 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // 3. Stars
+                        ctx.fillStyle = 'rgba(248, 250, 252, 0.7)';
+                        for (let i = 0; i < 36; i++) {
+                            const sx = (i * 193 + 47) % w;
+                            const sy = (i * 89 + 19) % (h * 0.42);
+                            ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + i));
+                            ctx.fillRect(sx, sy, 2, 2);
+                        }
+                        ctx.globalAlpha = 1;
+
+                        // 4. Pasig Cathedral Bell Tower Silhouette
+                        const horizonY = h * 0.68;
+                        const towerX = Math.max(36, w * 0.13);
+                        const towerW = Math.min(84, Math.max(52, w * 0.075));
+                        const towerH = Math.min(220, h * 0.34);
+
+                        ctx.fillStyle = '#090d16';
+                        ctx.fillRect(towerX, horizonY - towerH, towerW, towerH);
+                        ctx.fillRect(towerX + towerW * 0.14, horizonY - towerH - 24, towerW * 0.72, 24);
+                        // Cross
+                        ctx.fillRect(towerX + towerW * 0.47, horizonY - towerH - 48, 4, 24);
+                        ctx.fillRect(towerX + towerW * 0.38, horizonY - towerH - 38, towerW * 0.24, 4);
+
+                        // Flickering Belfry Arch
+                        const flicker = 0.72 + 0.28 * Math.sin(t * 5.3);
+                        ctx.fillStyle = `rgba(251, 191, 36, ${0.55 * flicker})`;
+                        ctx.fillRect(towerX + towerW * 0.34, horizonY - towerH + 16, towerW * 0.32, 30);
+
+                        // 5. Bahay na Bato Ancestral Houses & Capiz Windows
+                        const houseCount = Math.max(5, Math.ceil(w / 165));
+                        const houseW = w / houseCount;
+                        for (let i = 0; i < houseCount; i++) {
+                            const hx = i * houseW;
+                            const hh = 58 + ((i * 29) % 38);
+                            const hy = horizonY - hh;
+
+                            // Terracotta pitched roof
+                            ctx.fillStyle = '#241112';
+                            ctx.beginPath();
+                            ctx.moveTo(hx - 6, hy);
+                            ctx.lineTo(hx + houseW * 0.5, hy - 22);
+                            ctx.lineTo(hx + houseW + 6, hy);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            // Timber & Adobe facade
+                            ctx.fillStyle = '#0f1422';
+                            ctx.fillRect(hx + 6, hy, houseW - 12, hh);
+
+                            // Glowing Capiz Shell Windows
+                            const winGlow = 0.45 + 0.35 * Math.sin(t * 2.1 + i * 1.7);
+                            ctx.fillStyle = `rgba(253, 224, 71, ${winGlow})`;
+                            const winW = Math.min(20, houseW * 0.22);
+                            ctx.fillRect(hx + houseW * 0.22, hy + 14, winW, 22);
+                            ctx.fillRect(hx + houseW * 0.58, hy + 14, winW, 22);
+                        }
+
+                        // 6. Dark Pasig River & Shimmering Reflections
+                        const riverGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+                        riverGrad.addColorStop(0, '#070b14');
+                        riverGrad.addColorStop(1, '#03050a');
+                        ctx.fillStyle = riverGrad;
+                        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+                        for (let r = 0; r < 24; r++) {
+                            const ry = horizonY + 10 + r * ((h - horizonY) / 24);
+                            const rx = moonX - 45 + Math.sin(t * 1.8 + r * 0.9) * 26;
+                            const rw = 30 + ((r * 17) % 60);
+                            ctx.fillStyle = `rgba(251, 191, 36, ${0.18 - r * 0.005})`;
+                            ctx.fillRect(rx, ry, rw, 2);
+                        }
+
+                        // 7. Drifting River Mist
+                        for (let m = 0; m < 4; m++) {
+                            const mx = ((t * (18 + m * 6) + m * 280) % (w + 400)) - 200;
+                            const my = horizonY - 12 + m * 24;
+                            const mistGrad = ctx.createRadialGradient(mx, my, 10, mx, my, 190);
+                            mistGrad.addColorStop(0, 'rgba(148, 163, 184, 0.14)');
+                            mistGrad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                            ctx.fillStyle = mistGrad;
+                            ctx.fillRect(mx - 190, my - 90, 380, 180);
+                        }
+
+                        ctx.restore();
+                    } catch (err) {
+                        console.warn('Title background frame error:', err);
+                    }
+                    titleAnimId = requestAnimationFrame(drawFrame);
+                }
+
+                titleAnimId = requestAnimationFrame(drawFrame);
+            }
+
+            // =========================================================================
+            // 5. CUTSCENE RENDERER
+            // =========================================================================
+            function startCutscene(idx = 0) {
+                currentSceneIdx = idx;
+                showOnlyScreen('cutscene-screen');
+                updateCutsceneText();
+
+                if (cutsceneAnimId) cancelAnimationFrame(cutsceneAnimId);
+                const canvas = document.getElementById('cutscene-canvas');
+                const screen = document.getElementById('cutscene-screen');
+                if (!canvas || !screen) return;
+                const ctx = canvas.getContext('2d');
+
+                function renderCutscene(nowMs) {
+                    if (screen.classList.contains('hidden')) {
+                        cutsceneAnimId = null;
+                        return;
+                    }
+                    const rect = canvas.getBoundingClientRect();
+                    const w = Math.max(320, rect.width);
+                    const h = Math.max(180, rect.height);
+                    if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) {
+                        canvas.width = Math.round(w);
+                        canvas.height = Math.round(h);
+                    }
+
+                    const t = nowMs * 0.001;
+                    const scene = CUTSCENE_SCENES[currentSceneIdx] || CUTSCENE_SCENES[0];
+
+                    // Sky & Backdrop
+                    const bg = ctx.createLinearGradient(0, 0, 0, h);
+                    bg.addColorStop(0, scene.mode === 'peta' ? '#12060c' : '#0b1222');
+                    bg.addColorStop(1, '#1e1b2e');
+                    ctx.fillStyle = bg;
+                    ctx.fillRect(0, 0, w, h);
+
+                    // Cobblestone Ground
+                    ctx.fillStyle = '#0f131f';
+                    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+                    // Colonial Walls
+                    ctx.fillStyle = '#1b1926';
+                    ctx.fillRect(w * 0.06, h * 0.2, w * 0.24, h * 0.52);
+                    ctx.fillRect(w * 0.7, h * 0.18, w * 0.24, h * 0.54);
+
+                    // Warm Lantern Post
+                    const lampX = w * 0.28;
+                    const lampY = h * 0.34;
+                    const glow = ctx.createRadialGradient(lampX, lampY, 4, lampX, lampY, 95);
+                    glow.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+                    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(lampX, lampY, 95, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Child Silhouette
+                    const childX = w * 0.38;
+                    const childY = h * 0.72;
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(childX - 8, childY - 34, 16, 24);
+                    ctx.fillStyle = '#fde68a';
+                    ctx.beginPath();
+                    ctx.arc(childX, childY - 42, 8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (scene.mode === 'wharf') {
+                        // Nanay beside the child
+                        const nanayX = childX + 28;
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.fillRect(nanayX - 10, childY - 48, 20, 38);
+                        ctx.fillStyle = '#fde68a';
+                        ctx.beginPath();
+                        ctx.arc(nanayX, childY - 56, 9, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (scene.mode === 'lost') {
+                        // Swirling fog separating them
+                        for (let f = 0; f < 6; f++) {
+                            const fx = w * 0.45 + Math.sin(t * 1.5 + f) * 45;
+                            const fy = h * 0.45 + f * 18;
+                            ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+                            ctx.beginPath();
+                            ctx.arc(fx, fy, 42, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else if (scene.mode === 'peta') {
+                        // Tall Shadowy Peta-Peta Looming on the Right
+                        const px = w * 0.68 + Math.sin(t * 2.5) * 6;
+                        const py = h * 0.72;
+                        ctx.fillStyle = '#050508';
+                        ctx.beginPath();
+                        ctx.moveTo(px - 26, py);
+                        ctx.lineTo(px - 14, py - 105);
+                        ctx.lineTo(px + 14, py - 105);
+                        ctx.lineTo(px + 26, py);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Glowing Crimson Eyes
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.arc(px - 6, py - 92, 3, 0, Math.PI * 2);
+                        ctx.arc(px + 6, py - 92, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    cutsceneAnimId = requestAnimationFrame(renderCutscene);
+                }
+
+                cutsceneAnimId = requestAnimationFrame(renderCutscene);
+            }
+
+            function updateCutsceneText() {
+                const scene = CUTSCENE_SCENES[currentSceneIdx];
+                document.getElementById('cutscene-title').textContent = scene.title;
+                document.getElementById('cutscene-caption').textContent = scene.caption;
+                document.getElementById('cutscene-step').textContent = `${currentSceneIdx + 1} / ${CUTSCENE_SCENES.length}`;
+                document.getElementById('cutscene-next-btn').textContent =
+                    currentSceneIdx < CUTSCENE_SCENES.length - 1 ? 'Next Scene →' : 'Continue →';
+            }
+
+            // =========================================================================
+            // 6. COMPLEX MAZE GENERATION (Braided Loops, Chambers, Closets & Landmarks)
+            // =========================================================================
+            function buildComplexMaze(size) {
+                // 1 = Wall, 0 = Walkable Cobblestone Alley
+                const grid = Array.from({ length: size }, () => Array(size).fill(1));
+
+                // Recursive backtracker on odd coordinates with corridor momentum
+                const stack = [{ x: 1, y: 1, dir: null }];
+                grid[1][1] = 0;
+
+                const dirs = [
+                    { dx: 0, dy: -2, name: 'N' },
+                    { dx: 2, dy: 0, name: 'E' },
+                    { dx: 0, dy: 2, name: 'S' },
+                    { dx: -2, dy: 0, name: 'W' }
+                ];
+
+                while (stack.length > 0) {
+                    const current = stack[stack.length - 1];
+                    const neighbors = [];
+
+                    for (const d of dirs) {
+                        const nx = current.x + d.dx;
+                        const ny = current.y + d.dy;
+                        if (nx > 0 && nx < size - 1 && ny > 0 && ny < size - 1 && grid[ny][nx] === 1) {
+                            neighbors.push({ nx, ny, mx: current.x + d.dx / 2, my: current.y + d.dy / 2, dir: d.name });
+                        }
+                    }
+
+                    if (neighbors.length > 0) {
+                        // Slight directional momentum for longer eerie corridors
+                        let chosen = neighbors[Math.floor(Math.random() * neighbors.length)];
+                        if (current.dir && Math.random() < 0.45) {
+                            const sameDir = neighbors.find((n) => n.dir === current.dir);
+                            if (sameDir) chosen = sameDir;
+                        }
+                        grid[chosen.my][chosen.mx] = 0;
+                        grid[chosen.ny][chosen.nx] = 0;
+                        stack.push({ x: chosen.nx, y: chosen.ny, dir: chosen.dir });
+                    } else {
+                        stack.pop();
+                    }
+                }
+
+                // Braid ~15% of interior dead-end walls to form tactical loops & flanking routes
+                for (let y = 2; y < size - 2; y += 2) {
+                    for (let x = 2; x < size - 2; x += 2) {
+                        if (grid[y][x] === 1 && Math.random() < 0.16) {
+                            const openHorizontal = grid[y][x - 1] === 0 && grid[y][x + 1] === 0;
+                            const openVertical = grid[y - 1][x] === 0 && grid[y + 1][x] === 0;
+                            if (openHorizontal || openVertical) {
+                                grid[y][x] = 0;
+                            }
+                        }
+                    }
+                }
+
+                // Carve Plaza Rizal exit courtyard at bottom-right (size - 2, size - 2)
+                const gx = size - 2;
+                const gy = size - 2;
+                grid[gy][gx] = 0;
+                grid[gy - 1][gx] = 0;
+                grid[gy][gx - 1] = 0;
+
+                return grid;
+            }
+
+            function populateMazeFeatures() {
+                closets = [];
+                landmarks = [];
+                treats = [];
+                discoveredLandmarks.clear();
+
+                const district = DISTRICTS[selectedDistrictKey];
+                const walkableCells = [];
+
+                for (let y = 1; y < mazeSize - 1; y++) {
+                    for (let x = 1; x < mazeSize - 1; x++) {
+                        if (mazeGrid[y][x] === 0) {
+                            const distStart = Math.hypot(x - 1, y - 1);
+                            const distGoal = Math.hypot(x - goalPos.x, y - goalPos.y);
+                            if (distStart > 3 && distGoal > 3) {
+                                walkableCells.push({ x, y });
+                            }
+                        }
+                    }
+                }
+
+                // Shuffle walkable cells
+                for (let i = walkableCells.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [walkableCells[i], walkableCells[j]] = [walkableCells[j], walkableCells[i]];
+                }
+
+                // 1. Place Wooden Aparador Closets flush against a wall
+                const targetClosets = Math.floor(mazeSize * 0.45);
+                for (const cell of walkableCells) {
+                    if (closets.length >= targetClosets) break;
+                    // Check adjacent walls so closet backs up against stone
+                    const wallDirs = [
+                        { dx: 0, dy: -1, facingYaw: Math.PI / 2 },  // Wall North -> faces South (+Z)
+                        { dx: 0, dy: 1, facingYaw: -Math.PI / 2 },  // Wall South -> faces North (-Z)
+                        { dx: -1, dy: 0, facingYaw: 0 },            // Wall West -> faces East (+X)
+                        { dx: 1, dy: 0, facingYaw: Math.PI }        // Wall East -> faces West (-X)
+                    ];
+                    const validWall = wallDirs.find((w) => mazeGrid[cell.y + w.dy]?.[cell.x + w.dx] === 1);
+                    if (!validWall) continue;
+
+                    const tooClose = closets.some((c) => Math.hypot(c.gx - cell.x, c.gy - cell.y) < 4);
+                    if (!tooClose) {
+                        closets.push({
+                            gx: cell.x,
+                            gy: cell.y,
+                            wx: cell.x * CELL_SIZE + validWall.dx * (CELL_SIZE * 0.34),
+                            wz: cell.y * CELL_SIZE + validWall.dy * (CELL_SIZE * 0.34),
+                            facingYaw: validWall.facingYaw
+                        });
+                    }
+                }
+
+                // 2. Place Heritage Landmarks (Sanctuary Wards)
+                const landmarkNames = district.landmarks;
+                for (const cell of walkableCells) {
+                    if (landmarks.length >= landmarkNames.length) break;
+                    const busy = closets.some((c) => c.gx === cell.x && c.gy === cell.y) ||
+                                 landmarks.some((l) => Math.hypot(l.gx - cell.x, l.gy - cell.y) < 6);
+                    if (!busy) {
+                        landmarks.push({
+                            name: landmarkNames[landmarks.length],
+                            gx: cell.x,
+                            gy: cell.y,
+                            wx: cell.x * CELL_SIZE,
+                            wz: cell.y * CELL_SIZE
+                        });
+                    }
+                }
+
+                // 3. Place Lantern Oil & Suman Offerings
+                const targetTreats = Math.floor(mazeSize * 0.4);
+                for (const cell of walkableCells) {
+                    if (treats.length >= targetTreats) break;
+                    const busy = closets.some((c) => c.gx === cell.x && c.gy === cell.y) ||
+                                 landmarks.some((l) => l.gx === cell.x && l.gy === cell.y) ||
+                                 treats.some((t) => Math.hypot(t.gx - cell.x, t.gy - cell.y) < 3);
+                    if (!busy) {
+                        treats.push({
+                            gx: cell.x,
+                            gy: cell.y,
+                            wx: cell.x * CELL_SIZE,
+                            wz: cell.y * CELL_SIZE,
+                            collected: false
+                        });
+                    }
+                }
+            }
+
+            // =========================================================================
+            // 7. PROCEDURAL PBR TEXTURES (Adobe Walls, Wet Cobblestone, Aparador Wood)
+            // =========================================================================
+            function createAdobeWallTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+
+                // Base dark volcanic adobe stone
+                ctx.fillStyle = '#232028';
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Stone blocks & mortar joints
+                const rows = 8;
+                const cols = 4;
+                const blockH = 512 / rows;
+                const blockW = 512 / cols;
+
+                for (let r = 0; r < rows; r++) {
+                    const offsetX = (r % 2) * (blockW * 0.5);
+                    for (let col = -1; col <= cols; col++) {
+                        const bx = col * blockW + offsetX;
+                        const by = r * blockH;
+                        const shade = 28 + ((r * 17 + col * 23) % 18);
+                        ctx.fillStyle = `rgb(${shade + 8}, ${shade + 4}, ${shade + 12})`;
+                        ctx.fillRect(bx + 3, by + 3, blockW - 6, blockH - 6);
+
+                        // Subtle stone grain speckles
+                        for (let s = 0; s < 14; s++) {
+                            const sx = bx + 6 + ((s * 37 + r * 11) % (blockW - 12));
+                            const sy = by + 6 + ((s * 29 + col * 19) % (blockH - 12));
+                            ctx.fillStyle = s % 2 === 0 ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.04)';
+                            ctx.fillRect(sx, sy, 3, 3);
+                        }
+                    }
+                }
+
+                // Moss & river dampness near bottom
+                const mossGrad = ctx.createLinearGradient(0, 340, 0, 512);
+                mossGrad.addColorStop(0, 'rgba(20, 45, 28, 0)');
+                mossGrad.addColorStop(1, 'rgba(18, 42, 24, 0.65)');
+                ctx.fillStyle = mossGrad;
+                ctx.fillRect(0, 340, 512, 172);
+
+                // Eerie carved markings & hollow watching eyes on the stone
+                ctx.strokeStyle = 'rgba(185, 28, 28, 0.34)';
+                ctx.lineWidth = 3;
+                // Claw scratches
+                for (let k = 0; k < 4; k++) {
+                    ctx.beginPath();
+                    ctx.moveTo(95 + k * 11, 180);
+                    ctx.lineTo(118 + k * 11, 255);
+                    ctx.stroke();
+                }
+
+                // Carved hollow eye sigil
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.32)';
+                ctx.beginPath();
+                ctx.ellipse(360, 220, 38, 18, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(360, 220, 9, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            function createCobblestoneTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+
+                // Wet dark mortar base
+                ctx.fillStyle = '#0d1017';
+                ctx.fillRect(0, 0, 512, 512);
+
+                const step = 32;
+                for (let y = 0; y < 512; y += step) {
+                    const shift = ((y / step) % 2) * 14;
+                    for (let x = 0; x < 512; x += step) {
+                        const cx = (x + shift) % 512;
+                        const tone = 24 + ((x * 13 + y * 7) % 16);
+                        ctx.fillStyle = `rgb(${tone}, ${tone + 3}, ${tone + 9})`;
+                        ctx.beginPath();
+                        ctx.roundRect(cx + 2, y + 2, step - 5, step - 5, 7);
+                        ctx.fill();
+
+                        // Wet sheen highlight
+                        ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+                        ctx.fillRect(cx + 6, y + 5, step - 14, 3);
+                    }
+                }
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(mazeSize * 1.5, mazeSize * 1.5);
+                return tex;
+            }
+
+            function createAparadorWoodTexture() {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+
+                // Rich dark narra wood
+                ctx.fillStyle = '#3b1f12';
+                ctx.fillRect(0, 0, 256, 512);
+
+                // Wood grain streaks
+                for (let x = 0; x < 256; x += 4) {
+                    ctx.fillStyle = x % 8 === 0 ? 'rgba(24, 10, 4, 0.35)' : 'rgba(120, 62, 32, 0.16)';
+                    ctx.fillRect(x, 0, 2, 512);
+                }
+
+                // Double door frame
+                ctx.strokeStyle = '#1c0d06';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(14, 24, 106, 464);
+                ctx.strokeRect(136, 24, 106, 464);
+
+                // Louver slats on upper half
+                ctx.fillStyle = '#140904';
+                for (let sy = 50; sy < 240; sy += 16) {
+                    ctx.fillRect(28, sy, 78, 7);
+                    ctx.fillRect(150, sy, 78, 7);
+                }
+
+                // Brass handles
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(110, 265, 6, 0, Math.PI * 2);
+                ctx.arc(146, 265, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                return new THREE.CanvasTexture(c);
+            }
+
+            // =========================================================================
+            // 8. SCULPTED 3D PETA-PETA MODEL
+            // =========================================================================
+            function buildPetaPeta3DModel() {
+                const group = new THREE.Group();
+
+                const robeMat = new THREE.MeshStandardMaterial({
+                    color: 0x09080d,
+                    roughness: 0.92,
+                    metalness: 0.1
+                });
+
+                const boneMat = new THREE.MeshStandardMaterial({
+                    color: 0xd6cfc2,
+                    roughness: 0.65,
+                    metalness: 0.05
+                });
+
+                const eyeMat = new THREE.MeshBasicMaterial({
+                    color: 0xff1e1e
+                });
+
+                // 1. Tattered Tall Shadow Robe / Torso
+                const torsoGeo = new THREE.ConeGeometry(0.68, 2.55, 12);
+                const torso = new THREE.Mesh(torsoGeo, robeMat);
+                torso.position.y = 1.28;
+                group.add(torso);
+
+                // Ribcage / Collar Crest
+                const shoulders = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 0.45), robeMat);
+                shoulders.position.y = 2.38;
+                group.add(shoulders);
+
+                // 2. Elongated Gaunt Skull
+                const headGroup = new THREE.Group();
+                headGroup.position.set(0, 2.78, 0.08);
+
+                const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), boneMat);
+                cranium.scale.set(0.88, 1.22, 0.95);
+                headGroup.add(cranium);
+
+                // Twisted Bone Horns / Crown
+                const hornGeo = new THREE.ConeGeometry(0.06, 0.45, 6);
+                const leftHorn = new THREE.Mesh(hornGeo, boneMat);
+                leftHorn.position.set(-0.22, 0.38, -0.04);
+                leftHorn.rotation.z = 0.35;
+                headGroup.add(leftHorn);
+
+                const rightHorn = new THREE.Mesh(hornGeo, boneMat);
+                rightHorn.position.set(0.22, 0.38, -0.04);
+                rightHorn.rotation.z = -0.35;
+                headGroup.add(rightHorn);
+
+                // Hollow Eye Sockets + Glowing Crimson Pupils
+                const socketMat = new THREE.MeshBasicMaterial({ color: 0x020204 });
+                const leftSocket = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), socketMat);
+                leftSocket.position.set(-0.12, 0.05, 0.27);
+                headGroup.add(leftSocket);
+
+                const rightSocket = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), socketMat);
+                rightSocket.position.set(0.12, 0.05, 0.27);
+                headGroup.add(rightSocket);
+
+                const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+                leftEye.position.set(-0.12, 0.05, 0.33);
+                headGroup.add(leftEye);
+
+                const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+                rightEye.position.set(0.12, 0.05, 0.33);
+                headGroup.add(rightEye);
+
+                // Articulated Unhinging Jaw with Jagged Teeth
+                petaJawMesh = new THREE.Group();
+                petaJawMesh.position.set(0, -0.18, 0.06);
+
+                const jawBone = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.28), boneMat);
+                jawBone.position.set(0, -0.06, 0.1);
+                petaJawMesh.add(jawBone);
+
+                for (let t = -2; t <= 2; t++) {
+                    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 4), boneMat);
+                    tooth.position.set(t * 0.045, 0.04, 0.22);
+                    petaJawMesh.add(tooth);
+                }
+
+                headGroup.add(petaJawMesh);
+                group.add(headGroup);
+
+                // 3. Long Skeletal Clawed Arms
+                function createClawArm(side) {
+                    const armPivot = new THREE.Group();
+                    armPivot.position.set(side * 0.62, 2.32, 0);
+
+                    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 1.35, 8), robeMat);
+                    upperArm.position.set(0, -0.55, 0.28);
+                    upperArm.rotation.x = -0.55;
+                    armPivot.add(upperArm);
+
+                    // 3 Long Bone Claws at tip
+                    for (let c = -1; c <= 1; c++) {
+                        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.34, 5), boneMat);
+                        claw.position.set(c * 0.045, -1.18, 0.72);
+                        claw.rotation.x = 1.15;
+                        armPivot.add(claw);
+                    }
+                    return armPivot;
+                }
+
+                petaLeftArm = createClawArm(-1);
+                petaRightArm = createClawArm(1);
+                group.add(petaLeftArm);
+                group.add(petaRightArm);
+
+                // Eerie Red Aura Light attached to Peta-Peta
+                const petaGlow = new THREE.PointLight(0xdc2626, 1.6, 11);
+                petaGlow.position.set(0, 2.1, 0.4);
+                group.add(petaGlow);
+
+                return group;
+            }
+
+            // =========================================================================
+            // 9. THREE.JS 3D SCENE CONSTRUCTION
+            // =========================================================================
+            function initThreeScene() {
+                const container = document.getElementById('three-container');
+                if (!container) return;
+
+                if (!threeRenderer) {
+                    threeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    threeRenderer.shadowMap.enabled = false;
+                    container.innerHTML = '';
+                    container.appendChild(threeRenderer.domElement);
+                }
+
+                const width = Math.max(320, container.clientWidth || window.innerWidth);
+                const height = Math.max(240, container.clientHeight || window.innerHeight);
+                threeRenderer.setSize(width, height);
+
+                threeScene = new THREE.Scene();
+                threeScene.background = new THREE.Color(0x070a12);
+                threeScene.fog = new THREE.FogExp2(0x080c16, 0.042);
+
+                threeCamera = new THREE.PerspectiveCamera(72, width / height, 0.15, 65);
+                threeCamera.rotation.order = 'YXZ';
+
+                // Lighting: Moonlit Hemisphere + Warm Oil Lantern carried by Player
+                ambientLight = new THREE.HemisphereLight(0x475569, 0x1e1b18, 0.75);
+                threeScene.add(ambientLight);
+
+                lanternLight = new THREE.PointLight(0xffb74d, 2.4, 24, 1.35);
+                threeScene.add(lanternLight);
+
+                // Textures & Materials
+                const wallTex = createAdobeWallTexture();
+                const floorTex = createCobblestoneTexture();
+                const closetTex = createAparadorWoodTexture();
+
+                const wallMat = new THREE.MeshStandardMaterial({
+                    map: wallTex,
+                    roughness: 0.85,
+                    metalness: 0.08
+                });
+
+                const roofTrimMat = new THREE.MeshStandardMaterial({
+                    color: 0x3b1814,
+                    roughness: 0.8
+                });
+
+                const floorMat = new THREE.MeshStandardMaterial({
+                    map: floorTex,
+                    roughness: 0.72,
+                    metalness: 0.15
+                });
+
+                // Cobblestone Ground Plane
+                const worldSpan = mazeSize * CELL_SIZE;
+                const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(worldSpan, worldSpan), floorMat);
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.position.set((worldSpan - CELL_SIZE) / 2, 0, (worldSpan - CELL_SIZE) / 2);
+                threeScene.add(floorMesh);
+
+                // Build Maze Walls + Colonial Roof Eaves + Corner Street Lamps
+                const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE);
+                const eaveGeo = new THREE.BoxGeometry(CELL_SIZE + 0.28, 0.32, CELL_SIZE + 0.28);
+
+                for (let y = 0; y < mazeSize; y++) {
+                    for (let x = 0; x < mazeSize; x++) {
+                        if (mazeGrid[y][x] === 1) {
+                            const wx = x * CELL_SIZE;
+                            const wz = y * CELL_SIZE;
+
+                            const wall = new THREE.Mesh(wallGeo, wallMat);
+                            wall.position.set(wx, WALL_HEIGHT / 2, wz);
+                            threeScene.add(wall);
+
+                            const eave = new THREE.Mesh(eaveGeo, roofTrimMat);
+                            eave.position.set(wx, WALL_HEIGHT + 0.12, wz);
+                            threeScene.add(eave);
+                        }
+                    }
+                }
+
+                // Build Wooden Aparador Closets
+                closetMeshes = [];
+                const closetGeo = new THREE.BoxGeometry(1.55, 2.85, 0.92);
+                const closetMat = new THREE.MeshStandardMaterial({
+                    map: closetTex,
+                    roughness: 0.65
+                });
+
+                closets.forEach((c) => {
+                    const group = new THREE.Group();
+                    const body = new THREE.Mesh(closetGeo, closetMat);
+                    body.position.y = 1.425;
+                    group.add(body);
+
+                    // Subtle warm candle marker above closet so player spots hiding spots in dark alleys
+                    const marker = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.11, 8, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+                    );
+                    marker.position.set(0, 3.05, 0);
+                    group.add(marker);
+
+                    group.position.set(c.wx, 0, c.wz);
+                    // Rotate so local +Z faces into the corridor
+                    group.rotation.y = Math.atan2(Math.cos(c.facingYaw), Math.sin(c.facingYaw));
+                    threeScene.add(group);
+                    closetMeshes.push(group);
+                });
+
+                // Build Heritage Sanctuary Landmarks
+                landmarkMeshes = [];
+                landmarks.forEach((lm) => {
+                    const group = new THREE.Group();
+
+                    // Stone Pedestal + Glowing Sacred Capiz Cross/Lantern
+                    const pedestal = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.55, 0.7, 1.3, 8),
+                        wallMat
+                    );
+                    pedestal.position.y = 0.65;
+                    group.add(pedestal);
+
+                    const orb = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.38, 0),
+                        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+                    );
+                    orb.position.y = 1.85;
+                    group.add(orb);
+
+                    const wardRing = new THREE.Mesh(
+                        new THREE.RingGeometry(1.4, 1.65, 24),
+                        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+                    );
+                    wardRing.rotation.x = -Math.PI / 2;
+                    wardRing.position.y = 0.04;
+                    group.add(wardRing);
+
+                    const wardLight = new THREE.PointLight(0x38bdf8, 1.4, 10);
+                    wardLight.position.y = 2.0;
+                    group.add(wardLight);
+
+                    group.position.set(lm.wx, 0, lm.wz);
+                    threeScene.add(group);
+                    landmarkMeshes.push({ group, orb });
+                });
+
+                // Build Lantern Oil & Suman Collectibles
+                treatMeshes = [];
+                treats.forEach((tr) => {
+                    const mesh = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.26, 1),
+                        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+                    );
+                    mesh.position.set(tr.wx, 0.95, tr.wz);
+                    threeScene.add(mesh);
+                    treatMeshes.push(mesh);
+                });
+
+                // Build Plaza Rizal Exit Arch & Nanay Silhouette
+                goalMeshGroup = new THREE.Group();
+                const archColor = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+                const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 0.45), archColor);
+                pillarL.position.set(-1.3, 1.8, 0);
+                const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 0.45), archColor);
+                pillarR.position.set(1.3, 1.8, 0);
+                const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 0.55), archColor);
+                lintel.position.set(0, 3.6, 0);
+                const exitLight = new THREE.PointLight(0x10b981, 2.8, 18);
+                exitLight.position.set(0, 2.4, 0);
+
+                goalMeshGroup.add(pillarL, pillarR, lintel, exitLight);
+                goalMeshGroup.position.set(goalPos.x * CELL_SIZE, 0, goalPos.y * CELL_SIZE);
+                threeScene.add(goalMeshGroup);
+
+                // Drifting Ground Mist Planes
+                mistPlanes = [];
+                const mistCanvas = document.createElement('canvas');
+                mistCanvas.width = 128;
+                mistCanvas.height = 128;
+                const mctx = mistCanvas.getContext('2d');
+                const mgrad = mctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+                mgrad.addColorStop(0, 'rgba(148, 163, 184, 0.22)');
+                mgrad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                mctx.fillStyle = mgrad;
+                mctx.fillRect(0, 0, 128, 128);
+                const mistTex = new THREE.CanvasTexture(mistCanvas);
+
+                const mistMat = new THREE.MeshBasicMaterial({
+                    map: mistTex,
+                    transparent: true,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                });
+
+                for (let m = 0; m < 28; m++) {
+                    const plane = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6.5), mistMat);
+                    plane.rotation.x = -Math.PI / 2;
+                    plane.position.set(
+                        (1 + Math.random() * (mazeSize - 2)) * CELL_SIZE,
+                        0.15 + (m % 3) * 0.22,
+                        (1 + Math.random() * (mazeSize - 2)) * CELL_SIZE
+                    );
+                    threeScene.add(plane);
+                    mistPlanes.push({ mesh: plane, speed: 0.35 + (m % 4) * 0.15, phase: m });
+                }
+
+                // Add Sculpted 3D Peta-Peta
+                petaMeshGroup = buildPetaPeta3DModel();
+                petaMeshGroup.position.set(petaWorldPos.x, 0, petaWorldPos.z);
+                threeScene.add(petaMeshGroup);
+            }
+
+            // =========================================================================
+            // 10. COLLISION, SMOOTH MOVEMENT, CLOSET HIDING & PETA-PETA AI
+            // =========================================================================
+            function isPositionBlocked(wx, wz, radius = PLAYER_RADIUS) {
+                const minGx = Math.floor((wx - radius + CELL_SIZE / 2) / CELL_SIZE);
+                const maxGx = Math.floor((wx + radius + CELL_SIZE / 2) / CELL_SIZE);
+                const minGz = Math.floor((wz - radius + CELL_SIZE / 2) / CELL_SIZE);
+                const maxGz = Math.floor((wz + radius + CELL_SIZE / 2) / CELL_SIZE);
+
+                for (let gy = minGz; gy <= maxGz; gy++) {
+                    for (let gx = minGx; gx <= maxGx; gx++) {
+                        if (gy < 0 || gy >= mazeSize || gx < 0 || gx >= mazeSize || mazeGrid[gy][gx] === 1) {
+                            // Circle vs AABB check
+                            const cellCenterX = gx * CELL_SIZE;
+                            const cellCenterZ = gy * CELL_SIZE;
+                            const half = CELL_SIZE / 2;
+                            const closestX = Math.max(cellCenterX - half, Math.min(wx, cellCenterX + half));
+                            const closestZ = Math.max(cellCenterZ - half, Math.min(wz, cellCenterZ + half));
+                            const dx = wx - closestX;
+                            const dz = wz - closestZ;
+                            if (dx * dx + dz * dz < radius * radius) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function findNearestCloset() {
+                let bestIdx = -1;
+                let bestDist = 2.55;
+                closets.forEach((c, idx) => {
+                    const d = Math.hypot(playerWorldPos.x - c.wx, playerWorldPos.z - c.wz);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = idx;
+                    }
+                });
+                return bestIdx;
+            }
+
+            function toggleClosetHiding() {
+                if (!gameActive || isJumpscareActive) return;
+
+                if (isHiding) {
+                    // Exit closet
+                    isHiding = false;
+                    activeClosetIndex = -1;
+                    playerWorldPos.x = preHidePos.x;
+                    playerWorldPos.z = preHidePos.z;
+                    document.getElementById('closet-slats').classList.add('hidden');
+                    SoundEngine.playClosetDoor(false);
+                    setStoryBanner('Stepped out of the wooden aparador. Move quietly!', 'normal');
+                } else {
+                    const idx = findNearestCloset();
+                    if (idx === -1) {
+                        setStoryBanner('Move closer to a wooden aparador closet to hide!', 'normal');
+                        return;
+                    }
+                    isHiding = true;
+                    activeClosetIndex = idx;
+                    preHidePos = { x: playerWorldPos.x, z: playerWorldPos.z };
+                    const closet = closets[idx];
+                    playerWorldPos.x = closet.wx;
+                    playerWorldPos.z = closet.wz;
+                    playerYaw = closet.facingYaw;
+                    document.getElementById('closet-slats').classList.remove('hidden');
+                    SoundEngine.playClosetDoor(true);
+                    setStoryBanner('Hidden inside wooden aparador — Peta-Peta cannot see you!', 'safe');
+                }
+            }
+
+            function computeBFSPath(startGx, startGy, targetGx, targetGy) {
+                const queue = [[startGx, startGy]];
+                const visited = new Map();
+                const key = (x, y) => `${x},${y}`;
+                visited.set(key(startGx, startGy), null);
+
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                while (queue.length > 0) {
+                    const [cx, cy] = queue.shift();
+                    if (cx === targetGx && cy === targetGy) {
+                        const path = [];
+                        let curr = key(cx, cy);
+                        while (curr) {
+                            const [px, py] = curr.split(',').map(Number);
+                            path.unshift({ gx: px, gy: py });
+                            curr = visited.get(curr);
+                        }
+                        return path;
+                    }
+                    for (const [dx, dy] of dirs) {
+                        const nx = cx + dx;
+                        const ny = cy + dy;
+                        const k = key(nx, ny);
+                        if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && mazeGrid[ny][nx] === 0 && !visited.has(k)) {
+                            visited.set(k, key(cx, cy));
+                            queue.push([nx, ny]);
+                        }
+                    }
+                }
+                return [];
+            }
+
+            function isNearSanctuary(wx, wz) {
+                return landmarks.some((lm) => Math.hypot(wx - lm.wx, wz - lm.wz) < 3.6);
+            }
+
+            function updatePetaPetaAI(dt) {
+                const district = DISTRICTS[selectedDistrictKey];
+                const distToPlayer = Math.hypot(playerWorldPos.x - petaWorldPos.x, playerWorldPos.z - petaWorldPos.z);
+
+                // Heartbeat & vignette intensity based on proximity
+                const proximity = Math.max(0, Math.min(1, 1 - distToPlayer / 22));
+                const vignette = document.getElementById('horror-vignette');
+                if (proximity > 0.35) {
+                    vignette.classList.add('danger-pulse');
+                    SoundEngine.playHeartbeat(proximity);
+                } else {
+                    vignette.classList.remove('danger-pulse');
+                }
+
+                // Determine target cell for Peta-Peta
+                const petaGx = Math.round(petaWorldPos.x / CELL_SIZE);
+                const petaGy = Math.round(petaWorldPos.z / CELL_SIZE);
+                const playerGx = Math.round(playerWorldPos.x / CELL_SIZE);
+                const playerGy = Math.round(playerWorldPos.z / CELL_SIZE);
+
+                petaRepathTimer -= dt;
+                if (petaRepathTimer <= 0 || petaPath.length === 0) {
+                    petaRepathTimer = 0.65;
+                    if (isHiding || isNearSanctuary(playerWorldPos.x, playerWorldPos.z)) {
+                        // Patrol toward a random walkable alley cell instead of player
+                        petaAlertLevel = 0;
+                        const rx = 1 + 2 * Math.floor(Math.random() * ((mazeSize - 1) / 2));
+                        const ry = 1 + 2 * Math.floor(Math.random() * ((mazeSize - 1) / 2));
+                        petaPath = computeBFSPath(petaGx, petaGy, rx, ry);
+                    } else {
+                        petaAlertLevel = 1;
+                        petaPath = computeBFSPath(petaGx, petaGy, playerGx, playerGy);
+                    }
+                }
+
+                // Move Peta-Peta smoothly along waypoints
+                let targetWx = playerWorldPos.x;
+                let targetWz = playerWorldPos.z;
+
+                if (petaPath.length > 1) {
+                    const nextNode = petaPath[1];
+                    targetWx = nextNode.gx * CELL_SIZE;
+                    targetWz = nextNode.gy * CELL_SIZE;
+                    if (Math.hypot(petaWorldPos.x - targetWx, petaWorldPos.z - targetWz) < 0.35) {
+                        petaPath.shift();
+                    }
+                } else if (isHiding) {
+                    targetWx = petaWorldPos.x + Math.cos(petaYaw);
+                    targetWz = petaWorldPos.z + Math.sin(petaYaw);
+                }
+
+                const dx = targetWx - petaWorldPos.x;
+                const dz = targetWz - petaWorldPos.z;
+                const len = Math.hypot(dx, dz);
+
+                if (len > 0.05) {
+                    const speed = (petaAlertLevel === 1 ? district.petaSpeed : district.petaSpeed * 0.72) * dt;
+                    const nextX = petaWorldPos.x + (dx / len) * speed;
+                    const nextZ = petaWorldPos.z + (dz / len) * speed;
+
+                    // Repel Peta-Peta from Heritage Sanctuary Wards
+                    if (!isNearSanctuary(nextX, nextZ)) {
+                        petaWorldPos.x = nextX;
+                        petaWorldPos.z = nextZ;
+                    } else {
+                        petaPath = [];
+                    }
+
+                    const desiredYaw = Math.atan2(dz, dx);
+                    petaYaw = desiredYaw;
+                }
+
+                // Animate 3D Peta-Peta Model
+                if (petaMeshGroup) {
+                    const now = performance.now() * 0.005;
+                    petaMeshGroup.position.set(petaWorldPos.x, Math.abs(Math.sin(now * 1.6)) * 0.14, petaWorldPos.z);
+                    petaMeshGroup.rotation.y = Math.atan2(Math.cos(petaYaw), Math.sin(petaYaw));
+
+                    if (petaJawMesh) {
+                        petaJawMesh.rotation.x = petaAlertLevel === 1 ? 0.38 + Math.sin(now * 3.5) * 0.18 : 0.12;
+                    }
+                    if (petaLeftArm && petaRightArm) {
+                        petaLeftArm.rotation.x = Math.sin(now * 1.8) * 0.35;
+                        petaRightArm.rotation.x = -Math.sin(now * 1.8) * 0.35;
+                    }
+                }
+
+                // Check Capture (Only if player is NOT hiding in a closet and NOT inside a sanctuary ward)
+                if (!isHiding && !isNearSanctuary(playerWorldPos.x, playerWorldPos.z) && distToPlayer < 1.35) {
+                    trigger3DJumpscare();
+                }
+            }
+
+            // =========================================================================
+            // 11. 3D JUMPSCARE SEQUENCE (Returns cleanly to Main Menu)
+            // =========================================================================
+            function trigger3DJumpscare() {
+                if (isJumpscareActive) return;
+                isJumpscareActive = true;
+                gameActive = false;
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
+                SoundEngine.stopAmbientDrone();
+                SoundEngine.playJumpscareShriek();
+
+                const overlay = document.getElementById('jumpscare-overlay');
+                overlay.classList.remove('hidden');
+                overlay.classList.add('jumpscare-shake');
+
+                // Lunge 3D Peta-Peta directly in front of the first-person camera lens!
+                if (petaMeshGroup && threeCamera) {
+                    const forwardX = Math.cos(playerYaw);
+                    const forwardZ = Math.sin(playerYaw);
+                    petaMeshGroup.position.set(
+                        playerWorldPos.x + forwardX * 1.15,
+                        -0.85,
+                        playerWorldPos.z + forwardZ * 1.15
+                    );
+                    petaMeshGroup.lookAt(threeCamera.position.x, 1.75, threeCamera.position.z);
+                    if (petaJawMesh) petaJawMesh.rotation.x = 0.72;
+                    if (petaLeftArm) petaLeftArm.rotation.x = -1.1;
+                    if (petaRightArm) petaRightArm.rotation.x = -1.1;
+                }
+
+                // Render crimson glitch scanlines on jumpscare canvas
+                const jsCanvas = document.getElementById('jumpscare-canvas');
+                const jsCtx = jsCanvas.getContext('2d');
+                const startTime = performance.now();
+
+                function renderJumpscareGlitch(now) {
+                    if (!isJumpscareActive) return;
+                    jsCanvas.width = window.innerWidth;
+                    jsCanvas.height = window.innerHeight;
+                    jsCtx.clearRect(0, 0, jsCanvas.width, jsCanvas.height);
+
+                    const elapsed = now - startTime;
+                    // Crimson strobe flashes
+                    if (Math.floor(elapsed / 55) % 2 === 0) {
+                        jsCtx.fillStyle = 'rgba(185, 28, 28, 0.34)';
+                        jsCtx.fillRect(0, 0, jsCanvas.width, jsCanvas.height);
+                    }
+
+                    // Glitch horizontal static bars
+                    for (let i = 0; i < 18; i++) {
+                        const y = Math.random() * jsCanvas.height;
+                        const h = 3 + Math.random() * 14;
+                        jsCtx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(127, 29, 29, 0.45)';
+                        jsCtx.fillRect(0, y, jsCanvas.width, h);
+                    }
+
+                    // Violent camera & Peta-Peta twitching
+                    if (petaMeshGroup && threeCamera) {
+                        petaMeshGroup.position.y = -0.82 + Math.sin(elapsed * 0.08) * 0.14;
+                        petaMeshGroup.rotation.z = Math.sin(elapsed * 0.09) * 0.24;
+                    }
+
+                    jumpscareAnimId = requestAnimationFrame(renderJumpscareGlitch);
+                }
+
+                jumpscareAnimId = requestAnimationFrame(renderJumpscareGlitch);
+
+                // After 2.2 seconds, cleanly reset and return to Main Menu as requested
+                setTimeout(() => {
+                    returnToMainMenu();
+                }, 2200);
+            }
+
+            // =========================================================================
+            // 12. MAIN 3D GAMEPLAY LOOP
+            // =========================================================================
+            function startGameplayLoop() {
+                lastFrameTimestamp = performance.now();
+
+                function frameLoop(now) {
+                    if (!gameActive && !isJumpscareActive) {
+                        threeAnimId = null;
+                        return;
+                    }
+
+                    const dt = Math.min(0.05, (now - lastFrameTimestamp) / 1000);
+                    lastFrameTimestamp = now;
+
+                    if (gameActive && !isJumpscareActive) {
+                        updatePlayerMovement(dt);
+                        updatePetaPetaAI(dt);
+                        updateCollectiblesAndGoal(now * 0.001);
+                    }
+
+                    // Animate ambient mist & landmarks
+                    const t = now * 0.001;
+                    mistPlanes.forEach((m) => {
+                        m.mesh.position.x += Math.sin(t * m.speed + m.phase) * 0.008;
+                        m.mesh.position.z += Math.cos(t * m.speed + m.phase) * 0.008;
+                    });
+                    landmarkMeshes.forEach((lm, idx) => {
+                        lm.orb.rotation.y = t * 1.6 + idx;
+                        lm.orb.position.y = 1.85 + Math.sin(t * 2.5 + idx) * 0.12;
+                    });
+
+                    // Update First-Person Camera & Oil Lantern
+                    if (threeCamera && lanternLight) {
+                        const eyeHeight = isHiding ? 1.55 : 1.72 + Math.sin(walkBobPhase) * 0.065;
+                        threeCamera.position.set(playerWorldPos.x, eyeHeight, playerWorldPos.z);
+                        // Convert yaw (0 = +X, PI/2 = +Z) to Three.js Y rotation (0 = -Z)
+                        threeCamera.rotation.y = -playerYaw - Math.PI / 2;
+
+                        lanternLight.position.set(playerWorldPos.x, eyeHeight + 0.15, playerWorldPos.z);
+                        const oilFactor = Math.max(0.45, lanternOil / 100);
+                        lanternLight.intensity = (2.2 + Math.sin(t * 14) * 0.18) * oilFactor;
+                    }
+
+                    if (threeRenderer && threeScene && threeCamera) {
+                        threeRenderer.render(threeScene, threeCamera);
+                    }
+
+                    threeAnimId = requestAnimationFrame(frameLoop);
+                }
+
+                threeAnimId = requestAnimationFrame(frameLoop);
+            }
+
+            function updatePlayerMovement(dt) {
+                // Turning via A / D / ArrowLeft / ArrowRight / Touch Turn Buttons
+                const turnSpeed = 2.45;
+                let turnInput = 0;
+                if (keysDown.has('ArrowLeft') || keysDown.has('KeyA') || touchControls.turnLeft) turnInput -= 1;
+                if (keysDown.has('ArrowRight') || keysDown.has('KeyD') || touchControls.turnRight) turnInput += 1;
+
+                if (turnInput !== 0) {
+                    playerYaw += turnInput * turnSpeed * dt;
+                }
+
+                // Update Compass HUD
+                const normYaw = ((playerYaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                let dirLabel = 'E';
+                if (normYaw >= Math.PI * 0.25 && normYaw < Math.PI * 0.75) dirLabel = 'S';
+                else if (normYaw >= Math.PI * 0.75 && normYaw < Math.PI * 1.25) dirLabel = 'W';
+                else if (normYaw >= Math.PI * 1.25 && normYaw < Math.PI * 1.75) dirLabel = 'N';
+                document.getElementById('hud-compass').textContent = `Facing: ${dirLabel}`;
+
+                // If hiding inside a closet, prevent walking until player exits (E)
+                if (isHiding) {
+                    updateHideButtonUI();
+                    return;
+                }
+
+                // Smooth forward/backward movement with wall-sliding collision
+                let moveInput = 0;
+                if (keysDown.has('KeyW') || keysDown.has('ArrowUp') || touchControls.forward) moveInput += 1;
+                if (keysDown.has('KeyS') || keysDown.has('ArrowDown') || touchControls.backward) moveInput -= 1;
+
+                if (moveInput !== 0) {
+                    const moveSpeed = (moveInput > 0 ? 5.2 : 3.6) * dt;
+                    const dx = Math.cos(playerYaw) * moveSpeed * moveInput;
+                    const dz = Math.sin(playerYaw) * moveSpeed * moveInput;
+
+                    // Slide along X and Z independently so corners feel super smooth
+                    if (!isPositionBlocked(playerWorldPos.x + dx, playerWorldPos.z)) {
+                        playerWorldPos.x += dx;
+                    }
+                    if (!isPositionBlocked(playerWorldPos.x, playerWorldPos.z + dz)) {
+                        playerWorldPos.z += dz;
+                    }
+
+                    walkBobPhase += dt * 11.5;
+                    SoundEngine.playFootstep(false);
+                } else {
+                    walkBobPhase = 0;
+                }
+
+                updateHideButtonUI();
+            }
+
+            function updateHideButtonUI() {
+                const btn = document.getElementById('hide-btn');
+                if (!btn) return;
+                if (isHiding) {
+                    btn.textContent = '🚪 Exit Aparador Closet (E)';
+                    btn.className = 'pointer-events-auto px-5 py-3 rounded-2xl bg-emerald-600/90 border border-emerald-300 text-white text-xs sm:text-sm font-bold shadow-lg transition';
+                } else {
+                    const nearIdx = findNearestCloset();
+                    if (nearIdx !== -1) {
+                        btn.textContent = '🚪 Hide in Wooden Aparador (E)';
+                        btn.className = 'pointer-events-auto px-5 py-3 rounded-2xl bg-amber-500 border border-amber-200 text-slate-950 text-xs sm:text-sm font-extrabold shadow-[0_0_20px_rgba(245,158,11,0.5)] animate-pulse transition cursor-pointer';
+                    } else {
+                        btn.textContent = '🚪 No Closet Nearby (E)';
+                        btn.className = 'pointer-events-auto px-5 py-3 rounded-2xl bg-slate-900/85 border border-slate-700 text-slate-400 text-xs sm:text-sm font-semibold transition';
+                    }
+                }
+            }
+
+            function updateCollectiblesAndGoal(t) {
+                // 1. Check Heritage Landmarks
+                landmarks.forEach((lm, idx) => {
+                    const d = Math.hypot(playerWorldPos.x - lm.wx, playerWorldPos.z - lm.wz);
+                    if (d < 2.6 && !discoveredLandmarks.has(idx)) {
+                        discoveredLandmarks.add(idx);
+                        SoundEngine.playSanctuaryChime();
+                        document.getElementById('hud-landmarks').textContent =
+                            `Landmarks: ${discoveredLandmarks.size}/${landmarks.length}`;
+                        setStoryBanner(`Sanctuary Reached: ${lm.name} — Sacred light wards off Peta-Peta!`, 'safe');
+                    }
+                });
+
+                // 2. Check Lantern Oil & Suman Offerings
+                treats.forEach((tr, idx) => {
+                    if (tr.collected) return;
+                    const mesh = treatMeshes[idx];
+                    if (mesh) {
+                        mesh.rotation.y = t * 2.4 + idx;
+                        mesh.position.y = 0.95 + Math.sin(t * 3 + idx) * 0.14;
+                    }
+                    const d = Math.hypot(playerWorldPos.x - tr.wx, playerWorldPos.z - tr.wz);
+                    if (d < 1.55) {
+                        tr.collected = true;
+                        if (mesh) mesh.visible = false;
+                        lanternOil = Math.min(100, lanternOil + 25);
+                        timeRemaining = Math.min(60, timeRemaining + 4);
+                        updateTimerHUD();
+                        SoundEngine.playSanctuaryChime();
+                        setStoryBanner('Collected Capiz Lantern Oil & Suman! (+4s Curfew & Brighter Lamp)', 'safe');
+                    }
+                });
+
+                // 3. Check Victory at Plaza Rizal Exit
+                const goalWx = goalPos.x * CELL_SIZE;
+                const goalWz = goalPos.y * CELL_SIZE;
+                if (Math.hypot(playerWorldPos.x - goalWx, playerWorldPos.z - goalWz) < 2.35) {
+                    finishRunWithModal(true);
+                }
+            }
+
+            function setStoryBanner(text, mode = 'normal') {
+                const banner = document.getElementById('story-banner');
+                if (!banner) return;
+                banner.textContent = text;
+                banner.classList.remove('border-amber-500/40', 'border-emerald-400/70', 'border-rose-500/70', 'text-amber-100', 'text-emerald-200', 'text-rose-200');
+                if (mode === 'safe') {
+                    banner.classList.add('border-emerald-400/70', 'text-emerald-200');
+                } else if (mode === 'danger') {
+                    banner.classList.add('border-rose-500/70', 'text-rose-200');
+                } else {
+                    banner.classList.add('border-amber-500/40', 'text-amber-100');
+                }
+            }
+
+            function updateTimerHUD() {
+                const mins = Math.floor(Math.max(0, timeRemaining) / 60);
+                const secs = Math.max(0, timeRemaining) % 60;
+                const timerEl = document.getElementById('hud-timer');
+                const timerBox = document.getElementById('timer-box');
+                if (timerEl) {
+                    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                    if (timeRemaining <= 15) {
+                        timerEl.classList.remove('text-amber-300');
+                        timerEl.classList.add('text-rose-500', 'animate-pulse');
+                        timerBox.classList.add('border-rose-500');
+                    } else {
+                        timerEl.classList.add('text-amber-300');
+                        timerEl.classList.remove('text-rose-500', 'animate-pulse');
+                        timerBox.classList.remove('border-rose-500');
+                    }
+                }
+                const oilEl = document.getElementById('hud-oil');
+                if (oilEl) oilEl.textContent = `Oil: ${Math.round(lanternOil)}%`;
+            }
+
+            function finishRunWithModal(isVictory) {
+                gameActive = false;
+                stopAllLoops();
+                SoundEngine.stopAmbientDrone();
+
+                if (isVictory) {
+                    SoundEngine.playSanctuaryChime();
+                }
+
+                const badge = document.getElementById('end-badge');
+                const title = document.getElementById('end-title');
+                const desc = document.getElementById('end-desc');
+
+                if (isVictory) {
+                    badge.textContent = 'Reunited at Plaza Rizal';
+                    badge.className = 'inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3';
+                    title.textContent = 'You Escaped the Mist!';
+                    desc.textContent = 'Nanay embraces you beneath the glowing lantern arch of Plaza Rizal as the Pasig Cathedral bells ring out.';
+                } else {
+                    badge.textContent = 'Curfew Bell Tolled';
+                    badge.className = 'inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold uppercase tracking-wider mb-3';
+                    title.textContent = 'The 1-Minute Curfew Expired';
+                    desc.textContent = 'The heavy iron district gates clanged shut in the river fog before you could reach Plaza Rizal.';
+                }
+
+                const secs = Math.max(0, timeRemaining);
+                document.getElementById('stat-time').textContent = `00:${String(secs).padStart(2, '0')}`;
+                document.getElementById('stat-landmarks').textContent = `${discoveredLandmarks.size} / ${landmarks.length}`;
+
+                showOnlyScreen('end-modal');
+            }
+
+            // =========================================================================
+            // 13. START NEW 3D EXPEDITION
+            // =========================================================================
+            function beginNewExpedition() {
+                stopAllLoops();
+                SoundEngine.init();
+                SoundEngine.startAmbientDrone();
+
+                const district = DISTRICTS[selectedDistrictKey];
+                mazeSize = district.size;
+                goalPos = { x: mazeSize - 2, y: mazeSize - 2 };
+
+                mazeGrid = buildComplexMaze(mazeSize);
+                populateMazeFeatures();
+
+                // Reset player at (1, 1) facing East (+X) or South (+Z) toward open corridor
+                playerWorldPos = { x: CELL_SIZE, z: CELL_SIZE };
+                playerYaw = mazeGrid[1][2] === 0 ? 0 : Math.PI / 2;
+                walkBobPhase = 0;
+                isHiding = false;
+                activeClosetIndex = -1;
+
+                // Spawn Peta-Peta in a far corner of the maze
+                petaWorldPos = { x: (mazeSize - 2) * CELL_SIZE, z: CELL_SIZE };
+                petaYaw = Math.PI;
+                petaPath = [];
+                petaRepathTimer = 0;
+
+                timeRemaining = 60;
+                lanternOil = 100;
+                gameActive = true;
+                isJumpscareActive = false;
+
+                document.getElementById('hud-district-name').textContent = district.name;
+                document.getElementById('hud-landmarks').textContent = `Landmarks: 0/${landmarks.length}`;
+                document.getElementById('closet-slats').classList.add('hidden');
+                document.getElementById('horror-vignette').classList.remove('danger-pulse');
+                updateTimerHUD();
+
+                showOnlyScreen('game-screen');
+                initThreeScene();
+                startGameplayLoop();
+
+                // 1-Minute Countdown Interval
+                timerInterval = setInterval(() => {
+                    if (!gameActive || isJumpscareActive) return;
+                    timeRemaining -= 1;
+                    lanternOil = Math.max(25, lanternOil - 1.1);
+                    updateTimerHUD();
+
+                    if (timeRemaining <= 0) {
+                        finishRunWithModal(false);
+                    }
+                }, 1000);
+            }
+
+            // =========================================================================
+            // 14. EVENT LISTENERS & RESPONSIVE HANDLERS
+            // =========================================================================
+            function bindAllEvents() {
+                // District complexity buttons
+                document.querySelectorAll('.district-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        SoundEngine.init();
+                        selectedDistrictKey = btn.getAttribute('data-district') || 'pariancillo';
+                        document.querySelectorAll('.district-btn').forEach((b) => {
+                            b.classList.remove('border-amber-400', 'bg-amber-500/20');
+                            b.classList.add('border-slate-700', 'bg-slate-900/75');
+                        });
+                        btn.classList.remove('border-slate-700', 'bg-slate-900/75');
+                        btn.classList.add('border-amber-400', 'bg-amber-500/20');
+                    });
+                });
+
+                document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+                    SoundEngine.toggleMute();
+                });
+
+                document.getElementById('start-btn').addEventListener('click', () => {
+                    SoundEngine.init();
+                    SoundEngine.startAmbientDrone();
+                    startCutscene(0);
+                });
+
+                document.getElementById('cutscene-next-btn').addEventListener('click', () => {
+                    if (currentSceneIdx < CUTSCENE_SCENES.length - 1) {
+                        currentSceneIdx += 1;
+                        updateCutsceneText();
+                    } else {
+                        showOnlyScreen('lore-screen');
+                    }
+                });
+
+                document.getElementById('cutscene-skip-btn').addEventListener('click', () => {
+                    showOnlyScreen('lore-screen');
+                });
+
+                document.getElementById('enter-maze-btn').addEventListener('click', () => {
+                    beginNewExpedition();
+                });
+
+                document.getElementById('hide-btn').addEventListener('click', () => {
+                    toggleClosetHiding();
+                });
+
+                document.getElementById('hint-btn').addEventListener('click', () => {
+                    const goalWx = goalPos.x * CELL_SIZE;
+                    const goalWz = goalPos.y * CELL_SIZE;
+                    const angleToGoal = Math.atan2(goalWz - playerWorldPos.z, goalWx - playerWorldPos.x);
+                    let diff = angleToGoal - playerYaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+
+                    const dirHint = Math.abs(diff) < 0.45
+                        ? 'straight ahead'
+                        : diff > 0
+                            ? 'to your right'
+                            : 'to your left';
+                    const distMeters = Math.round(Math.hypot(goalWx - playerWorldPos.x, goalWz - playerWorldPos.z) / CELL_SIZE);
+                    setStoryBanner(`Lantern Whisper: Plaza Rizal lies ~${distMeters} alleys ${dirHint}.`, 'safe');
+                });
+
+                document.getElementById('quit-menu-btn').addEventListener('click', () => {
+                    returnToMainMenu();
+                });
+
+                document.getElementById('end-menu-btn').addEventListener('click', () => {
+                    returnToMainMenu();
+                });
+
+                // Keyboard Controls (WASD + Arrow Keys + E + H)
+                window.addEventListener('keydown', (e) => {
+                    keysDown.add(e.code);
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                        e.preventDefault();
+                    }
+                    if (e.code === 'KeyE' && gameActive && !isJumpscareActive) {
+                        toggleClosetHiding();
+                    }
+                    if (e.code === 'KeyH' && gameActive && !isJumpscareActive) {
+                        document.getElementById('hint-btn').click();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    keysDown.delete(e.code);
+                });
+
+                // On-screen Touch & Mouse Hold Buttons
+                function bindHoldControl(btnId, key) {
+                    const el = document.getElementById(btnId);
+                    if (!el) return;
+                    const press = (ev) => {
+                        ev.preventDefault();
+                        touchControls[key] = true;
+                    };
+                    const release = (ev) => {
+                        ev.preventDefault();
+                        touchControls[key] = false;
+                    };
+                    el.addEventListener('mousedown', press);
+                    el.addEventListener('mouseup', release);
+                    el.addEventListener('mouseleave', release);
+                    el.addEventListener('touchstart', press, { passive: false });
+                    el.addEventListener('touchend', release, { passive: false });
+                    el.addEventListener('touchcancel', release, { passive: false });
+                }
+
+                bindHoldControl('btn-move-fwd', 'forward');
+                bindHoldControl('btn-move-back', 'backward');
+                bindHoldControl('btn-turn-left', 'turnLeft');
+                bindHoldControl('btn-turn-right', 'turnRight');
+
+                // Window Resize for Responsive 3D Canvas
+                window.addEventListener('resize', () => {
+                    if (threeRenderer && threeCamera) {
+                        const container = document.getElementById('three-container');
+                        const w = Math.max(320, container?.clientWidth || window.innerWidth);
+                        const h = Math.max(240, container?.clientHeight || window.innerHeight);
+                        threeRenderer.setSize(w, h);
+                        threeCamera.aspect = w / h;
+                        threeCamera.updateProjectionMatrix();
+                    }
+                });
+            }
+
+            // Initialize cleanly on window load
+            window.addEventListener('load', () => {
+                bindAllEvents();
+                startTitleBackgroundLoop();
+            });
+        })();
+    </script>
+</body>
+</html>

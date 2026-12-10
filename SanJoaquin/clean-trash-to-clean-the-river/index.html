@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clean Trash to Clean the River</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styling for Clean Trash to Clean the River */
+        :root {
+            --font-display: 'Fredoka', 'Inter', sans-serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #06283d;
+            font-family: var(--font-body);
+        }
+
+        .font-display {
+            font-family: var(--font-display);
+        }
+
+        #river-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas#river-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .hud-pill {
+            background: rgba(5, 34, 54, 0.72);
+            backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(125, 211, 252, 0.32);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+        }
+
+        .hud-card {
+            background: linear-gradient(165deg, rgba(8, 47, 73, 0.94) 0%, rgba(4, 26, 42, 0.96) 100%);
+            backdrop-filter: blur(14px);
+            border: 2px solid rgba(125, 211, 252, 0.35);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.22);
+            border-radius: 28px;
+        }
+
+        .game-btn {
+            font-family: var(--font-display);
+            font-weight: 600;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            box-shadow:
+                0 5px 0 rgba(3, 22, 36, 0.7),
+                0 10px 20px rgba(0, 0, 0, 0.3),
+                inset 0 2px 3px rgba(255, 255, 255, 0.45);
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+
+        .game-btn:hover {
+            filter: brightness(1.07);
+            transform: translateY(-2px);
+        }
+
+        .game-btn:active {
+            transform: translateY(3px);
+            box-shadow:
+                0 2px 0 rgba(3, 22, 36, 0.7),
+                0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-emerald {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            color: #042016;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+
+        .btn-sky {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+        }
+
+        .btn-glass {
+            background: rgba(7, 41, 64, 0.72);
+            color: #e0f2fe;
+        }
+    </style>
+</head>
+<body>
+    <div id="river-wrapper">
+        <canvas id="river-canvas"></canvas>
+
+        <!-- Top HUD -->
+        <div id="top-hud" class="hidden absolute top-0 left-0 right-0 z-20 p-3 sm:p-5 flex flex-wrap items-center justify-between gap-2.5 pointer-events-none">
+            <div class="flex items-center gap-2.5 sm:gap-3 pointer-events-auto">
+                <div class="hud-pill px-4 py-2 flex items-center gap-3 text-sky-100">
+                    <span class="font-display font-semibold text-xs sm:text-sm text-emerald-300">River Cleanliness</span>
+                    <div class="w-28 sm:w-44 h-3 rounded-full bg-slate-900/80 overflow-hidden border border-sky-300/25">
+                        <div id="clean-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-200"></div>
+                    </div>
+                    <span id="clean-percent" class="font-display font-bold text-xs sm:text-sm text-emerald-300 tabular-nums">0%</span>
+                </div>
+
+                <div class="hud-pill px-3.5 py-2 flex items-center gap-1.5 text-sky-100">
+                    <span class="text-xs sm:text-sm text-cyan-300 font-medium">Level</span>
+                    <span id="level-badge" class="font-display font-bold text-xs sm:text-sm text-white tabular-nums">1</span>
+                </div>
+
+                <div class="hud-pill px-3.5 py-2 hidden sm:flex items-center gap-1.5 text-sky-100">
+                    <span class="text-xs sm:text-sm text-sky-300 font-medium">Cleared</span>
+                    <span id="cleared-count" class="font-display font-bold text-xs sm:text-sm text-white tabular-nums">0 / 18</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-restart-hud" class="game-btn btn-glass px-3.5 py-2 text-xs sm:text-sm text-sky-100">
+                    Reset River
+                </button>
+                <button id="btn-sound" class="game-btn btn-glass p-2.5 text-sky-100" title="Toggle Sound">
+                    <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </svg>
+                    <svg id="icon-sound-off" class="hidden w-4 h-4 sm:w-5 sm:h-5 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <line x1="23" y1="9" x2="17" y2="15" />
+                        <line x1="17" y1="9" x2="23" y2="15" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom-Right 30-Second Timer -->
+        <div id="bottom-timer" class="hidden fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 pointer-events-none">
+            <div class="hud-pill px-4 py-2.5 flex items-center gap-2.5 text-sky-100">
+                <span class="text-xs sm:text-sm text-sky-300 font-medium">Time Left</span>
+                <span id="timer-display" class="font-display font-bold text-base sm:text-lg text-amber-300 tabular-nums">30.0s</span>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px]">
+            <div class="hud-card max-w-md w-full p-6 sm:p-8 text-center text-white">
+                <p class="text-xs uppercase tracking-[0.22em] text-emerald-300 font-semibold mb-1.5">River Cleanup</p>
+                <h1 class="font-display text-3xl sm:text-4xl font-bold mb-2">Clean Trash to Clean the River</h1>
+                <p class="text-sky-100/85 text-sm sm:text-base mb-6">
+                    Floating trash is drifting down the river! Click or tap on every piece of trash in the water within <span class="text-amber-300 font-semibold">30 seconds</span> to clean it up and restore the river to <span class="text-emerald-300 font-semibold">100%</span> cleanliness.
+                </p>
+                <button id="btn-start" class="game-btn btn-emerald w-full sm:w-auto px-8 py-3.5 text-base sm:text-lg">
+                    Start Cleaning
+                </button>
+            </div>
+        </div>
+
+        <!-- Loss Screen -->
+        <div id="loss-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+            <div class="hud-card max-w-md w-full p-6 sm:p-8 text-center text-white">
+                <p class="text-xs uppercase tracking-[0.22em] text-rose-300 font-semibold mb-1.5">Time's Up!</p>
+                <h2 class="font-display text-3xl font-bold mb-2">You Didn't Reach 100%</h2>
+                <p class="text-sky-100/85 text-sm sm:text-base mb-5">
+                    The 30-second timer ran out before all the trash was cleared from the river.
+                </p>
+
+                <div class="bg-sky-950/60 border border-sky-400/20 rounded-2xl p-3.5 mb-6">
+                    <div class="text-xs text-sky-300/80">Final Cleanliness</div>
+                    <div id="loss-cleanliness" class="font-display text-2xl font-bold text-rose-300">0%</div>
+                </div>
+
+                <button id="btn-try-again" class="game-btn btn-sky w-full py-3 text-base">
+                    Try Again
+                </button>
+            </div>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victory-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+            <div class="hud-card max-w-md w-full p-6 sm:p-8 text-center text-white">
+                <p class="text-xs uppercase tracking-[0.22em] text-emerald-300 font-semibold mb-1.5">100% Clean!</p>
+                <h2 id="victory-title" class="font-display text-3xl font-bold mb-2">Level 1 Cleared!</h2>
+                <p id="victory-subtitle" class="text-sky-100/85 text-sm sm:text-base mb-5">
+                    Every piece of trash has been cleared and fresh water is flowing freely again.
+                </p>
+
+                <div class="bg-sky-950/60 border border-sky-400/20 rounded-2xl p-3.5 mb-6">
+                    <div class="text-xs text-sky-300/80">Cleanup Time</div>
+                    <div id="victory-time" class="font-display text-2xl font-bold text-emerald-300">0.0s</div>
+                </div>
+
+                <button id="btn-play-again" class="game-btn btn-emerald w-full py-3 text-base">
+                    Next Level
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Clean Trash to Clean the River
+         * Click or tap floating trash items drifting along a winding river to clean them
+         * and raise river cleanliness from 0% to 100%.
+         */
+
+        const els = {
+            canvas: document.getElementById('river-canvas'),
+            topHud: document.getElementById('top-hud'),
+            bottomTimer: document.getElementById('bottom-timer'),
+            timerDisplay: document.getElementById('timer-display'),
+            startScreen: document.getElementById('start-screen'),
+            lossScreen: document.getElementById('loss-screen'),
+            lossCleanliness: document.getElementById('loss-cleanliness'),
+            victoryScreen: document.getElementById('victory-screen'),
+            victoryTitle: document.getElementById('victory-title'),
+            victorySubtitle: document.getElementById('victory-subtitle'),
+            btnPlayAgain: document.getElementById('btn-play-again'),
+            levelBadge: document.getElementById('level-badge'),
+            cleanBar: document.getElementById('clean-bar'),
+            cleanPercent: document.getElementById('clean-percent'),
+            clearedCount: document.getElementById('cleared-count'),
+            victoryTime: document.getElementById('victory-time'),
+            iconSoundOn: document.getElementById('icon-sound-on'),
+            iconSoundOff: document.getElementById('icon-sound-off')
+        };
+
+        const ctx = els.canvas ? els.canvas.getContext('2d') : null;
+
+        const audio = {
+            ctx: null,
+            enabled: true,
+            async init() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!this.ctx && AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        await this.ctx.resume();
+                    }
+                } catch (_) {}
+            },
+            playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.08) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (_) {}
+            },
+            playClean() {
+                this.playTone(587.33, 0.11, 'sine', 0.075);
+                setTimeout(() => this.playTone(880, 0.14, 'triangle', 0.065), 55);
+            },
+            playVictory() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => this.playTone(freq, 0.24, 'triangle', 0.09), idx * 110);
+                });
+            },
+            playLose() {
+                const notes = [392.0, 349.23, 311.13, 261.63];
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => this.playTone(freq, 0.22, 'sawtooth', 0.055), idx * 120);
+                });
+            },
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+        };
+
+        const ROUND_DURATION = 30;
+
+        const LEVELS = [
+            {
+                name: 'Creek Bend',
+                trashCount: 18,
+                driftSpeed: 18,
+                curveAmp: 90,
+                curveFreq: 2.0,
+                dirtyTop: '#0e7490',
+                dirtyBottom: '#155e75',
+                cleanTop: '#38bdf8',
+                cleanBottom: '#0284c7',
+                bankColor: '#22c55e'
+            },
+            {
+                name: 'Winding Rapids',
+                trashCount: 24,
+                driftSpeed: 28,
+                curveAmp: 135,
+                curveFreq: 3.1,
+                dirtyTop: '#0f766e',
+                dirtyBottom: '#115e59',
+                cleanTop: '#2dd4bf',
+                cleanBottom: '#0284c7',
+                bankColor: '#4ade80'
+            },
+            {
+                name: 'Emerald Delta',
+                trashCount: 30,
+                driftSpeed: 38,
+                curveAmp: 165,
+                curveFreq: 4.0,
+                dirtyTop: '#1d4ed8',
+                dirtyBottom: '#1e3a8a',
+                cleanTop: '#60a5fa',
+                cleanBottom: '#06b6d4',
+                bankColor: '#a3e635'
+            },
+            {
+                name: 'Twin Meanders',
+                trashCount: 36,
+                driftSpeed: 48,
+                curveAmp: 190,
+                curveFreq: 4.8,
+                dirtyTop: '#6d28d9',
+                dirtyBottom: '#4c1d95',
+                cleanTop: '#a78bfa',
+                cleanBottom: '#0ea5e9',
+                bankColor: '#34d399'
+            }
+        ];
+
+        function getLevelConfig(levelNum) {
+            const idx = (levelNum - 1) % LEVELS.length;
+            const base = LEVELS[idx];
+            const cycle = Math.floor((levelNum - 1) / LEVELS.length);
+            return {
+                level: levelNum,
+                name: cycle > 0 ? `${base.name} II+${cycle}` : base.name,
+                trashCount: Math.min(48, base.trashCount + cycle * 4),
+                driftSpeed: base.driftSpeed + cycle * 6,
+                curveAmp: base.curveAmp,
+                curveFreq: base.curveFreq,
+                dirtyTop: base.dirtyTop,
+                dirtyBottom: base.dirtyBottom,
+                cleanTop: base.cleanTop,
+                cleanBottom: base.cleanBottom,
+                bankColor: base.bankColor
+            };
+        }
+
+        const state = {
+            mode: 'start', // 'start' | 'playing' | 'victory' | 'lost'
+            level: 1,
+            trash: [],
+            ripples: [],
+            totalTrash: 18,
+            clearedTrash: 0,
+            elapsed: 0,
+            timeLeft: ROUND_DURATION,
+            width: 800,
+            height: 600
+        };
+// ... existing code ... -->
+        function updateCleanlinessHud() {
+            const pct = Math.min(100, Math.round((state.clearedTrash / Math.max(1, state.totalTrash)) * 100));
+            if (els.cleanBar) els.cleanBar.style.width = `${pct}%`;
+            if (els.cleanPercent) els.cleanPercent.textContent = `${pct}%`;
+            if (els.clearedCount) els.clearedCount.textContent = `${state.clearedTrash} / ${state.totalTrash}`;
+            if (els.levelBadge) els.levelBadge.textContent = `${state.level}`;
+        }
+
+        function updateTimerHud() {
+            if (!els.timerDisplay) return;
+            const shown = Math.max(0, state.timeLeft).toFixed(1);
+            els.timerDisplay.textContent = `${shown}s`;
+            const urgent = state.timeLeft <= 7;
+            els.timerDisplay.classList.toggle('text-rose-400', urgent);
+            els.timerDisplay.classList.toggle('text-amber-300', !urgent);
+        }
+
+        function spawnTrashItems() {
+            const cfg = getLevelConfig(state.level);
+            state.totalTrash = cfg.trashCount;
+            state.trash = [];
+            state.ripples = [];
+            state.clearedTrash = 0;
+            state.elapsed = 0;
+            state.timeLeft = ROUND_DURATION;
+
+            const kinds = ['bottle', 'bag', 'can', 'wrapper', 'cup'];
+            for (let i = 0; i < state.totalTrash; i++) {
+                const progress = (i + 0.5) / state.totalTrash;
+                const y = state.height * (0.14 + progress * 0.72);
+                const centerX = getRiverCenterX(y);
+                const halfW = getRiverHalfWidth();
+                const offsetX = (((i * 73) % 100) / 100 - 0.5) * halfW * 1.15;
+
+                state.trash.push({
+                    id: i,
+                    x: centerX + offsetX,
+                    y,
+                    driftOffset: offsetX,
+                    radius: 22,
+                    rot: ((i * 37) % 360) * (Math.PI / 180),
+                    rotSpeed: (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 3) * 0.2),
+                    bobPhase: i * 0.7,
+                    kind: kinds[i % kinds.length],
+                    cleaned: false
+                });
+            }
+
+            updateCleanlinessHud();
+            updateTimerHud();
+        }
+
+        function getRiverCenterX(y) {
+            const cfg = getLevelConfig(state.level);
+            const normY = y / Math.max(1, state.height);
+            const amp = Math.min(cfg.curveAmp, state.width * 0.18);
+            return state.width * 0.5 + Math.sin(normY * Math.PI * cfg.curveFreq + state.elapsed * 0.85) * amp;
+        }
+
+        function getRiverHalfWidth() {
+            return Math.max(115, Math.min(240, state.width * 0.24));
+        }
+
+        function handleCanvasClick(clientX, clientY) {
+            if (state.mode !== 'playing' || !els.canvas) return;
+            const rect = els.canvas.getBoundingClientRect();
+            const px = clientX - rect.left;
+            const py = clientY - rect.top;
+
+            for (let i = state.trash.length - 1; i >= 0; i--) {
+                const item = state.trash[i];
+                if (item.cleaned) continue;
+                const dist = Math.hypot(px - item.x, py - item.y);
+                if (dist <= item.radius + 14) {
+                    item.cleaned = true;
+                    state.clearedTrash += 1;
+                    state.ripples.push({
+                        x: item.x,
+                        y: item.y,
+                        radius: 8,
+                        maxRadius: 56,
+                        alpha: 0.9
+                    });
+                    audio.playClean();
+                    updateCleanlinessHud();
+
+                    if (state.clearedTrash >= state.totalTrash) {
+                        state.mode = 'victory';
+                        const nextCfg = getLevelConfig(state.level + 1);
+                        if (els.bottomTimer) els.bottomTimer.classList.add('hidden');
+                        if (els.victoryTitle) els.victoryTitle.textContent = `Level ${state.level} Cleared!`;
+                        if (els.victorySubtitle) {
+                            els.victorySubtitle.textContent = `Next up: Level ${nextCfg.level} — ${nextCfg.name} with ${nextCfg.trashCount} trash items!`;
+                        }
+                        if (els.victoryTime) els.victoryTime.textContent = `${state.elapsed.toFixed(1)}s`;
+                        if (els.btnPlayAgain) els.btnPlayAgain.textContent = `Play Level ${nextCfg.level}`;
+                        if (els.victoryScreen) els.victoryScreen.classList.remove('hidden');
+                        audio.playVictory();
+                    }
+                    break;
+                }
+            }
+        }
+
+        function updateSimulation(dt) {
+            const cfg = getLevelConfig(state.level);
+            if (state.mode === 'playing') {
+                state.elapsed += dt;
+                state.timeLeft = Math.max(0, state.timeLeft - dt);
+                updateTimerHud();
+
+                if (state.timeLeft <= 0 && state.clearedTrash < state.totalTrash) {
+                    state.mode = 'lost';
+                    const pct = Math.min(100, Math.round((state.clearedTrash / Math.max(1, state.totalTrash)) * 100));
+                    if (els.lossCleanliness) {
+                        els.lossCleanliness.textContent = `Level ${state.level} • ${pct}% (${state.clearedTrash} / ${state.totalTrash})`;
+                    }
+                    if (els.bottomTimer) els.bottomTimer.classList.add('hidden');
+                    if (els.lossScreen) els.lossScreen.classList.remove('hidden');
+                    audio.playLose();
+                }
+            }
+
+            const halfW = getRiverHalfWidth();
+            for (let i = 0; i < state.trash.length; i++) {
+                const item = state.trash[i];
+                if (item.cleaned) continue;
+                item.bobPhase += dt * 2.4;
+                item.rot += item.rotSpeed * dt;
+                item.y += cfg.driftSpeed * dt;
+                if (item.y > state.height + 36) {
+                    item.y = -36;
+                }
+                const centerX = getRiverCenterX(item.y);
+                const sway = Math.sin(item.bobPhase) * 14;
+                const clampedOffset = Math.max(-halfW * 0.72, Math.min(halfW * 0.72, item.driftOffset + sway));
+                item.x = centerX + clampedOffset;
+            }
+
+            for (let i = state.ripples.length - 1; i >= 0; i--) {
+                const rp = state.ripples[i];
+                rp.radius += 110 * dt;
+                rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
+                if (rp.radius >= rp.maxRadius) {
+                    state.ripples.splice(i, 1);
+                }
+            }
+        }
+
+        function drawTrashItem(item) {
+            if (!ctx) return;
+            ctx.save();
+            ctx.translate(item.x, item.y);
+            ctx.rotate(item.rot);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.beginPath();
+            ctx.arc(0, 0, item.radius + 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (item.kind === 'bottle') {
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-14, -6, 22, 12, 3);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(8, -4, 5, 8);
+            } else if (item.kind === 'bag') {
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.roundRect(-12, -12, 24, 24, 6);
+                ctx.fill();
+                ctx.stroke();
+            } else if (item.kind === 'can') {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-11, -8, 22, 16, 3);
+                ctx.fill();
+                ctx.stroke();
+            } else if (item.kind === 'wrapper') {
+                ctx.fillStyle = '#fbbf24';
+                ctx.strokeStyle = '#b45309';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.roundRect(-12, -7, 24, 14, 4);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(-9, -11);
+                ctx.lineTo(9, -11);
+                ctx.lineTo(6, 11);
+                ctx.lineTo(-6, 11);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function renderScene() {
+            if (!ctx) return;
+            const cfg = getLevelConfig(state.level);
+            const cleanRatio = state.clearedTrash / Math.max(1, state.totalTrash);
+
+            ctx.fillStyle = '#06283d';
+            ctx.fillRect(0, 0, state.width, state.height);
+
+            const halfW = getRiverHalfWidth();
+            ctx.beginPath();
+            for (let y = 0; y <= state.height + 24; y += 24) {
+                const cx = getRiverCenterX(y);
+                if (y === 0) ctx.moveTo(cx - halfW, y);
+                else ctx.lineTo(cx - halfW, y);
+            }
+            for (let y = state.height + 24; y >= 0; y -= 24) {
+                const cx = getRiverCenterX(y);
+                ctx.lineTo(cx + halfW, y);
+            }
+            ctx.closePath();
+
+            const waterGrad = ctx.createLinearGradient(0, 0, 0, state.height);
+            if (cleanRatio < 0.5) {
+                waterGrad.addColorStop(0, cfg.dirtyTop);
+                waterGrad.addColorStop(1, cfg.dirtyBottom);
+            } else {
+                waterGrad.addColorStop(0, cfg.cleanTop);
+                waterGrad.addColorStop(1, cfg.cleanBottom);
+            }
+            ctx.fillStyle = waterGrad;
+            ctx.fill();
+
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = cfg.bankColor;
+            ctx.stroke();
+
+            state.ripples.forEach((rp) => {
+                ctx.save();
+                ctx.strokeStyle = `rgba(224, 242, 254, ${rp.alpha})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            for (let i = 0; i < state.trash.length; i++) {
+                const item = state.trash[i];
+                if (!item.cleaned) {
+                    drawTrashItem(item);
+                }
+            }
+        }
+
+        function resizeCanvas() {
+            if (!els.canvas || !ctx) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            state.width = window.innerWidth;
+            state.height = window.innerHeight;
+            els.canvas.width = Math.floor(state.width * dpr);
+            els.canvas.height = Math.floor(state.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function startNewGame(levelNum = 1) {
+            state.level = Math.max(1, levelNum);
+            state.mode = 'playing';
+            if (els.startScreen) els.startScreen.classList.add('hidden');
+            if (els.lossScreen) els.lossScreen.classList.add('hidden');
+            if (els.victoryScreen) els.victoryScreen.classList.add('hidden');
+            if (els.topHud) els.topHud.classList.remove('hidden');
+            if (els.bottomTimer) els.bottomTimer.classList.remove('hidden');
+            spawnTrashItems();
+        }
+
+        function bindEvents() {
+            window.addEventListener('resize', resizeCanvas);
+
+            if (els.canvas) {
+                els.canvas.addEventListener('click', async (e) => {
+                    await audio.init();
+                    handleCanvasClick(e.clientX, e.clientY);
+                });
+            }
+
+            const btnStart = document.getElementById('btn-start');
+            if (btnStart) {
+                btnStart.addEventListener('click', async () => {
+                    await audio.init();
+                    startNewGame(1);
+                });
+            }
+
+            const btnPlayAgain = document.getElementById('btn-play-again');
+            if (btnPlayAgain) {
+                btnPlayAgain.addEventListener('click', async () => {
+                    await audio.init();
+                    startNewGame(state.level + 1);
+                });
+            }
+
+            const btnTryAgain = document.getElementById('btn-try-again');
+            if (btnTryAgain) {
+                btnTryAgain.addEventListener('click', async () => {
+                    await audio.init();
+                    startNewGame(state.level);
+                });
+            }
+
+            const btnRestartHud = document.getElementById('btn-restart-hud');
+            if (btnRestartHud) {
+                btnRestartHud.addEventListener('click', async () => {
+                    await audio.init();
+                    startNewGame(1);
+                });
+            }
+
+            const btnSound = document.getElementById('btn-sound');
+            if (btnSound) {
+                btnSound.addEventListener('click', async () => {
+                    await audio.init();
+                    const isOn = audio.toggle();
+                    if (els.iconSoundOn) els.iconSoundOn.classList.toggle('hidden', !isOn);
+                    if (els.iconSoundOff) els.iconSoundOff.classList.toggle('hidden', isOn);
+                });
+            }
+        }
+
+        let lastFrame = 0;
+        function gameLoop(ts) {
+            if (!lastFrame) lastFrame = ts;
+            const dt = Math.min(0.05, (ts - lastFrame) / 1000);
+            lastFrame = ts;
+
+            updateSimulation(dt);
+            renderScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initApp() {
+            resizeCanvas();
+            spawnTrashItems();
+            bindEvents();
+            requestAnimationFrame(gameLoop);
+        }
+
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            initApp();
+        } else {
+            window.addEventListener('DOMContentLoaded', initApp);
+        }
+    </script>
+</body>
+</html>

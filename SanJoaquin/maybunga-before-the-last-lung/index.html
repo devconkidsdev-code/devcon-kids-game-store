@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maybunga: Before the Last Lung</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: #0b1612;
+      color: #f0fdf4;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Custom canvas styling for full responsiveness and crisp rendering */
+    #sanctuary-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+      touch-action: none;
+    }
+
+    /* Tactile game button styling with depth and gentle bubble/press feel */
+    .game-btn {
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 150ms ease, border-color 150ms ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5), 0 12px 22px rgba(16, 185, 129, 0.22);
+    }
+
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .game-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+    }
+
+    .ready-glow {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    /* Custom subtle scrollbar for lore & shop lists */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 31, 25, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(52, 211, 153, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(52, 211, 153, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-b from-[#0a1410] via-[#0e1f19] to-[#08110e] text-emerald-50 select-none">
+  <!-- Top Header & Breath / Coins / Stage Bar -->
+  <header class="w-full border-b border-emerald-800/40 bg-[#0c1a15]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand / Era Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-inner border border-emerald-300/30 shrink-0">
+          <!-- Inline SVG Leaf & Water Emblem -->
+          <svg class="w-5 h-5 text-emerald-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base sm:text-xl font-bold tracking-tight text-emerald-50 truncate">
+              Maybunga: Before the Last Lung
+            </h1>
+            <span id="era-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              Wrecked Grounds
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-emerald-300/75 truncate">
+            Pasig &amp; Eastern Metro Corridor • Historical Restoration Chronicle
+          </p>
+        </div>
+      </div>
+
+      <!-- Core Metrics: City Breath, Coins, Phase -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- City Breath Gauge -->
+        <div class="bg-emerald-950/80 border border-emerald-700/40 rounded-xl px-2.5 py-1.5 flex items-center gap-2 min-w-[138px] sm:min-w-[175px]">
+          <div class="flex flex-col flex-1">
+            <div class="flex justify-between items-center text-[11px] font-medium">
+              <span class="text-emerald-200/80">City Breath</span>
+              <span id="breath-value" class="font-bold text-emerald-300">18%</span>
+            </div>
+            <div class="w-full h-2 bg-emerald-950 rounded-full overflow-hidden mt-1 border border-emerald-800/50">
+              <div id="breath-bar" class="h-full bg-gradient-to-r from-amber-500 via-lime-400 to-emerald-400 transition-all duration-500 rounded-full" style="width: 18%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coins Pill -->
+        <div class="bg-amber-950/60 border border-amber-500/40 rounded-xl px-3 py-1.5 flex items-center gap-1.5 shadow-sm">
+          <span class="text-amber-300 text-base leading-none" aria-hidden="true">🪙</span>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-amber-200/75 leading-none">Coins</div>
+            <div id="coins-value" class="text-sm sm:text-base font-bold text-amber-300 leading-tight">45</div>
+          </div>
+        </div>
+
+        <!-- Chapter / Phase Indicator -->
+        <div class="bg-teal-950/60 border border-teal-600/35 rounded-xl px-3 py-1.5 hidden sm:flex flex-col">
+          <span class="text-[10px] uppercase tracking-wider text-teal-200/70 leading-none">Chapter</span>
+          <span id="chapter-indicator" class="text-xs sm:text-sm font-semibold text-teal-200 leading-tight">1 of 5</span>
+        </div>
+
+        <!-- Sound Effects Toggle Button -->
+        <button id="btn-sound" type="button" title="Toggle Sound Effects" class="game-btn px-2.5 py-2 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 border border-emerald-600/45 text-xs font-semibold flex items-center gap-1">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">SFX On</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button id="btn-reset" type="button" title="Restart Chronicle" class="game-btn px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/50 text-xs font-semibold flex items-center gap-1">
+          <span>↺</span>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left / Center Stage: Interactive Rainforest Sanctuary Canvas & Objective Bar (8 cols on lg) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Current Objective Card -->
+      <div id="objective-card" class="rounded-2xl bg-gradient-to-r from-[#11261e] via-[#132c22] to-[#0f221b] border border-emerald-500/35 p-3.5 sm:p-4 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="obj-tag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-400/30">
+                Objective 1 • Escalating Threat
+              </span>
+              <span id="obj-reward-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                Reward: +45 🪙 &amp; +16% Breath
+              </span>
+            </div>
+            <h2 id="obj-title" class="font-display text-lg sm:text-xl font-bold text-emerald-50">
+              Clear Choked Debris &amp; Awaken the First Spring
+            </h2>
+            <p id="obj-desc" class="text-xs sm:text-sm text-emerald-200/80">
+              Walk with WASD/Arrows (or touch pad) to wrecked patches and saboteurs, aim toward them, and press Space/F (or Use Tool) to restore soil and drive off threats.
+            </p>
+          </div>
+          <div class="sm:text-right shrink-0 bg-emerald-950/70 border border-emerald-700/40 rounded-xl px-3 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-emerald-300/75">Progress</div>
+            <div id="obj-progress-text" class="text-base sm:text-lg font-bold text-emerald-300">0 / 6</div>
+            <div class="w-24 sm:w-28 h-1.5 bg-emerald-950 rounded-full overflow-hidden mt-1">
+              <div id="obj-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Container -->
+      <div class="relative w-full h-[360px] sm:h-[440px] md:h-[480px] rounded-2xl overflow-hidden border border-emerald-700/45 shadow-2xl bg-[#141916]">
+        <canvas id="sanctuary-canvas"></canvas>
+
+        <!-- Top-Left Canvas Floating Status -->
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+          <div id="canvas-state-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-black/65 backdrop-blur-md text-amber-200 border border-amber-400/30">
+            ⚠️ Wrecked Silt &amp; Scorched Soil
+          </div>
+          <div id="active-tool-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 backdrop-blur-md text-emerald-200 border border-emerald-500/35">
+            Tool: Hand &amp; Machete
+          </div>
+        </div>
+
+        <!-- Top-Right Quick Action / Pulse Button -->
+        <div class="absolute top-3 right-3 flex items-center gap-2">
+          <button id="btn-tend-pulse" type="button" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-300/40 flex items-center gap-1.5">
+            <span>🌿</span>
+            <span>Use Tool [Space]</span>
+          </button>
+        </div>
+
+        <!-- Touch / On-Screen Movement & Aim Pad for Mobile & Mouse/Touch -->
+        <div id="touch-controls" class="absolute bottom-14 left-3 right-3 flex items-end justify-between pointer-events-none">
+          <div class="grid grid-cols-3 gap-1.5 pointer-events-auto bg-black/55 backdrop-blur-md p-2 rounded-2xl border border-emerald-500/25">
+            <div></div>
+            <button id="move-up" type="button" aria-label="Move Forward" class="w-10 h-10 rounded-xl bg-emerald-900/85 active:bg-emerald-500 active:text-slate-950 text-emerald-100 font-bold border border-emerald-600/40 flex items-center justify-center">▲</button>
+            <div></div>
+            <button id="move-left" type="button" aria-label="Turn Left" class="w-10 h-10 rounded-xl bg-emerald-900/85 active:bg-emerald-500 active:text-slate-950 text-emerald-100 font-bold border border-emerald-600/40 flex items-center justify-center">◀</button>
+            <button id="move-down" type="button" aria-label="Move Back" class="w-10 h-10 rounded-xl bg-emerald-900/85 active:bg-emerald-500 active:text-slate-950 text-emerald-100 font-bold border border-emerald-600/40 flex items-center justify-center">▼</button>
+            <button id="move-right" type="button" aria-label="Turn Right" class="w-10 h-10 rounded-xl bg-emerald-900/85 active:bg-emerald-500 active:text-slate-950 text-emerald-100 font-bold border border-emerald-600/40 flex items-center justify-center">▶</button>
+          </div>
+
+          <div class="pointer-events-auto flex flex-col items-end gap-1.5">
+            <div class="flex gap-1.5">
+              <button id="look-left" type="button" aria-label="Look Left" class="px-3 py-2 rounded-xl bg-black/60 active:bg-teal-500 active:text-slate-950 text-teal-100 text-xs font-bold border border-teal-500/30">↺ Look L</button>
+              <button id="look-right" type="button" aria-label="Look Right" class="px-3 py-2 rounded-xl bg-black/60 active:bg-teal-500 active:text-slate-950 text-teal-100 text-xs font-bold border border-teal-500/30">Look R ↻</button>
+            </div>
+            <button id="btn-action-pad" type="button" class="game-btn px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold border border-amber-200 shadow-lg">
+              ⚡ Act Ahead
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Canvas Hint & Sanctuary Banner -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pointer-events-none">
+          <div id="canvas-hint" class="px-3 py-1.5 rounded-xl text-xs bg-black/65 backdrop-blur-md text-emerald-100/90 border border-white/10">
+            WASD / Arrows to walk &amp; turn • Space / F to use equipped tool in front of you • Repel saboteurs!
+          </div>
+          <div id="sanctuary-complete-pill" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/90 text-slate-950 shadow-lg border border-teal-200">
+            ✨ Lagoon, Ponds, Trees &amp; Butterflies Thriving!
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Tools Dock (Below Canvas, Outside Canvas) -->
+      <div class="rounded-2xl bg-[#0f211a]/90 border border-emerald-800/45 p-3 sm:p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300/85">Equipped Field Tools</span>
+          <span class="text-[11px] text-emerald-300/65">Each unlocked tool reveals a flashback or local ecology note</span>
+        </div>
+        <div id="equipped-tools-bar" class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Tool & Restoration Shop + Historical Flashbacks & Info Log (4 cols on lg) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Restoration & Tool Shop -->
+      <div class="rounded-2xl bg-[#10231c]/95 border border-emerald-700/40 p-3.5 sm:p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-emerald-50">Tools &amp; Sanctuary Upgrades</h2>
+            <p class="text-xs text-emerald-200/70">Spend coins earned from objectives to unlock tools &amp; memories</p>
+          </div>
+          <span class="text-lg" aria-hidden="true">🛠️</span>
+        </div>
+
+        <div id="shop-list" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scroll">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Historical Flashbacks & Maybunga Lore Archive -->
+      <div class="rounded-2xl bg-[#0e1e18]/95 border border-teal-700/40 p-3.5 sm:p-4 shadow-lg flex-1">
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-teal-100">Flashbacks, Ecology &amp; Field Dossier</h2>
+            <p class="text-xs text-teal-200/70">Deeper history, hydrology &amp; species notes unlocked by tools &amp; milestones</p>
+          </div>
+          <span id="lore-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-500/20 text-teal-200 border border-teal-400/30">
+            1 / 10
+          </span>
+        </div>
+
+        <!-- Featured Latest Flashback Banner -->
+        <div id="latest-flashback-box" class="rounded-xl bg-gradient-to-br from-teal-950/90 to-emerald-950/80 border border-teal-500/35 p-3 mb-3">
+          <div id="latest-flashback-era" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            Before the "Last Lung" • Early Memory
+          </div>
+          <h3 id="latest-flashback-title" class="font-display text-sm sm:text-base font-bold text-emerald-50 mt-0.5">
+            When Maybunga Was Still an Unbroken Green Refuge
+          </h3>
+          <p id="latest-flashback-body" class="text-xs text-emerald-100/85 mt-1 leading-relaxed">
+            Long before rapid concrete expansion earned this green pocket the sobering nickname "Last Lung," cool shade and damp earth let Pasig's eastern air breathe.
+          </p>
+          <p id="latest-flashback-detail" class="text-[11px] text-teal-200/90 mt-1.5 pt-1.5 border-t border-teal-700/35 leading-relaxed"></p>
+        </div>
+
+        <!-- Scrollable History of Unlocked Flashbacks & Info -->
+        <div id="lore-history-list" class="space-y-2 max-h-[220px] overflow-y-auto pr-1 custom-scroll">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Non-blocking Toast / Notification Banner (Never uses alert() or confirm()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+
+  <!-- Flashback / Tool Discovery Modal (Dismissible via button or backdrop) -->
+  <div id="flashback-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="max-w-lg w-full rounded-2xl bg-gradient-to-b from-[#132b22] to-[#0b1813] border border-emerald-400/40 p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-tag" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-400/30">
+            New Tool &amp; Flashback Unlocked
+          </span>
+          <h3 id="modal-title" class="font-display text-xl sm:text-2xl font-bold text-emerald-50 mt-1.5">
+            Flashback Title
+          </h3>
+        </div>
+        <button id="modal-close-x" type="button" aria-label="Close flashback" class="w-8 h-8 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 flex items-center justify-center border border-emerald-700/50">
+          ✕
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-black/35 border border-emerald-700/35 p-3.5 space-y-2.5">
+        <div id="modal-era" class="text-xs font-semibold text-teal-300">Era &amp; Tool Info</div>
+        <p id="modal-story" class="text-sm text-emerald-100/90 leading-relaxed"></p>
+        <p id="modal-ecology" class="text-xs text-amber-200/90 border-t border-emerald-800/50 pt-2 leading-relaxed"></p>
+        <p id="modal-archive" class="text-xs text-teal-200/90 border-t border-emerald-800/50 pt-2 leading-relaxed"></p>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="modal-continue-btn" type="button" class="game-btn px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+          Continue Restoring Maybunga
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Maybunga: Before the Last Lung
+     * First-Person Exploration & Restoration Game (Non-Clicker).
+     *
+     * Architecture & State Plan:
+     * 1. FIRST-PERSON PLAYER & CAMERA: The player moves through a 2D park world (x, y in [0..1])
+     *    with a facing angle (yaw), head-bob, and tool-swing animation using WASD / Arrow keys
+     *    or touch controls, and uses their equipped tool in a forward reach cone (Space / F / button)
+     *    instead of clicking to score.
+     * 2. ESCALATING OBJECTIVES & SABOTEURS: 6 escalating objectives make targets tougher and
+     *    introduce encroaching saboteurs (Silt Dumpers, Scorch Smog, Vine Creepers, Concrete Encroachers)
+     *    that advance toward debris, ponds, and trees—draining progress/breath unless you walk into
+     *    range, aim toward them, and strike them with your tool.
+     * 3. EXPANDED INFORMATION & FLASHBACKS: Unlocking tools and completing objectives reveals
+     *    rich historical flashbacks, watershed/microclimate mechanics, and native species notes
+     *    in both a modal and the persistent Field Dossier.
+     * 4. REALISTIC FIRST-PERSON CANVAS VIEW: Renders horizon lighting, perspective ground & water
+     *    reflections (calm lagoon, ponds, native trees, fluttering butterflies), 3D-projected world
+     *    nodes & saboteurs in front of the camera, a diegetic aim reticle, and a first-person
+     *    tool viewmodel swinging in the lower foreground.
+     */
+
+    (function () {
+      'use strict';
+
+      // --- DATA DEFINITIONS: TOOLS, FLASHBACKS, DOSSIER NOTES & ESCALATING OBJECTIVES ---
+
+      const TOOLS_CATALOG = [
+        {
+          id: 'machete',
+          name: 'Field Machete & Rake',
+          icon: '🪓',
+          cost: 0,
+          power: 1,
+          reach: 0.24,
+          shortDesc: 'Clears nearby vines & rubble ahead; knocks back saboteurs.',
+          eraLabel: 'Starter Gear • 1977 Origins & Maybunga Grounds',
+          flashbackTitle: 'From 1977 Park Roots to Maybunga’s Green Refuge',
+          flashbackText:
+            'Pasig Rainforest Park first emerged in 1977 along F. Legaspi Avenue in Barangay Maybunga—starting around 4.8 hectares with recreation spaces before expanding in 1996 and later becoming widely known as RAVE.',
+          ecologyNote:
+            'Clearing tangled debris and compacted soil along park paths helps rainwater soak into the ground instead of pooling as runoff.',
+          archiveNote:
+            'Pasig Field Note #01: Located in Maybunga, Pasig near the Manggahan/Raymundo corridor, this green park has long served as a neighborhood refuge from urban heat.'
+        },
+        {
+          id: 'silt_skimmer',
+          name: 'Bamboo Silt Skimmer',
+          icon: '🛶',
+          cost: 35,
+          power: 2,
+          reach: 0.27,
+          shortDesc: 'Scoops stagnant silt, opens ponds & clears silt saboteurs.',
+          eraLabel: 'Unlocked Tool • Boating Lagoon & Water Basin Memory',
+          flashbackTitle: 'The Boating Lagoon & Calm Water Edges',
+          flashbackText:
+            'Flashback: When the park expanded with its boating lagoon and lagoon pavilion, visitors could glide across calm water and catch cooler breezes along the shoreline.',
+          ecologyNote:
+            'Keeping lagoons and ponds free of excess silt preserves water depth, improves clarity, and moderates nearby warmth.',
+          archiveNote:
+            'Pasig Field Note #02: Water features and shaded embankments give Maybunga Rainforest Park a distinct microclimate compared to surrounding paved streets.'
+        },
+        {
+          id: 'sapling_kit',
+          name: 'Native Sapling Basket',
+          icon: '🌱',
+          cost: 65,
+          power: 2,
+          reach: 0.28,
+          shortDesc: 'Plants deep-rooted native trees & counters heat/encroachment.',
+          eraLabel: 'Unlocked Tool • Thousands of Trees & Heritage Canopy',
+          flashbackTitle: 'A Sanctuary of Thousands of Trees & Heritage Shade',
+          flashbackText:
+            'Flashback: Inventory records by Pasig CENRO have counted around 3,000 trees across the park—including fruit-bearing, ornamental, and heritage trees like the 70-year-old Balete tree marked in Maybunga.',
+          ecologyNote:
+            'Dense tree cover shades walkways, shelters birds and insects, and cushions the city against heat and noise.',
+          archiveNote:
+            'Pasig Field Note #03: Protecting old and newly planted trees—including fruit and native species—keeps the park’s living canopy resilient.'
+        },
+        {
+          id: 'lagoon_weir',
+          name: 'Stone & Reed Weir',
+          icon: '🪨',
+          cost: 105,
+          power: 3,
+          reach: 0.31,
+          shortDesc: 'Stabilizes the calm lagoon & repels heavy saboteurs.',
+          eraLabel: 'Unlocked Tool • Permanent Park Ordinance & Protection',
+          flashbackTitle: 'Declaring Maybunga Rainforest Park Protected',
+          flashbackText:
+            'Flashback: After years where shrinking green space worried residents, Pasig ordinances declared Maybunga Rainforest Park a permanent protected rainforest park and green space.',
+          ecologyNote:
+            'Firm bank edges and vegetative buffers guard aquatic basins from sediment and encroachment during heavy rains.',
+          archiveNote:
+            'Pasig Field Note #04: Legal protection as a permanent rainforest park helps prevent gradual loss of open green land in Metro Manila.'
+        },
+        {
+          id: 'nectar_grove',
+          name: 'Wildflower & Butterfly Seeds',
+          icon: '🦋',
+          cost: 150,
+          power: 4,
+          reach: 0.34,
+          shortDesc: 'Rebuilds nectar meadows & summons butterfly flocks.',
+          eraLabel: 'Unlocked Tool • Butterfly Garden & Eco-Park Renewal',
+          flashbackTitle: 'The Butterfly Garden & Renovated Eco-Park',
+          flashbackText:
+            'Flashback: Alongside the picnic grove, botanical spaces, and lagoon pavilion, the Butterfly Garden brings colorful wings and pollinator life into the heart of Pasig.',
+          ecologyNote:
+            'Flowering plants and sheltered gardens sustain butterflies and pollinating insects that thrive in cleaner, greener pockets.',
+          archiveNote:
+            'Pasig Field Note #05: Ecological gardens turn leisure visits into hands-on awareness of urban biodiversity in Pasig City.'
+        }
+      ];
+
+      const MILESTONE_NOTES = [
+        {
+          id: 'note-obj-1',
+          era: 'Objective 1 Briefing • Maybunga, Pasig',
+          title: 'Where Pasig Rainforest Park Stands in the City',
+          story:
+            'Situated in Barangay Maybunga, Pasig City—accessible via routes near Ortigas, Rosario, and C5—the park bridges dense urban neighborhoods and vital green relief.',
+          ecology:
+            'Even an 8-hectare urban park makes a noticeable difference when its soil, ponds, and tree canopy are actively cared for.',
+          archive:
+            'Pasig Field Note #01A: Managed with Pasig CENRO and local stewardship, the park anchors green recreation in eastern Metro Manila.'
+        },
+        {
+          id: 'note-watershed',
+          era: 'Objective 2 Briefing • Why "Last Lung" Is Said',
+          title: 'Why People Call Remaining Green Parks a "Last Lung"',
+          story:
+            'As Metro Manila’s built-up areas expanded over decades, remaining wooded parks and waterways became prized "lungs" where families go to breathe cooler air.',
+          ecology:
+            'Trees and water bodies help cool surrounding air and provide respite from traffic heat and urban bustle.',
+          archive:
+            'Pasig Field Note #06: Safeguarding existing parks is vital because new large green spaces are hard to replace once built over.'
+        },
+        {
+          id: 'note-obj-3',
+          era: 'Objective 3 Briefing • Tree Diversity & Balete Heritage',
+          title: 'Thousands of Trees & Living Heritage in Maybunga',
+          story:
+            'Pasig Rainforest Park is home to roughly 3,000 trees across its grounds, including old heritage trees like the 70-year-old Balete tree recognized with a historical marker.',
+          ecology:
+            'Mature trees offer broad shade and complex habitats, while newer seedlings expand canopy cover for future generations.',
+          archive:
+            'Pasig Field Note #03B: Tree inventories and replanting programs help track park health and biodiversity over time.'
+        },
+        {
+          id: 'note-lagoon-ecology',
+          era: 'Objective 4 Briefing • Lagoon & Park Spaces',
+          title: 'Lagoon, Picnic Groves & Shared Community Spaces',
+          story:
+            'From its boating lagoon and lagoon pavilion to picnic groves, gardens, and family zones, the park blends calm nature with community gathering.',
+          ecology:
+            'Clean water basins and shaded lawns let visitors enjoy the outdoors while supporting healthier drainage and cooling.',
+          archive:
+            'Pasig Field Note #07: Well-maintained lagoons and groves keep the park welcoming for both wildlife and Pasigueño families.'
+        },
+        {
+          id: 'note-obj-5',
+          era: 'Objective 5 Briefing • From RAVE to Protected Park',
+          title: 'Protecting the Park From Shrinking Over Time',
+          story:
+            'Historical records note that while the park grew in earlier decades, parts of its area faced pressure over time before Pasig passed measures protecting it permanently as Maybunga Rainforest Park.',
+          ecology:
+            'Preventing encroachment and silt buildup keeps the remaining rainforest habitat intact and functional.',
+          archive:
+            'Pasig Field Note #05B: Permanent park ordinances reinforce long-term protection against land loss.'
+        },
+        {
+          id: 'note-pollinators',
+          era: 'Objective 6 Briefing • Butterfly Garden & Renewal',
+          title: 'Butterflies, Gardens & A Thriving Pasig Sanctuary',
+          story:
+            'Renovations introducing spaces like the Butterfly Garden, flower plantings, and improved park facilities highlight Pasig’s push for wellness and nature appreciation.',
+          ecology:
+            'Butterflies flourish where nectar flowers, calm air pockets, and pesticide-free greenery come together.',
+          archive:
+            'Pasig Field Note #08: Restoring habitats for butterflies and birds shows a park’s ecological recovery in action.'
+        }
+      ];
+
+      const OBJECTIVES = [
+        {
+          id: 1,
+          tag: 'Objective 1 • Wrecked Ground',
+          title: 'Walk to Rubble & Clear the Scarred Floor',
+          desc: 'Move with WASD/Arrows (or touch pad) to wrecked debris patches, face them in your aim cone, and press Space/F (or Use Tool) to clear 33 restorations.',
+          target: 33,
+          coinReward: 40,
+          breathReward: 10,
+          saboteurInterval: 5.5,
+          maxSaboteurs: 2,
+          noteId: 'note-obj-1',
+          hint: 'Walk up to a debris pile, turn toward it so it centers in view, and press Space or F.'
+        },
+        {
+          id: 2,
+          tag: 'Objective 2 • First Saboteurs',
+          title: 'Open Cool Ponds & Repel Silt Dumpers',
+          desc: 'Silt Dumpers encroach along the edges! Walk near them, aim toward them, and strike with your tool while completing 53 restorations.',
+          target: 53,
+          coinReward: 60,
+          breathReward: 12,
+          saboteurInterval: 4.5,
+          maxSaboteurs: 2,
+          noteId: 'note-watershed',
+          hint: 'Saboteurs push progress back if left alone—aim your tool at them in first-person to drive them off!'
+        },
+        {
+          id: 3,
+          tag: 'Objective 3 • Harder Terrain',
+          title: 'Root Native Trees Against Scorch Smog',
+          desc: 'Compacted soil and Scorch Smog saboteurs test your stamina. Complete 73 restorations and keep saboteurs pushed back.',
+          target: 73,
+          coinReward: 85,
+          breathReward: 14,
+          saboteurInterval: 4.0,
+          maxSaboteurs: 3,
+          noteId: 'note-obj-3',
+          hint: 'Unlock the Bamboo Silt Skimmer or Native Sapling Basket for stronger reach and restoration power.'
+        },
+        {
+          id: 4,
+          tag: 'Objective 4 • Heavy Pressure',
+          title: 'Shape the Lagoon & Block Vine Creepers',
+          desc: 'Vine Creepers and Silt Dumpers stir up trouble. Complete 93 restorations to stabilize the calm lagoon and linked ponds.',
+          target: 93,
+          coinReward: 115,
+          breathReward: 15,
+          saboteurInterval: 3.6,
+          maxSaboteurs: 3,
+          noteId: 'note-lagoon-ecology',
+          hint: 'Keep moving! Turning smoothly with A/D or Left/Right lets you spot flanking saboteurs.'
+        },
+        {
+          id: 5,
+          tag: 'Objective 5 • Severe Strain',
+          title: 'Defend the Basin from Concrete Encroachers',
+          desc: 'Encroachment tests the park’s recovery. Complete 113 restorations while fending off saboteurs.',
+          target: 113,
+          coinReward: 150,
+          breathReward: 15,
+          saboteurInterval: 3.2,
+          maxSaboteurs: 4,
+          noteId: 'note-obj-5',
+          hint: 'The Stone & Reed Weir gives wide reach and strong power against tougher saboteurs.'
+        },
+        {
+          id: 6,
+          tag: 'Final Objective • Living Sanctuary',
+          title: 'Bring Back Butterflies & Save the City’s Breath',
+          desc: 'Complete 140 restorations to fill the lagoon, ponds, trees, and air with butterflies.',
+          target: 140,
+          coinReward: 200,
+          breathReward: 18,
+          saboteurInterval: 2.9,
+          maxSaboteurs: 4,
+          noteId: 'note-pollinators',
+          hint: 'Use Wildflower & Butterfly Seeds to finish strong and awaken the full butterfly haven!'
+        }
+      ];
+
+      // --- GAME STATE ---
+
+      const state = {
+        coins: 45,
+        cityBreath: 18,
+        objIndex: 0,
+        objProgress: 0,
+        activeToolId: 'machete',
+        unlockedTools: ['machete'],
+        unlockedNoteIds: [],
+        loreEntries: [],
+        completedAll: false,
+        // First-person player state in normalized park coordinates [0..1]
+        player: {
+          x: 0.5,
+          y: 0.82,
+          yaw: -Math.PI / 2, // Facing "north" into the park horizon
+          bobPhase: 0,
+          swingTimer: 0,
+          hitFlash: 0,
+          moving: false
+        },
+        keys: Object.create(null),
+        touchInput: {
+          forward: false,
+          backward: false,
+          turnLeft: false,
+          turnRight: false
+        },
+        saboteurTimer: 0,
+        saboteurs: [],
+        debrisNodes: [],
+        ponds: [],
+        trees: [],
+        butterflies: [],
+        ripples: [],
+        floatingTexts: [],
+        time: 0
+      };
+
+      // --- DOM REFERENCES ---
+
+      const canvas = document.getElementById('sanctuary-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const elBreathVal = document.getElementById('breath-value');
+      const elBreathBar = document.getElementById('breath-bar');
+      const elCoinsVal = document.getElementById('coins-value');
+      const elChapterInd = document.getElementById('chapter-indicator');
+      const elEraBadge = document.getElementById('era-badge');
+
+      const elObjTag = document.getElementById('obj-tag');
+      const elObjReward = document.getElementById('obj-reward-badge');
+      const elObjTitle = document.getElementById('obj-title');
+      const elObjDesc = document.getElementById('obj-desc');
+      const elObjProgText = document.getElementById('obj-progress-text');
+      const elObjProgBar = document.getElementById('obj-progress-bar');
+
+      const elCanvasStatePill = document.getElementById('canvas-state-pill');
+      const elActiveToolPill = document.getElementById('active-tool-pill');
+      const elCanvasHint = document.getElementById('canvas-hint');
+      const elSanctuaryPill = document.getElementById('sanctuary-complete-pill');
+
+      const elEquippedBar = document.getElementById('equipped-tools-bar');
+      const elShopList = document.getElementById('shop-list');
+
+      const elLoreCount = document.getElementById('lore-count');
+      const elLatestEra = document.getElementById('latest-flashback-era');
+      const elLatestTitle = document.getElementById('latest-flashback-title');
+      const elLatestBody = document.getElementById('latest-flashback-body');
+      const elLatestDetail = document.getElementById('latest-flashback-detail');
+      const elLoreHistory = document.getElementById('lore-history-list');
+
+      const elModal = document.getElementById('flashback-modal');
+      const elModalTag = document.getElementById('modal-tag');
+      const elModalTitle = document.getElementById('modal-title');
+      const elModalEra = document.getElementById('modal-era');
+      const elModalStory = document.getElementById('modal-story');
+      const elModalEcology = document.getElementById('modal-ecology');
+      const elModalArchive = document.getElementById('modal-archive');
+      const elModalCloseX = document.getElementById('modal-close-x');
+      const elModalContinue = document.getElementById('modal-continue-btn');
+
+      const elToastContainer = document.getElementById('toast-container');
+      const btnTendPulse = document.getElementById('btn-tend-pulse');
+      const btnActionPad = document.getElementById('btn-action-pad');
+      const btnSound = document.getElementById('btn-sound');
+      const elSoundIcon = document.getElementById('sound-icon');
+      const elSoundLabel = document.getElementById('sound-label');
+      const btnReset = document.getElementById('btn-reset');
+
+      // --- WEB AUDIO SOUND EFFECTS ENGINE (NO EXTERNAL AUDIO FILES) ---
+
+      const sfx = {
+        ctx: null,
+        enabled: true,
+        ensureCtx() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playTone(freq, endFreq, duration, type = 'sine', gainPeak = 0.08, delay = 0) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        },
+        restoreHit() {
+          this.playTone(260, 440, 0.14, 'triangle', 0.08, 0);
+          this.playTone(520, 660, 0.12, 'sine', 0.05, 0.05);
+        },
+        saboteurHit(defeated = false) {
+          this.playTone(190, 95, 0.16, 'sawtooth', 0.07, 0);
+          if (defeated) {
+            this.playTone(390, 580, 0.18, 'triangle', 0.08, 0.08);
+          }
+        },
+        saboteurAlert() {
+          this.playTone(330, 240, 0.18, 'sawtooth', 0.055, 0);
+        },
+        saboteurAttack() {
+          this.playTone(150, 72, 0.24, 'sawtooth', 0.085, 0);
+        },
+        unlock() {
+          this.playTone(440, 554.37, 0.14, 'triangle', 0.08, 0);
+          this.playTone(554.37, 659.25, 0.16, 'triangle', 0.08, 0.11);
+          this.playTone(659.25, 880, 0.24, 'sine', 0.09, 0.22);
+        },
+        objectiveComplete() {
+          this.playTone(523.25, 523.25, 0.13, 'triangle', 0.08, 0);
+          this.playTone(659.25, 659.25, 0.13, 'triangle', 0.08, 0.12);
+          this.playTone(783.99, 1046.5, 0.28, 'triangle', 0.09, 0.24);
+        }
+      };
+
+      function updateSoundButtonUI() {
+        if (!elSoundIcon || !elSoundLabel) return;
+        elSoundIcon.textContent = sfx.enabled ? '🔊' : '🔇';
+        elSoundLabel.textContent = sfx.enabled ? 'SFX On' : 'Muted';
+      }
+
+      // --- HELPER FUNCTIONS ---
+
+      function showToast(message, tone = 'emerald') {
+        const toast = document.createElement('div');
+        const tones = {
+          emerald: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-100',
+          amber: 'bg-amber-950/95 border-amber-400/50 text-amber-100',
+          teal: 'bg-teal-950/95 border-teal-400/50 text-teal-100',
+          rose: 'bg-rose-950/95 border-rose-400/50 text-rose-100'
+        };
+        toast.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 ${tones[tone] || tones.emerald}`;
+        toast.textContent = message;
+        elToastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function openFlashbackModal(entry, isNewTool = true) {
+        elModalTag.textContent = isNewTool ? 'New Tool & Flashback Unlocked' : 'Maybunga Field Archive';
+        elModalTitle.textContent = entry.title;
+        elModalEra.textContent = entry.era;
+        elModalStory.textContent = entry.story;
+        elModalEcology.textContent = `🌿 Ecological Note: ${entry.ecology}`;
+        if (entry.archive) {
+          elModalArchive.textContent = `📘 ${entry.archive}`;
+          elModalArchive.classList.remove('hidden');
+        } else {
+          elModalArchive.classList.add('hidden');
+        }
+        elModal.classList.remove('hidden');
+        elModal.classList.add('flex');
+      }
+
+      function closeFlashbackModal() {
+        elModal.classList.add('hidden');
+        elModal.classList.remove('flex');
+      }
+
+      function getToolById(id) {
+        return TOOLS_CATALOG.find((t) => t.id === id) || TOOLS_CATALOG[0];
+      }
+
+      function getRestorationRatio() {
+        if (state.completedAll) return 1;
+        const currentObj = OBJECTIVES[state.objIndex] || OBJECTIVES[OBJECTIVES.length - 1];
+        const withinStep = Math.min(1, state.objProgress / Math.max(1, currentObj.target));
+        return Math.min(1, (state.objIndex + withinStep) / OBJECTIVES.length);
+      }
+
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+
+      function unlockMilestoneNoteIfNeeded(noteId) {
+        if (state.unlockedNoteIds.includes(noteId)) return;
+        const note = MILESTONE_NOTES.find((n) => n.id === noteId);
+        if (!note) return;
+        state.unlockedNoteIds.push(noteId);
+        state.loreEntries.unshift(note);
+        showToast(`New Field Note Unlocked: ${note.title}`, 'teal');
+      }
+
+      // --- WORLD ENTITY GENERATION ---
+
+      function initWorldEntities() {
+        state.player = {
+          x: 0.5,
+          y: 0.84,
+          yaw: -Math.PI / 2,
+          bobPhase: 0,
+          swingTimer: 0,
+          hitFlash: 0,
+          moving: false
+        };
+        state.saboteurs = [];
+        state.saboteurTimer = 3.5;
+
+        // Wrecked debris & cracked silt clusters across the park floor
+        state.debrisNodes = [];
+        const debrisCount = 16;
+        for (let i = 0; i < debrisCount; i++) {
+          const rx = 0.12 + ((i * 0.193) % 0.76);
+          const ry = 0.24 + ((i * 0.149) % 0.54);
+          state.debrisNodes.push({
+            id: i,
+            nx: rx,
+            ny: ry,
+            radius: 0.045,
+            cleared: false,
+            respawnTimer: 0,
+            kind: i % 3 === 0 ? 'rubble' : i % 3 === 1 ? 'silt' : 'thorn'
+          });
+        }
+
+        // Calm Lagoon + 3 surrounding ponds
+        state.ponds = [
+          { id: 'lagoon', name: 'Maybunga Lagoon', nx: 0.62, ny: 0.54, rx: 0.18, ry: 0.11, isLagoon: true },
+          { id: 'pond-west', name: 'West Spring Pond', nx: 0.26, ny: 0.50, rx: 0.10, ry: 0.065, isLagoon: false },
+          { id: 'pond-north', name: 'Upper Mist Pond', nx: 0.44, ny: 0.34, rx: 0.085, ry: 0.052, isLagoon: false },
+          { id: 'pond-east', name: 'Reed Edge Pond', nx: 0.82, ny: 0.38, rx: 0.08, ry: 0.048, isLagoon: false }
+        ];
+
+        // Native rainforest trees
+        state.trees = [];
+        const treeCoords = [
+          [0.12, 0.32, 1.05], [0.22, 0.26, 1.2], [0.34, 0.29, 0.98], [0.46, 0.23, 1.15],
+          [0.58, 0.25, 1.25], [0.70, 0.27, 1.05], [0.82, 0.24, 1.2], [0.90, 0.33, 0.96],
+          [0.16, 0.68, 1.08], [0.42, 0.72, 1.12], [0.86, 0.66, 1.02], [0.68, 0.75, 1.06]
+        ];
+        treeCoords.forEach(([nx, ny, scale], idx) => {
+          state.trees.push({
+            id: idx,
+            nx,
+            ny,
+            scale,
+            hueShift: (idx * 14) % 36,
+            swayPhase: idx * 0.85
+          });
+        });
+
+        // Butterflies
+        state.butterflies = [];
+        const palette = ['#fde047', '#fb923c', '#f472b6', '#38bdf8', '#a3e635', '#ffffff'];
+        for (let i = 0; i < 20; i++) {
+          state.butterflies.push({
+            nx: 0.15 + Math.random() * 0.7,
+            ny: 0.24 + Math.random() * 0.56,
+            vx: (Math.random() - 0.5) * 0.045,
+            vy: (Math.random() - 0.5) * 0.028,
+            wingPhase: Math.random() * Math.PI * 2,
+            color: palette[i % palette.length],
+            size: 6 + (i % 3) * 1.6
+          });
+        }
+      }
+
+      // --- CANVAS RESIZING (HIGH-DPI RESPONSIVE) ---
+
+      function resizeCanvas() {
+        const parent = canvas.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // --- FIRST-PERSON MOVEMENT & TOOL USE (NON-CLICKER) ---
+
+      function updatePlayerMovement(dt) {
+        const p = state.player;
+        const turnSpeed = 2.25; // radians per second
+        const moveSpeed = 0.26; // normalized park units per second
+
+        let turnDir = 0;
+        if (state.keys['ArrowLeft'] || state.touchInput.turnLeft) turnDir -= 1;
+        if (state.keys['ArrowRight'] || state.touchInput.turnRight) turnDir += 1;
+
+        if (turnDir !== 0) {
+          p.yaw = normalizeAngle(p.yaw + turnDir * turnSpeed * dt);
+        }
+
+        let forwardInput = 0;
+        let strafeInput = 0;
+        if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchInput.forward) forwardInput += 1;
+        if (state.keys['KeyS'] || state.keys['ArrowDown'] || state.touchInput.backward) forwardInput -= 1;
+        if (state.keys['KeyA']) strafeInput -= 1;
+        if (state.keys['KeyD']) strafeInput += 1;
+
+        const fwdX = Math.cos(p.yaw);
+        const fwdY = Math.sin(p.yaw);
+        const rightX = -fwdY;
+        const rightY = fwdX;
+
+        let vx = fwdX * forwardInput + rightX * strafeInput;
+        let vy = fwdY * forwardInput + rightY * strafeInput;
+        const mag = Math.hypot(vx, vy);
+
+        if (mag > 0.001) {
+          vx = (vx / mag) * moveSpeed;
+          vy = (vy / mag) * moveSpeed;
+          p.x = Math.max(0.08, Math.min(0.92, p.x + vx * dt));
+          p.y = Math.max(0.22, Math.min(0.92, p.y + vy * dt));
+          p.moving = true;
+          p.bobPhase += dt * 10.5;
+        } else {
+          p.moving = false;
+        }
+
+        if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
+        if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+      }
+
+      function spawnSaboteur() {
+        const obj = OBJECTIVES[Math.min(state.objIndex, OBJECTIVES.length - 1)];
+        if (state.saboteurs.length >= obj.maxSaboteurs) return;
+
+        const types = [
+          { kind: 'silt_dumper', label: 'Silt Dumper', color: '#a16207', hp: 2, drain: 1.4 },
+          { kind: 'scorch_smog', label: 'Scorch Smog', color: '#ea580c', hp: 2, drain: 1.6 },
+          { kind: 'vine_creeper', label: 'Vine Creeper', color: '#4d7c0f', hp: 3, drain: 1.8 },
+          { kind: 'concrete_ encroacher', label: 'Concrete Encroacher', color: '#64748b', hp: 3, drain: 2.0 }
+        ];
+        const chosen = types[(state.objIndex + state.saboteurs.length) % types.length];
+
+        // Spawn from perimeter of park
+        const edge = Math.floor(Math.random() * 4);
+        let sx = 0.5;
+        let sy = 0.25;
+        if (edge === 0) { sx = 0.12 + Math.random() * 0.76; sy = 0.23; }
+        else if (edge === 1) { sx = 0.89; sy = 0.25 + Math.random() * 0.55; }
+        else if (edge === 2) { sx = 0.12 + Math.random() * 0.76; sy = 0.88; }
+        else { sx = 0.11; sy = 0.25 + Math.random() * 0.55; }
+
+        // Target either the player or center restoration zone
+        const tx = 0.25 + Math.random() * 0.5;
+        const ty = 0.35 + Math.random() * 0.42;
+
+        state.saboteurs.push({
+          id: Date.now() + Math.random(),
+          kind: chosen.kind,
+          label: chosen.label.trim(),
+          color: chosen.color,
+          hp: chosen.hp,
+          maxHp: chosen.hp,
+          drain: chosen.drain,
+          nx: sx,
+          ny: sy,
+          tx,
+          ty,
+          speed: 0.062 + state.objIndex * 0.008,
+          attackCooldown: 1.15
+        });
+
+        sfx.saboteurAlert();
+        showToast(`⚠️ ${chosen.label.trim()} encroaching! Walk near, aim & use your tool!`, 'rose');
+      }
+
+      function updateSaboteurs(dt) {
+        if (state.completedAll) {
+          state.saboteurs = [];
+          return;
+        }
+
+        const obj = OBJECTIVES[state.objIndex] || OBJECTIVES[OBJECTIVES.length - 1];
+        state.saboteurTimer -= dt;
+        if (state.saboteurTimer <= 0) {
+          state.saboteurTimer = obj.saboteurInterval;
+          spawnSaboteur();
+        }
+
+        const p = state.player;
+        for (let i = state.saboteurs.length - 1; i >= 0; i--) {
+          const s = state.saboteurs[i];
+          const dx = s.tx - s.nx;
+          const dy = s.ty - s.ny;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 0.02) {
+            s.nx += (dx / dist) * s.speed * dt;
+            s.ny += (dy / dist) * s.speed * dt;
+          } else {
+            // Saboteur sabotages progress and city breath periodically while in the park
+            s.attackCooldown -= dt;
+            if (s.attackCooldown <= 0) {
+              s.attackCooldown = 1.8;
+              const progressLoss = Math.max(1, Math.round((2 + state.objIndex * 1.2) * (1 + state.objIndex * 0.15)));
+              state.objProgress = Math.max(0, state.objProgress - progressLoss);
+              state.cityBreath = Math.max(5, state.cityBreath - s.drain * 1.2);
+              p.hitFlash = 0.35;
+              sfx.saboteurAttack();
+              showToast(`${s.label} set back progress by ${progressLoss}! Aim & strike it with your tool.`, 'rose');
+              renderAllUI();
+            }
+          }
+        }
+      }
+
+      /**
+       * First-person tool action in front of the player's gaze/position.
+       * Can ONLY heal/restore or repel when aiming within reach of a saboteur
+       * or an active wrecked debris/threat target—preventing empty-air spamming.
+       */
+      function useEquippedToolInFront() {
+        const p = state.player;
+        const tool = getToolById(state.activeToolId);
+        p.swingTimer = 0.32;
+
+        const aimX = Math.max(0.08, Math.min(0.92, p.x + Math.cos(p.yaw) * 0.11));
+        const aimY = Math.max(0.22, Math.min(0.90, p.y + Math.sin(p.yaw) * 0.11));
+
+        // 1. Check if a saboteur is within reach and roughly in front of the player's aim
+        let hitSaboteur = null;
+        for (const s of state.saboteurs) {
+          const d = Math.hypot(s.nx - p.x, s.ny - p.y);
+          const angleToS = Math.atan2(s.ny - p.y, s.nx - p.x);
+          const angleDiff = Math.abs(normalizeAngle(angleToS - p.yaw));
+          if (d <= tool.reach + 0.08 && angleDiff <= 0.82) {
+            hitSaboteur = s;
+            break;
+          }
+        }
+
+        if (hitSaboteur) {
+          hitSaboteur.hp -= tool.power;
+          // Knock saboteur back away from the player
+          const pushAngle = Math.atan2(hitSaboteur.ny - p.y, hitSaboteur.nx - p.x);
+          hitSaboteur.nx = Math.max(0.08, Math.min(0.92, hitSaboteur.nx + Math.cos(pushAngle) * 0.11));
+          hitSaboteur.ny = Math.max(0.22, Math.min(0.90, hitSaboteur.ny + Math.sin(pushAngle) * 0.11));
+
+          const bounty = 8 + tool.power * 3;
+          state.coins += bounty;
+          state.cityBreath = Math.min(100, state.cityBreath + tool.power * 0.65);
+          state.ripples.push({ x: hitSaboteur.nx, y: hitSaboteur.ny, r: 0.01, maxR: 0.09, alpha: 0.9 });
+
+          if (hitSaboteur.hp <= 0) {
+            state.saboteurs = state.saboteurs.filter((item) => item.id !== hitSaboteur.id);
+            sfx.saboteurHit(true);
+            state.floatingTexts.push({
+              x: hitSaboteur.nx,
+              y: hitSaboteur.ny,
+              text: `${hitSaboteur.label} Saved! +${bounty} 🪙`,
+              color: '#6ee7b7',
+              alpha: 1,
+              vy: -0.07
+            });
+            showToast(`Saved the park from ${hitSaboteur.label}! Earned +${bounty} 🪙`, 'emerald');
+          } else {
+            sfx.saboteurHit(false);
+            state.floatingTexts.push({
+              x: hitSaboteur.nx,
+              y: hitSaboteur.ny,
+              text: `Pushed Back ${hitSaboteur.label}! +${bounty} 🪙`,
+              color: '#fde047',
+              alpha: 1,
+              vy: -0.06
+            });
+          }
+          renderAllUI();
+          return;
+        }
+
+        // 2. Otherwise check if an uncleared debris/wreckage node is within reach & aim cone
+        let targetNode = null;
+        let bestDist = Infinity;
+        for (const node of state.debrisNodes) {
+          if (node.cleared) continue;
+          const distFromPlayer = Math.hypot(node.nx - p.x, node.ny - p.y);
+          const distFromAim = Math.hypot(node.nx - aimX, node.ny - aimY);
+          const angleToNode = Math.atan2(node.ny - p.y, node.nx - p.x);
+          const angleDiff = Math.abs(normalizeAngle(angleToNode - p.yaw));
+
+          if ((distFromPlayer <= tool.reach + 0.07 && angleDiff <= 0.85) || distFromAim <= tool.reach * 0.72) {
+            if (distFromAim < bestDist) {
+              bestDist = distFromAim;
+              targetNode = node;
+            }
+          }
+        }
+
+        // Do not allow healing or gaining progress when nothing is being removed or saved
+        if (!targetNode) {
+          sfx.saboteurAlert();
+          state.floatingTexts.push({
+            x: aimX,
+            y: aimY,
+            text: 'Walk to debris or a saboteur to remove/save!',
+            color: '#fca5a5',
+            alpha: 0.95,
+            vy: -0.045
+          });
+          return;
+        }
+
+        targetNode.cleared = true;
+        targetNode.respawnTimer = state.completedAll ? 4.5 : 3.2;
+
+        const gain = tool.power;
+        const earnedCoins = 5 + gain * 2;
+        state.coins += earnedCoins;
+
+        if (!state.completedAll) {
+          state.cityBreath = Math.min(100, state.cityBreath + gain * 0.95);
+          state.objProgress += gain;
+        } else {
+          state.cityBreath = Math.min(100, state.cityBreath + 0.4);
+        }
+
+        sfx.restoreHit();
+        state.ripples.push({ x: targetNode.nx, y: targetNode.ny, r: 0.01, maxR: 0.07 + gain * 0.015, alpha: 0.85 });
+        state.floatingTexts.push({
+          x: targetNode.nx,
+          y: targetNode.ny,
+          text: state.completedAll
+            ? `Cleared & Saved! +${earnedCoins} 🪙`
+            : `Removed +${gain} • +${earnedCoins} 🪙`,
+          color: '#fde047',
+          alpha: 1,
+          vy: -0.065
+        });
+
+        checkObjectiveCompletion();
+        renderAllUI();
+      }
+
+      function checkObjectiveCompletion() {
+        while (!state.completedAll) {
+          const currentObj = OBJECTIVES[state.objIndex];
+          if (state.objProgress >= currentObj.target) {
+            const overflow = state.objProgress - currentObj.target;
+            state.coins += currentObj.coinReward;
+            state.cityBreath = Math.min(100, state.cityBreath + currentObj.breathReward);
+            sfx.objectiveComplete();
+
+            const toClear = Math.ceil(state.debrisNodes.length * ((state.objIndex + 1) / OBJECTIVES.length));
+            state.debrisNodes.forEach((d, idx) => {
+              if (idx < toClear) d.cleared = true;
+            });
+
+            let unlockedObjEntry = null;
+            if (currentObj.noteId && !state.unlockedNoteIds.includes(currentObj.noteId)) {
+              const foundNote = MILESTONE_NOTES.find((n) => n.id === currentObj.noteId);
+              if (foundNote) {
+                state.unlockedNoteIds.push(currentObj.noteId);
+                state.loreEntries.unshift(foundNote);
+                unlockedObjEntry = foundNote;
+              }
+            }
+
+            showToast(
+              `Objective ${currentObj.id} Complete! +${currentObj.coinReward} 🪙 & +${currentObj.breathReward}% Breath`,
+              'amber'
+            );
+
+            if (state.objIndex < OBJECTIVES.length - 1) {
+              state.objIndex += 1;
+              state.objProgress = overflow;
+              if (unlockedObjEntry) {
+                renderAllUI();
+                openFlashbackModal(unlockedObjEntry, false);
+              }
+            } else {
+              state.completedAll = true;
+              state.cityBreath = 100;
+              state.saboteurs = [];
+              state.debrisNodes.forEach((d) => {
+                d.cleared = true;
+              });
+
+              const sanctuaryMemory = {
+                id: 'sanctuary-complete',
+                era: 'Restored Sanctuary • Pasig Rainforest Park Alive',
+                title: 'Maybunga’s Lagoon, Ponds, Trees & Butterflies Thrive',
+                story:
+                  'With every objective fulfilled and saboteurs turned back, Maybunga Rainforest Park shines again with a calm lagoon, clear ponds, lush canopy trees, and butterflies.',
+                ecology:
+                  'Healthy water basins, native and heritage trees, and pollinator gardens help cool the park and give neighbors fresh green relief.',
+                archive:
+                  'Pasig Field Note #09: Restoring Maybunga Rainforest Park honors its history from 1977 roots and RAVE days to a protected living sanctuary.'
+              };
+              state.loreEntries.unshift(sanctuaryMemory);
+              renderAllUI();
+              openFlashbackModal(sanctuaryMemory, false);
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+      }
+
+      function buyOrEquipTool(toolId) {
+        const tool = getToolById(toolId);
+        const alreadyUnlocked = state.unlockedTools.includes(toolId);
+
+        if (alreadyUnlocked) {
+          state.activeToolId = toolId;
+          sfx.restoreHit();
+          showToast(`Equipped ${tool.name}`);
+          renderAllUI();
+          return;
+        }
+
+        if (state.coins < tool.cost) {
+          sfx.saboteurAlert();
+          showToast(`Need ${tool.cost - state.coins} more coins to unlock ${tool.name}`, 'amber');
+          return;
+        }
+
+        state.coins -= tool.cost;
+        state.unlockedTools.push(toolId);
+        state.activeToolId = toolId;
+        state.cityBreath = Math.min(100, state.cityBreath + 4);
+        sfx.unlock();
+
+        const newLore = {
+          id: tool.id + '-' + Date.now(),
+          era: tool.eraLabel,
+          title: `${tool.flashbackTitle} (${tool.name})`,
+          story: tool.flashbackText,
+          ecology: tool.ecologyNote,
+          archive: tool.archiveNote
+        };
+        state.loreEntries.unshift(newLore);
+
+        renderAllUI();
+        openFlashbackModal(newLore, true);
+      }
+
+      function resetGame() {
+        state.coins = 45;
+        state.cityBreath = 18;
+        state.objIndex = 0;
+        state.objProgress = 0;
+        state.activeToolId = 'machete';
+        state.unlockedTools = ['machete'];
+        state.unlockedNoteIds = [];
+        state.completedAll = false;
+        state.ripples = [];
+        state.floatingTexts = [];
+
+        const starterTool = getToolById('machete');
+        state.loreEntries = [
+          {
+            id: 'starter-memory',
+            era: starterTool.eraLabel,
+            title: starterTool.flashbackTitle,
+            story: starterTool.flashbackText,
+            ecology: starterTool.ecologyNote,
+            archive: starterTool.archiveNote
+          }
+        ];
+
+        initWorldEntities();
+        resizeCanvas();
+        renderAllUI();
+        showToast('First-person chronicle reset to Maybunga’s wrecked beginnings.');
+      }
+
+      // --- UI RENDERING ---
+
+      function renderAllUI() {
+        const ratio = getRestorationRatio();
+        const breathRounded = Math.round(state.cityBreath);
+        const totalPossibleLore = TOOLS_CATALOG.length + MILESTONE_NOTES.length + 1;
+
+        elBreathVal.textContent = `${breathRounded}%`;
+        elBreathBar.style.width = `${breathRounded}%`;
+        elCoinsVal.textContent = `${state.coins}`;
+
+        if (state.completedAll) {
+          elChapterInd.textContent = 'Complete';
+          elEraBadge.textContent = 'Living Sanctuary';
+          elEraBadge.className = 'hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40';
+        } else {
+          elChapterInd.textContent = `${state.objIndex + 1} of ${OBJECTIVES.length}`;
+          if (ratio < 0.35) {
+            elEraBadge.textContent = 'Wrecked Grounds';
+          } else if (ratio < 0.72) {
+            elEraBadge.textContent = 'Contested Basin';
+          } else {
+            elEraBadge.textContent = 'Pre-Last-Lung Haven';
+          }
+        }
+
+        if (state.completedAll) {
+          elObjTag.textContent = `Sanctuary Restored • All ${OBJECTIVES.length} Objectives Complete`;
+          elObjReward.textContent = 'City Breath 100% • Lagoon & Butterflies Alive';
+          elObjTitle.textContent = 'Maybunga Breathes Again — Lagoon, Ponds, Trees & Butterflies';
+          elObjDesc.textContent =
+            'Walk through the restored park with WASD/Arrows and press Space/F to enjoy peaceful ripples and bonus coins among the lagoon, ponds, trees, and butterflies.';
+          elObjProgText.textContent = 'DONE';
+          elObjProgBar.style.width = '100%';
+          elSanctuaryPill.classList.remove('hidden');
+        } else {
+          const obj = OBJECTIVES[state.objIndex];
+          const pct = Math.min(100, Math.round((state.objProgress / obj.target) * 100));
+          const sabNote = state.saboteurs.length > 0 ? ` • ⚠️ ${state.saboteurs.length} Saboteur(s) Active` : '';
+          elObjTag.textContent = `${obj.tag}${sabNote}`;
+          elObjReward.textContent = `Reward: +${obj.coinReward} 🪙 & +${obj.breathReward}% Breath`;
+          elObjTitle.textContent = obj.title;
+          elObjDesc.textContent = obj.desc;
+          elObjProgText.textContent = `${Math.min(obj.target, state.objProgress)} / ${obj.target}`;
+          elObjProgBar.style.width = `${pct}%`;
+          elSanctuaryPill.classList.add('hidden');
+          elCanvasHint.textContent = obj.hint;
+        }
+
+        const activeTool = getToolById(state.activeToolId);
+        elActiveToolPill.textContent = `Tool: ${activeTool.name} (+${activeTool.power})`;
+
+        if (state.saboteurs.length > 0) {
+          elCanvasStatePill.textContent = `🚨 Saboteur Threat (${state.saboteurs.length} Active)`;
+          elCanvasStatePill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-950/90 backdrop-blur-md text-rose-200 border border-rose-500/50';
+        } else if (ratio < 0.25) {
+          elCanvasStatePill.textContent = '⚠️ Wrecked Silt, Rubble & Scorched Soil';
+          elCanvasStatePill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-950/85 backdrop-blur-md text-amber-200 border border-amber-500/40';
+        } else if (ratio < 0.72) {
+          elCanvasStatePill.textContent = '🌱 Ponds Forming & Canopy Sprouting';
+          elCanvasStatePill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-teal-950/85 backdrop-blur-md text-teal-200 border border-teal-400/40';
+        } else {
+          elCanvasStatePill.textContent = '🦋 Calm Lagoon, Ponds, Trees & Butterflies';
+          elCanvasStatePill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950/85 backdrop-blur-md text-emerald-200 border border-emerald-400/45';
+        }
+
+        elEquippedBar.innerHTML = '';
+        state.unlockedTools.forEach((tid) => {
+          const t = getToolById(tid);
+          const isSelected = state.activeToolId === tid;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `game-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+            isSelected
+              ? 'bg-emerald-500 text-slate-950 border-emerald-200 ready-glow'
+              : 'bg-emerald-950/80 text-emerald-100 border-emerald-700/50 hover:bg-emerald-900/80'
+          }`;
+          btn.innerHTML = `<span>${t.icon}</span><span>${t.name}</span><span class="opacity-80">(+${t.power})</span>`;
+          btn.addEventListener('click', () => {
+            state.activeToolId = t.id;
+            renderAllUI();
+          });
+          elEquippedBar.appendChild(btn);
+        });
+
+        elShopList.innerHTML = '';
+        TOOLS_CATALOG.forEach((tool) => {
+          const unlocked = state.unlockedTools.includes(tool.id);
+          const equipped = state.activeToolId === tool.id;
+          const canAfford = state.coins >= tool.cost;
+
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-2.5 flex items-center justify-between gap-2.5 transition ${
+            unlocked
+              ? 'bg-emerald-950/55 border-emerald-700/40'
+              : 'bg-[#0b1813]/85 border-emerald-800/40'
+          }`;
+
+          card.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-base leading-none">${tool.icon}</span>
+                <span class="text-xs sm:text-sm font-bold text-emerald-50 truncate">${tool.name}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">+${tool.power}</span>
+              </div>
+              <p class="text-[11px] text-emerald-200/75 mt-0.5 line-clamp-2">${tool.shortDesc}</p>
+            </div>
+          `;
+
+          const actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          if (equipped) {
+            actionBtn.className = 'game-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-400 text-slate-950 border border-teal-200';
+            actionBtn.textContent = 'Equipped';
+          } else if (unlocked) {
+            actionBtn.className = 'game-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-400/30';
+            actionBtn.textContent = 'Equip';
+          } else {
+            actionBtn.disabled = !canAfford;
+            actionBtn.className = `game-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+              canAfford
+                ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200'
+                : 'bg-slate-800 text-slate-400 border-slate-700'
+            }`;
+            actionBtn.textContent = `${tool.cost} 🪙`;
+          }
+
+          actionBtn.addEventListener('click', () => buyOrEquipTool(tool.id));
+          card.appendChild(actionBtn);
+          elShopList.appendChild(card);
+        });
+
+        elLoreCount.textContent = `${state.loreEntries.length} / ${totalPossibleLore}`;
+        const latest = state.loreEntries[0];
+        if (latest) {
+          elLatestEra.textContent = latest.era;
+          elLatestTitle.textContent = latest.title;
+          elLatestBody.textContent = latest.story;
+          elLatestDetail.textContent = latest.archive || `🌿 ${latest.ecology}`;
+        }
+
+        elLoreHistory.innerHTML = '';
+        state.loreEntries.forEach((entry) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'w-full text-left rounded-xl bg-black/30 hover:bg-emerald-950/60 border border-teal-800/35 p-2.5 transition';
+          item.innerHTML = `
+            <div class="text-[10px] uppercase tracking-wider text-teal-300/80 font-semibold">${entry.era}</div>
+            <div class="text-xs font-bold text-emerald-100 mt-0.5">${entry.title}</div>
+          `;
+          item.addEventListener('click', () => openFlashbackModal(entry, false));
+          elLoreHistory.appendChild(item);
+        });
+      }
+
+      // --- FIRST-PERSON POV RENDERER ---
+
+      function lerp(a, b, t) {
+        return a + (b - a) * Math.max(0, Math.min(1, t));
+      }
+
+      /**
+       * Projects a world coordinate (nx, ny) relative to the first-person camera
+       * into a screen point + depth scale for realistic perspective.
+       */
+      function projectWorldToPOV(nx, ny, w, h, horizonY, bobOffset) {
+        const p = state.player;
+        const dx = nx - p.x;
+        const dy = ny - p.y;
+        const fwdX = Math.cos(p.yaw);
+        const fwdY = Math.sin(p.yaw);
+        const rightX = -fwdY;
+        const rightY = fwdX;
+
+        const forwardDist = dx * fwdX + dy * fwdY;
+        const lateralDist = dx * rightX + dy * rightY;
+
+        // Soft camera framing even if slightly behind so radar/context stays legible
+        const depth = Math.max(0.18, forwardDist + 0.55);
+        const perspective = 1 / depth;
+        const screenX = w * 0.5 + lateralDist * w * 0.72 * perspective;
+        const groundSpan = h - horizonY;
+        const normDepth = Math.max(0.05, Math.min(1.25, (forwardDist + 0.45) / 1.15));
+        // Lowered eye height makes surrounding trees, ponds, and lagoon feel taller/larger relative to a smaller character
+        const screenY = horizonY + (1 - normDepth * 0.78) * groundSpan + bobOffset * 0.35;
+
+        return {
+          x: screenX,
+          y: screenY,
+          scale: Math.max(0.55, Math.min(2.6, perspective * 1.05)),
+          inFront: forwardDist > -0.05
+        };
+      }
+
+      function drawScene(dt) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (!w || !h) return;
+
+        state.time += dt;
+        const r = getRestorationRatio();
+        const p = state.player;
+        const bobOffset = p.moving ? Math.sin(p.bobPhase) * 4.5 : Math.sin(state.time * 1.8) * 1.2;
+        const horizonY = h * 0.32 + bobOffset * 0.5;
+
+        // 1. Sky & Atmospheric Haze
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, `rgb(${Math.round(lerp(68, 22, r))}, ${Math.round(lerp(62, 114, r))}, ${Math.round(lerp(56, 138, r))})`);
+        skyGrad.addColorStop(1, `rgb(${Math.round(lerp(136, 167, r))}, ${Math.round(lerp(118, 243, r))}, ${Math.round(lerp(94, 208, r))})`);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizonY + 4);
+
+        // Distant skyline shifting horizontally with camera yaw for realistic first-person turn parallax
+        const yawShift = normalizeAngle(p.yaw + Math.PI / 2) * (w * 0.38);
+        ctx.fillStyle = `rgba(${Math.round(lerp(52, 24, r))}, ${Math.round(lerp(48, 78, r))}, ${Math.round(lerp(45, 68, r))}, 0.45)`;
+        const bCount = 14;
+        for (let i = -2; i < bCount + 2; i++) {
+          const bw = (w / bCount) * 0.8;
+          const bx = i * (w / bCount) + 4 - (yawShift % (w / bCount));
+          const bh = 22 + (Math.abs(i * 17) % 36);
+          ctx.fillRect(bx, horizonY - bh, bw, bh);
+        }
+
+        // 2. First-Person Ground Plane
+        const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+        groundGrad.addColorStop(0, `rgb(${Math.round(lerp(108, 34, r))}, ${Math.round(lerp(84, 139, r))}, ${Math.round(lerp(56, 78, r))})`);
+        groundGrad.addColorStop(1, `rgb(${Math.round(lerp(72, 16, r))}, ${Math.round(lerp(54, 92, r))}, ${Math.round(lerp(36, 56, r))})`);
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        // Perspective ground grid / soil tracks so movement & turning feel spatial
+        ctx.strokeStyle = `rgba(${Math.round(lerp(42, 20, r))}, ${Math.round(lerp(30, 83, r))}, ${Math.round(lerp(20, 45, r))}, 0.25)`;
+        ctx.lineWidth = 1;
+        for (let line = -4; line <= 4; line++) {
+          const topX = w * 0.5 + line * 28 - yawShift * 0.25;
+          const botX = w * 0.5 + line * 135 - yawShift * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(topX, horizonY);
+          ctx.lineTo(botX, h);
+          ctx.stroke();
+        }
+
+        // 3. Calm Lagoon & Ponds in First-Person Perspective
+        const waterVisibility = Math.max(0, Math.min(1, (r - 0.12) / 0.72));
+        if (waterVisibility > 0.02) {
+          state.ponds.forEach((pond, idx) => {
+            const pondScale = pond.isLagoon
+              ? Math.max(0.25, waterVisibility)
+              : Math.max(0, Math.min(1, (r - 0.16 - idx * 0.1) / 0.52));
+            if (pondScale <= 0.02) return;
+
+            const proj = projectWorldToPOV(pond.nx, pond.ny, w, h, horizonY, bobOffset);
+            const rx = pond.rx * w * pondScale * proj.scale;
+            const ry = pond.ry * h * pondScale * proj.scale;
+
+            ctx.fillStyle = `rgba(20, 83, 45, ${0.78 * pondScale})`;
+            ctx.beginPath();
+            ctx.ellipse(proj.x, proj.y, rx + 6 * proj.scale, ry + 4 * proj.scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const waterGrad = ctx.createRadialGradient(proj.x - rx * 0.2, proj.y - ry * 0.2, 3, proj.x, proj.y, Math.max(rx, ry));
+            waterGrad.addColorStop(0, `rgba(103, 232, 249, ${0.88 * pondScale})`);
+            waterGrad.addColorStop(0.55, `rgba(20, 184, 166, ${0.92 * pondScale})`);
+            waterGrad.addColorStop(1, `rgba(15, 118, 110, ${0.95 * pondScale})`);
+            ctx.fillStyle = waterGrad;
+            ctx.beginPath();
+            ctx.ellipse(proj.x, proj.y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // 4. Native Rainforest Trees in POV
+        const visibleTreesCount = Math.floor(2 + r * (state.trees.length - 2));
+        for (let i = 0; i < Math.min(state.trees.length, visibleTreesCount); i++) {
+          const tree = state.trees[i];
+          const growth = Math.max(0.35, Math.min(1.15, (r * state.trees.length - i * 0.55) / 3.5));
+          const proj = projectWorldToPOV(tree.nx, tree.ny, w, h, horizonY, bobOffset);
+          const sway = Math.sin(state.time * 1.4 + tree.swayPhase) * 3.5 * growth * proj.scale;
+          const trunkH = 22 * tree.scale * growth * proj.scale;
+          const canopyR = 22 * tree.scale * growth * proj.scale;
+
+          ctx.strokeStyle = '#4a2e1b';
+          ctx.lineWidth = Math.max(2.5, 5 * tree.scale * growth * proj.scale);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(proj.x, proj.y);
+          ctx.lineTo(proj.x + sway * 0.4, proj.y - trunkH);
+          ctx.stroke();
+
+          ctx.fillStyle = `hsl(${138 + tree.hueShift * 0.35}, ${Math.round(lerp(42, 72, r))}%, ${Math.round(lerp(34, 42, r))}%)`;
+          ctx.beginPath();
+          ctx.arc(proj.x + sway, proj.y - trunkH - canopyR * 0.45, canopyR, 0, Math.PI * 2);
+          ctx.arc(proj.x - canopyR * 0.65 + sway, proj.y - trunkH - canopyR * 0.15, canopyR * 0.75, 0, Math.PI * 2);
+          ctx.arc(proj.x + canopyR * 0.65 + sway, proj.y - trunkH - canopyR * 0.15, canopyR * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Wrecked Debris Targets in POV
+        state.debrisNodes.forEach((node) => {
+          if (node.cleared) return;
+          const proj = projectWorldToPOV(node.nx, node.ny, w, h, horizonY, bobOffset);
+          const rad = (13 + (node.id % 3) * 4) * proj.scale * (1 + Math.sin(state.time * 4 + node.id) * 0.06);
+
+          ctx.fillStyle = node.kind === 'silt' ? '#451a03' : '#57534e';
+          ctx.strokeStyle = '#d6d3d1';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.ellipse(proj.x, proj.y, rad * 1.15, rad * 0.78, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // 6. Active Saboteurs in POV (distinct warning silhouette & health pips)
+        state.saboteurs.forEach((s) => {
+          const proj = projectWorldToPOV(s.nx, s.ny, w, h, horizonY, bobOffset);
+          const rad = 16 * proj.scale;
+
+          ctx.save();
+          ctx.fillStyle = s.color;
+          ctx.strokeStyle = '#fecdd3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y - rad * 0.4, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = `bold ${Math.max(10, Math.round(11 * proj.scale))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff1f2';
+          ctx.fillText(`⚠️ ${s.label} (${s.hp}HP)`, proj.x, proj.y - rad * 1.7);
+          ctx.restore();
+        });
+
+        // 7. Butterflies in POV
+        const activeButterflies = Math.floor(r * state.butterflies.length) + (state.completedAll ? state.butterflies.length : 0);
+        for (let i = 0; i < Math.min(state.butterflies.length, activeButterflies); i++) {
+          const b = state.butterflies[i];
+          b.wingPhase += dt * 13;
+          b.nx += (b.vx + Math.sin(state.time * 1.8 + i) * 0.015) * dt;
+          b.ny += (b.vy + Math.cos(state.time * 2.2 + i) * 0.012) * dt;
+
+          if (b.nx < 0.08) { b.nx = 0.08; b.vx = Math.abs(b.vx); }
+          if (b.nx > 0.92) { b.nx = 0.92; b.vx = -Math.abs(b.vx); }
+          if (b.ny < 0.22) { b.ny = 0.22; b.vy = Math.abs(b.vy); }
+          if (b.ny > 0.86) { b.ny = 0.86; b.vy = -Math.abs(b.vy); }
+
+          const proj = projectWorldToPOV(b.nx, b.ny, w, h, horizonY, bobOffset);
+          const wingSpread = Math.max(0.25, Math.abs(Math.sin(b.wingPhase))) * b.size * proj.scale;
+
+          ctx.save();
+          ctx.translate(proj.x, proj.y - 8 * proj.scale);
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(-wingSpread * 0.65, -2, wingSpread, b.size * 0.6 * proj.scale, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(wingSpread * 0.65, -2, wingSpread, b.size * 0.6 * proj.scale, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 8. Ripples & Floating Text in POV
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.r += dt * 0.14;
+          rp.alpha -= dt * 1.25;
+          if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+            state.ripples.splice(i, 1);
+            continue;
+          }
+          const proj = projectWorldToPOV(rp.x, rp.y, w, h, horizonY, bobOffset);
+          const pxR = rp.r * w * proj.scale;
+          ctx.strokeStyle = `rgba(167, 243, 208, ${rp.alpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(proj.x, proj.y, pxR, pxR * 0.55, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.alpha -= dt * 0.85;
+          if (ft.alpha <= 0) {
+            state.floatingTexts.splice(i, 1);
+            continue;
+          }
+          const proj = projectWorldToPOV(ft.x, ft.y, w, h, horizonY, bobOffset);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.alpha);
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#052e16';
+          ctx.fillText(ft.text, proj.x + 1, proj.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, proj.x, proj.y);
+          ctx.restore();
+        }
+
+        // 9. First-Person Center Gaze Reticle & Mini Park Compass
+        const cx = w * 0.5;
+        const cy = h * 0.56 + bobOffset * 0.35;
+        ctx.strokeStyle = 'rgba(209, 250, 229, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        ctx.moveTo(cx - 16, cy);
+        ctx.lineTo(cx - 7, cy);
+        ctx.moveTo(cx + 7, cy);
+        ctx.lineTo(cx + 16, cy);
+        ctx.stroke();
+        // First-person equipped tool viewmodel in bottom-right foreground (scaled down for a smaller character)
+        const activeTool = getToolById(state.activeToolId);
+        const swingOffset = p.swingTimer > 0 ? Math.sin((1 - p.swingTimer / 0.32) * Math.PI) * 24 : 0;
+        const toolX = w * 0.76 - swingOffset;
+        const toolY = h - 30 + Math.abs(bobOffset) * 0.85 - swingOffset * 0.45;
+
+        ctx.save();
+        ctx.translate(toolX, toolY);
+        ctx.scale(0.68, 0.68);
+        ctx.rotate(-0.28 - swingOffset * 0.012);
+        ctx.fillStyle = 'rgba(15, 35, 27, 0.88)';
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-34, -24, 68, 48, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(activeTool.icon, 0, 1);
+        ctx.restore();
+
+        // Hit flash overlay if saboteur landed an attack
+        if (p.hitFlash > 0) {
+          ctx.fillStyle = `rgba(244, 63, 94, ${p.hitFlash * 0.55})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
+
+      // --- EVENT LISTENERS (KEYBOARD, TOUCH, BUTTONS, RESIZE) ---
+
+      window.addEventListener('keydown', (e) => {
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+          e.preventDefault();
+        }
+        state.keys[e.code] = true;
+
+        if ((e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyE') && !e.repeat) {
+          if (elModal.classList.contains('hidden')) {
+            useEquippedToolInFront();
+          } else {
+            closeFlashbackModal();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        state.keys[e.code] = false;
+      });
+
+      function bindHoldButton(btn, propName) {
+        if (!btn) return;
+        const setActive = (val) => {
+          state.touchInput[propName] = val;
+        };
+        btn.addEventListener('mousedown', () => setActive(true));
+        window.addEventListener('mouseup', () => setActive(false));
+        btn.addEventListener('mouseleave', () => setActive(false));
+        btn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          setActive(true);
+        }, { passive: false });
+        btn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          setActive(false);
+        }, { passive: false });
+      }
+
+      bindHoldButton(document.getElementById('move-up'), 'forward');
+      bindHoldButton(document.getElementById('move-down'), 'backward');
+      bindHoldButton(document.getElementById('move-left'), 'turnLeft');
+      bindHoldButton(document.getElementById('move-right'), 'turnRight');
+      bindHoldButton(document.getElementById('look-left'), 'turnLeft');
+      bindHoldButton(document.getElementById('look-right'), 'turnRight');
+
+      btnTendPulse.addEventListener('click', useEquippedToolInFront);
+      if (btnActionPad) btnActionPad.addEventListener('click', useEquippedToolInFront);
+
+      if (btnSound) {
+        btnSound.addEventListener('click', () => {
+          sfx.enabled = !sfx.enabled;
+          if (sfx.enabled) {
+            sfx.ensureCtx();
+            sfx.restoreHit();
+          }
+          updateSoundButtonUI();
+          showToast(sfx.enabled ? 'Sound effects enabled' : 'Sound effects muted');
+        });
+      }
+
+      btnReset.addEventListener('click', resetGame);
+      elModalCloseX.addEventListener('click', closeFlashbackModal);
+      elModalContinue.addEventListener('click', closeFlashbackModal);
+      elModal.addEventListener('click', (e) => {
+        if (e.target === elModal) closeFlashbackModal();
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+      });
+
+      // --- BOOTSTRAP & ANIMATION LOOP ---
+
+      function updateDebrisRespawns(dt) {
+        let activeCount = 0;
+        for (const node of state.debrisNodes) {
+          if (!node.cleared) {
+            activeCount += 1;
+            continue;
+          }
+          if (node.respawnTimer > 0) {
+            node.respawnTimer -= dt;
+            if (node.respawnTimer <= 0) {
+              node.cleared = false;
+              activeCount += 1;
+            }
+          }
+        }
+
+        // Ensure there are always fresh wreckage/silt spots to remove so progress isn't blocked
+        if (activeCount < 5) {
+          for (const node of state.debrisNodes) {
+            if (node.cleared) {
+              node.cleared = false;
+              node.respawnTimer = 0;
+              activeCount += 1;
+              if (activeCount >= 7) break;
+            }
+          }
+        }
+      }
+
+      let lastTimestamp = 0;
+      function loop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        updatePlayerMovement(dt);
+        updateSaboteurs(dt);
+        updateDebrisRespawns(dt);
+        drawScene(dt);
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        const starterTool = getToolById('machete');
+        state.loreEntries = [
+          {
+            id: 'starter-memory',
+            era: starterTool.eraLabel,
+            title: starterTool.flashbackTitle,
+            story: starterTool.flashbackText,
+            ecology: starterTool.ecologyNote,
+            archive: starterTool.archiveNote
+          }
+        ];
+        initWorldEntities();
+        resizeCanvas();
+        updateSoundButtonUI();
+        renderAllUI();
+        drawScene(0.016);
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
